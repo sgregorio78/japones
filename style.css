@@ -187,6 +187,14 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 .dibujo { margin: 8px 0 4px; }
 .dibujo svg { display: block; width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 8px; }
 
+/* Adjetivos: recordatorio de reglas desplegable */
+.recordatorio { background: var(--papel); border-radius: 8px; padding: 8px 14px; margin-bottom: 8px; font-size: .95rem; }
+.recordatorio summary { cursor: pointer; font-weight: 600; }
+.recordatorio table { border-collapse: collapse; margin: 6px 0; }
+.recordatorio th, .recordatorio td { border: 1px solid var(--borde); padding: 4px 12px; text-align: center; font-weight: normal; }
+.recordatorio th { color: var(--suave); }
+.recordatorio p { margin: 6px 0; }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Hace que el atributo hidden oculte siempre el elemento, aunque tenga display propio (grid, flex...) */

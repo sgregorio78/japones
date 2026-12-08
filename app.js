@@ -1,6 +1,6 @@
-/* JavaScript = la LÓGICA. Este archivo tiene 12 partes:
+/* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Dibujos   9. Dictado   10. Canciones   11. Configuración   12. Arranque, usuarios y menú */
+   7. Ordenar   8. Dibujos   9. Adjetivos   10. Dictado   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -26,7 +26,7 @@ datos.tarjetas.forEach((t) => { if (!t.tema) t.tema = temaDe(t); });
 
 // ----- Configuración -----
 // Valores iniciales. Para añadir un ajuste nuevo: ponlo aquí, úsalo donde haga falta
-// y añade su control en la sección 11 (verConfiguracion).
+// y añade su control en la sección 12 (verConfiguracion).
 const CONFIG_INICIAL = {
   test: {
     ocultarRespuestas: false, // ¿se ve solo la pregunta hasta pulsar "Mostrar respuestas"?
@@ -41,6 +41,10 @@ const CONFIG_INICIAL = {
   },
   tarjetas: {
     leerAlAparecer: false // ¿se lee la palabra en voz alta al aparecer cada tarjeta?
+  },
+  adjetivos: {
+    tipo: "mezcla",       // último tipo elegido: mezcla, simples, union o sustantivo
+    cantidad: 10          // frases por ronda
   },
   dibujos: {
     tipo: "mezcla",       // último tipo elegido: mezcla, cuantos o donde
@@ -69,7 +73,7 @@ function guardarConfig() {
   try { localStorage.setItem("japones-config", JSON.stringify(config)); } catch (e) { /* sin almacenamiento */ }
 }
 
-// ----- Progreso del usuario (se guarda en Firebase, ver la sección 12) -----
+// ----- Progreso del usuario (se guarda en Firebase, ver la sección 13) -----
 // progreso = { unir: { clave: "ok" | "mal" }, huecos: {...}, ordenar: {...} }
 // Cada ejercicio se identifica por una clave sacada de su texto, no por su posición en la lista:
 // así, aunque edites ejemplos.js, los resultados ya guardados siguen en su sitio.
@@ -429,9 +433,10 @@ function verUnir(pos = 0) {
 }
 
 // ================= 6. TIPO 4: COMPLETAR HUECOS (arrastrar palabras) =================
-function verHuecos(pos = 0) {
-  if (!datos.huecos.length) return vacio();
-  const ej = datos.huecos[sesion.huecos.orden[pos]];
+// "tipo" es "huecos" (frases de ejemplos.js) o "adjetivos" (frases generadas por adjetivos.js)
+function verHuecos(pos = 0, tipo = "huecos") {
+  if (!datos[tipo].length) return vacio();
+  const ej = datos[tipo][sesion[tipo].orden[pos]];
 
   // split con paréntesis conserva los trozos "[...]": "私は[水]を" -> ["私は", "[水]", "を"]
   const trozos = ej.frase.split(/(\[.+?\])/);
@@ -448,13 +453,15 @@ function verHuecos(pos = 0) {
   const palabras = mezclar([...respuestas, ...ej.extras]);
 
   app.innerHTML = `
-    ${barraHtml("huecos", (e, i) => e.traduccion || "Ejercicio " + (i + 1), pos)}
-    <h2>Traduce la frase: arrastra cada palabra a su hueco</h2>
+    ${tipo === "adjetivos" ? cabeceraAdjetivos() : ""}
+    ${barraHtml(tipo, (e, i) => e.traduccion || "Ejercicio " + (i + 1), pos)}
+    <h2>${tipo === "adjetivos" ? "Completa la frase: elige cada palabra, también la terminación" : "Traduce la frase: arrastra cada palabra a su hueco"}</h2>
     <div class="frase">${fraseHtml}</div>
     <div class="banco">${palabras.map((p) => `<span class="palabra" draggable="true">${esc(p)}</span>`).join("")}</div>
     <div class="fila"><button id="comp">Comprobar</button><button id="reint">Reintentar</button></div>
     <p id="fb" class="fb"></p>`;
-  conectarBarra("huecos", pos, verHuecos);
+  conectarBarra(tipo, pos, (p) => verHuecos(p, tipo));
+  if (tipo === "adjetivos") $("#tipo-adj").onchange = (e) => abrirAdjetivos(e.target.value);
 
   const banco = $(".banco");
   let arrastrada = null; // palabra que se está arrastrando
@@ -503,11 +510,11 @@ function verHuecos(pos = 0) {
     });
     if (!comprobado) {
       comprobado = true;
-      anotarResultado("huecos", pos, bien === respuestas.length ? "ok" : "mal");
+      anotarResultado(tipo, pos, bien === respuestas.length ? "ok" : "mal");
     }
     $("#fb").textContent = `${bien} de ${respuestas.length} huecos correctos.`;
   };
-  $("#reint").onclick = () => verHuecos(pos);
+  $("#reint").onclick = () => verHuecos(pos, tipo);
 }
 
 // ================= 7. ORDENAR (forma la frase en japonés con palabras sueltas) =================
@@ -656,7 +663,37 @@ function verDibujos(tipo = config.dibujos.tipo) {
   mostrar();
 }
 
-// ================= 9. DICTADO (escribe lo que oyes) =================
+// ================= 9. ADJETIVOS (completar frases con adjetivos en い y en な) =================
+// Las frases se generan en adjetivos.js, con el mismo formato que los huecos, y se muestran con verHuecos.
+// Hay que elegir el sustantivo, la raíz del adjetivo, su terminación (い, くない, かった...), la partícula y el verbo.
+const TIPOS_ADJETIVO = [["mezcla", "Todo mezclado"], ["simples", "Frases sencillas (tiempo y negación)"],
+  ["union", "Unir adjetivos (くて / で)"], ["sustantivo", "Antes de un sustantivo (い / な)"]];
+
+// Desplegable de tipo + resumen de las reglas (de tus apuntes) que se puede abrir y cerrar
+function cabeceraAdjetivos() {
+  return `<select id="tipo-adj" aria-label="Tipo de frase">${TIPOS_ADJETIVO.map(([valor, texto]) =>
+    `<option value="${valor}" ${valor === config.adjetivos.tipo ? "selected" : ""}>${texto}</option>`).join("")}</select>
+    <details class="recordatorio"><summary>Recordatorio de reglas</summary>
+      <p><b>Adjetivos en い:</b> se quita la い final y se añade la terminación. Después va siempre です (no cambia).</p>
+      <table><tr><th></th><th>afirmativo</th><th>negativo</th></tr>
+        <tr><th>presente</th><td>い</td><td>くない</td></tr>
+        <tr><th>pasado</th><td>かった</td><td>くなかった</td></tr></table>
+      <p>いい es especial: <i>よくない, よかった, よくなかった</i> (la primera い pasa a よ).</p>
+      <p><b>Adjetivos en な:</b> no cambian: です / でした. Delante de un sustantivo llevan な.</p>
+      <p><b>Unir dos adjetivos:</b> en い → くて; en な → で.</p>
+      <p>Ojo: きれい y ゆうめい acaban en い, pero son adjetivos en な.</p>
+    </details>`;
+}
+// Genera frases nuevas del tipo elegido y empieza. Se llama al abrir la pestaña y al cambiar el tipo.
+function abrirAdjetivos(tipo = config.adjetivos.tipo) {
+  config.adjetivos.tipo = tipo;
+  guardarConfig(); // se recuerda el último tipo elegido
+  datos.adjetivos = generarAdjetivos(config.adjetivos.cantidad, tipo);
+  nuevaSesion("adjetivos");
+  verHuecos(0, "adjetivos");
+}
+
+// ================= 10. DICTADO (escribe lo que oyes) =================
 // Usa la síntesis de voz del navegador (Web Speech API): speechSynthesis lee un texto en voz alta.
 // No hace falta instalar nada ni conectarse a ningún servicio. La voz japonesa depende de tu dispositivo.
 function hablar(texto, lento) {
@@ -759,7 +796,7 @@ function verDictado(grupo = "20") { // "20" = 20 palabras al azar, "todo" o el n
   mostrar();
 }
 
-// ================= 10. CANCIONES (no es un ejercicio: es una sección de lectura) =================
+// ================= 11. CANCIONES (no es un ejercicio: es una sección de lectura) =================
 // Las letras están en canciones.js (la lista CANCIONES). Cada verso se muestra en japonés
 // y, al tocarlo, aparece su traducción debajo.
 function verCanciones(n = 0) {
@@ -796,7 +833,7 @@ function verCanciones(n = 0) {
   };
 }
 
-// ================= 11. CONFIGURACIÓN =================
+// ================= 12. CONFIGURACIÓN =================
 // Cada cambio se guarda al momento (no hay botón "Guardar").
 // Para un ajuste nuevo: añádelo a CONFIG_INICIAL (sección 1), úsalo donde haga falta
 // y añade aquí su control.
@@ -822,6 +859,12 @@ function verConfiguracion() {
   const extraTest = `<label class="ajuste"><span>Mostrar primero solo la pregunta (las respuestas aparecen al pulsar un botón)</span>
     <input type="checkbox" id="test-ocultar" ${config.test.ocultarRespuestas ? "checked" : ""}></label>`;
 
+  // Ajuste solo de los adjetivos: cuántas frases tiene cada ronda
+  const extraAdjetivos = `<fieldset>
+      <legend>Adjetivos</legend>
+      <label class="ajuste"><span>Número de frases por ronda</span>
+        <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
+    </fieldset>`;
   // Ajuste solo de los dibujos: cuántas preguntas tiene cada ronda
   const extraDibujos = `<label class="ajuste"><span>Número de preguntas por ronda</span>
     <input type="number" id="dibujos-cantidad" min="1" max="50" value="${config.dibujos.cantidad}"></label>`;
@@ -831,6 +874,7 @@ function verConfiguracion() {
     ${bloque("test", "Test", "pregunta", "preguntas", extraTest)}
     ${bloque("dictado", "Dictado", "palabra", "palabras")}
     ${bloque("dibujos", "Dibujos", "pregunta", "preguntas", extraDibujos)}
+    ${extraAdjetivos}
     <fieldset>
       <legend>Tarjetas</legend>
       <label class="ajuste"><span>Leer la palabra en voz alta al aparecer cada tarjeta</span>
@@ -880,6 +924,13 @@ function verConfiguracion() {
   };
   conectar("dictado");
   conectar("dibujos");
+  $("#adjetivos-cantidad").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.adjetivos.cantidad = Number.isNaN(n) ? config.adjetivos.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
+    e.target.value = config.adjetivos.cantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
   $("#dibujos-cantidad").onchange = (e) => {
     const n = parseInt(e.target.value, 10);
     config.dibujos.cantidad = Number.isNaN(n) ? config.dibujos.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
@@ -913,7 +964,7 @@ function verConfiguracion() {
   };
 }
 
-// ================= 12. ARRANQUE, USUARIOS (FIREBASE) Y MENÚ =================
+// ================= 13. ARRANQUE, USUARIOS (FIREBASE) Y MENÚ =================
 // Firebase Authentication gestiona el usuario y la contraseña, y Firestore guarda el progreso
 // en un documento por usuario: usuarios/{uid}. Los usuarios se crean a mano en la consola de Firebase.
 // Los datos de conexión están en firebase-config.js.
@@ -1098,7 +1149,8 @@ const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSes
   ordenar: () => { nuevaSesion("ordenar"); verOrdenar(0); },
   // Cada vez que se abre la pestaña se generan frases nuevas (generador.js)
   ordenarAleatorio: () => abrirOrdenarAleatorio(),
-  dibujos: () => verDibujos(), dictado: () => verDictado(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
+  dibujos: () => verDibujos(),
+  adjetivos: () => abrirAdjetivos(), dictado: () => verDictado(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
 
 document.querySelectorAll("nav button").forEach((b) => {
   b.onclick = () => {
