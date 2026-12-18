@@ -23,6 +23,25 @@ function temaDe(t) {
 }
 // Si una tarjeta no tiene "tema" en ejemplos.js, se le asigna uno automáticamente
 datos.tarjetas.forEach((t) => { if (!t.tema) t.tema = temaDe(t); });
+
+// ----- Iconos del vocabulario (iconos.js + carpeta iconos/) -----
+// Devuelve el HTML de la imagen de una palabra, o "" si no tiene icono.
+// jp = palabra en japonés, es = su traducción. En ICONOS cada clave es "japonés|español".
+function iconoDe(jp, es) {
+  if (typeof ICONOS === "undefined") return ""; // si falta iconos.js, la app funciona igual, sin dibujos
+  let codigo = ICONOS[jp + "|" + es]; // 1) búsqueda exacta (lo normal en las tarjetas)
+  if (!codigo) {
+    // 2) En el test la traducción puede ser más corta ("Pez" en vez de "Pescado, pez"):
+    //    miramos las claves de esa palabra japonesa cuyo español contenga esa traducción.
+    const claves = Object.keys(ICONOS).filter((k) => k.startsWith(jp + "|"));
+    const parecidas = claves.filter((k) => k.toLowerCase().includes(es.toLowerCase()));
+    // Solo lo usamos si no hay duda (はな puede ser "nariz" o "flor": cada una tiene el suyo)
+    const posibles = new Set((parecidas.length ? parecidas : claves).map((k) => ICONOS[k]));
+    if (posibles.size === 1) codigo = [...posibles][0];
+  }
+  // alt="" porque el dibujo es decorativo: la palabra ya está escrita al lado
+  return codigo ? `<img class="icono" src="iconos/${codigo}.svg" alt="">` : "";
+}
 // Los ejercicios de ordenar de la Práctica (practica.js) usan el mismo motor que la pestaña "Ordenar"
 datos.practicaOrdenar = PRACTICA.p5.items;
 datos.practicaOrdenar2 = PRACTICA.p7.items;
@@ -48,6 +67,7 @@ const CONFIG_INICIAL = {
   },
   practica: {             // pestaña "Práctica"
     parte: "p1",          // última parte elegida
+    entrada: "mano",      // en los ejercicios de escribir en japonés: "mano" (con el dedo) o "teclado"
     repetirFallos: true,
     minEspera: 2,
     maxEspera: 4
@@ -285,6 +305,11 @@ function verTest(grupo = "todo") {
           b.disabled = true;
           if (b.textContent === p.correcta) b.classList.add("ok");
         });
+        // Al contestar sale el dibujo de la palabra (si tiene). Se sacan el japonés y el español
+        // de la pregunta: "¿Qué significa さかな?" → さかな / correcta; "¿Cómo se dice «gato»?" → correcta / gato
+        const sig = p.pregunta.match(/¿Qué significa (.+)\?/), dice = p.pregunta.match(/«(.+)»/);
+        const dibujo = sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
+        if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
         if (acierto) {
           $("#fb").textContent = "¡Correcto!";
         } else {
@@ -361,7 +386,7 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
     app.innerHTML = `
       ${selector()}
       <p class="prog">Tarjeta ${i + 1} de ${lista.length} · toca la tarjeta para girarla</p>
-      <button class="tarjeta ${girada ? "reverso" : ""}">${esc(girada ? t.reverso : t.anverso)}</button>
+      <button class="tarjeta ${girada ? "reverso" : ""}">${girada ? iconoDe(t.anverso, t.reverso) : ""}${esc(girada ? t.reverso : t.anverso)}</button>
       <div class="fila">
         <button id="ant">← Anterior</button>
         <button id="oir" aria-label="Escuchar la palabra" title="Escuchar la palabra" ${sonido ? "" : 'style="visibility:hidden"'}>🔊</button>
@@ -922,35 +947,52 @@ function rondaPractica(id) {
       return;
     }
 
-    // Escribir la respuesta: "kana" (romaji -> kana) o "romaji" (kana -> romaji)
+    // Escribir la respuesta: "kana" (en japonés: hiragana, katakana o kanji) o "romaji" (kana -> romaji)
     const kana = parte.tipo === "kana", katakana = parte.destino === "katakana";
+    const aKanji = parte.destino === "kanji"; // con kanji no hay conversión desde romaji
+    // En los de escribir en japonés se puede contestar a mano (escritura.js) o con el teclado
+    const aMano = kana && config.practica.entrada === "mano";
+    const cambioModo = kana ? `<button id="modo" class="modo-entrada">${aMano ? "⌨️ Usar el teclado" : "✍️ Escribir a mano"}</button>` : "";
     app.innerHTML = `${cabecera}${progreso}
-      <h2 class="palabra-practica" lang="${kana ? "en" : "ja"}">${esc(p.p)}</h2>
+      <h2 class="palabra-practica" lang="${kana && !aKanji ? "en" : "ja"}">${esc(p.p)}</h2>
+      ${aMano ? `<div id="pizarra"></div>` : `
       <input id="resp" class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="${kana ? `Escribe en romaji (sale en ${parte.destino})` : "Escribe en romaji"}" aria-label="Tu respuesta">
-      ${kana ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}
-      <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button></div>
+        placeholder="${aKanji ? "Escribe en japonés (teclado japonés)" : kana ? `Escribe en romaji (sale en ${parte.destino})` : "Escribe en romaji"}" aria-label="Tu respuesta">
+      ${kana && !aKanji ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}`}
+      <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button>${cambioModo}</div>
       <p id="fb" class="fb"></p>`;
     conectarPractica();
     const entrada = $("#resp");
-    if (kana) entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, katakana) || "\u00a0"; };
+    // Lo que se ha contestado, sea a mano o con el teclado (con kana, ya convertido desde el romaji)
+    const pizarra = aMano ? Escritura.crear($("#pizarra"), { conjunto: parte.destino }) : null;
+    const respuesta = () => aMano ? pizarra.valor() : kana && !aKanji ? romajiAKana(entrada.value, katakana) : entrada.value;
+    if (kana && !aKanji && !aMano) entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, katakana) || "\u00a0"; };
     let hecho = false;
     function comprobar() {
-      if (!entrada.value.trim()) return;
+      const dada = respuesta();
+      if (!dada.trim()) return;
       hecho = true;
       const validas = [p.r, ...(p.alt || [])];
-      const acierto = kana ? validas.some((v) => limpiar(v) === limpiar(romajiAKana(entrada.value, katakana)))
-        : validas.some((v) => limpiarRomaji(v) === limpiarRomaji(entrada.value));
+      const acierto = kana ? validas.some((v) => limpiar(v) === limpiar(dada))
+        : validas.some((v) => limpiarRomaji(v) === limpiarRomaji(dada));
       const mensaje = resolver(acierto);
-      entrada.readOnly = true;
-      entrada.classList.add(acierto ? "ok" : "mal");
+      if (aMano) { pizarra.bloquear(); pizarra.marcar(acierto ? "ok" : "mal"); }
+      else { entrada.readOnly = true; entrada.classList.add(acierto ? "ok" : "mal"); }
       $("#fb").textContent = `${mensaje} ${acierto ? "" : `Era: ${p.r}. `}${p.es ? `(${p.es})` : ""}`.trim();
       $("#comp").hidden = true;
       $("#sig").hidden = false;
+      if ($("#modo")) $("#modo").hidden = true; // ya contestada: no se cambia de modo a mitad
     }
     const siguiente = () => { i++; mostrar(); };
     $("#comp").onclick = comprobar;
     $("#sig").onclick = siguiente;
+    // Cambiar entre a mano y teclado: se recuerda en la configuración y se vuelve a pintar la misma pregunta
+    if ($("#modo")) $("#modo").onclick = () => {
+      config.practica.entrada = aMano ? "teclado" : "mano";
+      guardarConfig();
+      mostrar();
+    };
+    if (aMano) return; // a mano no hay campo de texto, así que no hace falta lo del Intro
     // Intro comprueba o pasa a la siguiente (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
     entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hecho ? siguiente() : comprobar(); } };
     entrada.focus();
@@ -1064,7 +1106,8 @@ function verConfiguracion() {
         <button id="borrar-marcas" ${puedeGuardar() ? "" : "disabled"}>Quitar mis marcas de tarjetas</button>
       </div>
     </fieldset>
-    <div class="fila"><button id="restaurar">Restaurar valores iniciales</button><span id="msg" class="fb"></span></div>`;
+    <div class="fila"><button id="restaurar">Restaurar valores iniciales</button><span id="msg" class="fb"></span></div>
+    <p class="aviso">Iconos del vocabulario: <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a>, licencia CC BY-SA 4.0.</p>`;
 
   // Conecta los tres campos de un bloque con su parte de config
   function conectar(clave) {

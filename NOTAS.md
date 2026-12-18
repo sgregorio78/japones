@@ -17,17 +17,23 @@
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, canciones, generador, adjetivos, kanjis, practica, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, canciones, generador, adjetivos, kanjis, kanji-canvas, escritura, practica, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v4`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v6`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
 | `adjetivos.js` | Ejercicio de adjetivos |
 | `canciones.js` | Una canción original de práctica y huecos vacíos (sin letras con copyright) |
 | `kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
-| `practica.js` | Práctica evaluable A1.1, partes p1 a p8 |
+| `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
+| `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
+| `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
+| `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
+| `trazos-kana.js` | Patrones de hiragana y katakana (generados del repositorio de KanjiCanvas, con ー añadida) |
+| `trazos-kanji.js` | Patrones de los 2.136 kanji jōyō (~1,5 MB; se carga solo cuando hace falta) |
+| `LICENCIA-kanjicanvas.txt` | Licencia de KanjiCanvas (hay que mantenerla junto con el enlace al repositorio) |
 
 ## Ejercicios del menú
 
@@ -52,8 +58,15 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 
 ## Práctica evaluable (practica.js)
 
-p1 romaji→hiragana · p2 hiragana→romaji · p3 romaji→katakana · p4 kana→kanji y significado · p5 español→japonés (ordenar) · p6 japonés→español (opción múltiple) · p7 ordena y traduce · p8 forma MASU.
+p1 romaji→hiragana · p2 hiragana→romaji · p3 romaji→katakana · p4 kana→kanji y significado · p4b kana→kanji (escribir) · p5 español→japonés (ordenar) · p6 japonés→español (opción múltiple) · p7 ordena y traduce · p8 forma MASU.
 La redacción (じこしょうかい) se dejó fuera. Los resultados de la práctica no se guardan en Firebase.
+
+## Escritura a mano
+
+- En p1, p3 y p4b se contesta a mano por defecto: se dibuja un carácter, se toca la sugerencia correcta y se añade a la respuesta. El botón "Usar el teclado" / "Escribir a mano" cambia el modo y se recuerda (`config.practica.entrada`).
+- 小 cambia el último carácter entre grande y pequeño (や ⇄ ゃ, つ ⇄ っ), porque el reconocimiento no distingue el tamaño.
+- Si al comprobar queda un carácter dibujado sin tocar, se añade la primera sugerencia.
+- Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()`.
 
 ## Cómo publicar un cambio
 

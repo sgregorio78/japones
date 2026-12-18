@@ -65,6 +65,12 @@ button:disabled { cursor: default; }
 .tarjeta.reverso { --papel-t: #fff0b3; --linea-t: #ecd77f; --borde-t: #d4bd5e; --texto-t: #3d2f00; }
 @keyframes aparece { from { transform: perspective(700px) rotateX(-70deg); opacity: .4; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tarjeta { animation: none; } }
+
+/* Iconos del vocabulario (OpenMoji): en el reverso de la tarjeta, encima de la palabra, y en el test al contestar */
+.tarjeta { flex-direction: column; gap: 6px; } /* en columna: el dibujo arriba y el texto debajo */
+.icono { width: clamp(72px, 22vw, 110px); height: auto; }
+.dibujo { margin: 8px 0 0; }
+.dibujo .icono { width: 80px; }
 .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* Unir: dos columnas */
@@ -209,3 +215,30 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 /* Furigana de las frases de kanji (<ruby>): letra pequeña encima, sin subrayado y sin resaltar */
 .frase-kanji ruby { ruby-position: over; }
 .frase-kanji rt { font-size: 0.5em; font-weight: normal; color: var(--texto-suave, #666); }
+
+/* ===== Escritura a mano (escritura.js) ===== */
+.escritura { margin: 12px 0; }
+/* Lo que llevas escrito: como un campo de texto grande */
+.esc-respuesta {
+  min-height: 3.2rem; padding: 8px 12px; font-size: 1.8rem; letter-spacing: .05em; overflow-wrap: anywhere;
+  border: 2px solid var(--borde); border-radius: 6px; background: #fff;
+}
+/* El recuadro de dibujo: cuadrado, con una cruz punteada de guía (como el papel de caligrafía).
+   touch-action: none evita que la página se desplace al dibujar con el dedo. */
+.esc-lienzo {
+  display: block; width: 100%; max-width: 300px; aspect-ratio: 1; margin: 10px auto;
+  background: #fffefa;
+  background-image: linear-gradient(90deg, transparent calc(50% - 1px), #e3e6f0 calc(50% - 1px), #e3e6f0 calc(50% + 1px), transparent calc(50% + 1px)),
+                    linear-gradient(transparent calc(50% - 1px), #e3e6f0 calc(50% - 1px), #e3e6f0 calc(50% + 1px), transparent calc(50% + 1px));
+  border: 2px solid var(--borde); border-radius: 8px; touch-action: none; cursor: crosshair;
+}
+/* Sugerencias del reconocimiento: botones grandes, fáciles de tocar */
+.esc-candidatos { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 3.4rem; margin-bottom: 8px; }
+.esc-cand { font-size: 1.7rem; min-width: 3.2rem; padding: 4px 10px; }
+.esc-cand.mejor { border-width: 2px; border-color: var(--acento); }
+.esc-pista { color: var(--suave); font-size: .95rem; align-self: center; text-align: center; }
+.esc-botones { justify-content: center; }
+.esc-credito { font-size: .75rem; color: var(--suave); text-align: center; margin: 6px 0 0; }
+.esc-credito a { color: inherit; }
+.escritura.bloqueada .esc-lienzo { opacity: .5; pointer-events: none; }
+.modo-entrada { margin-left: auto; }

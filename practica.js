@@ -1,7 +1,10 @@
 /* PRÁCTICA EVALUABLE 1 (A1.1): los ejercicios del PDF, para repasarlos en la pestaña "Práctica".
    Se carga antes de app.js. La redacción (じこしょうかい) no está: en la app no tiene sentido.
    Cada parte tiene un "tipo":
-     "kana"    -> te dan una palabra y la escribes en kana (se convierte sola del romaji). r = respuesta; alt = otras respuestas válidas
+     "kana"    -> te dan una palabra y la escribes en japonés. r = respuesta; alt = otras respuestas válidas.
+                  "destino" dice en qué se escribe: "hiragana", "katakana" o "kanji".
+                  Se puede contestar a mano (con el dedo, ver escritura.js) o con el teclado
+                  (en romaji, que se convierte solo a kana; con kanji hace falta el teclado japonés).
      "romaji"  -> te dan kana y escribes el romaji
      "opcion"  -> elección múltiple: { pregunta, correcta, incorrectas }
      "ordenar" -> forma la frase con fichas: { es, frase: [...], intrusos: [...], otras: [[...]] }
@@ -15,11 +18,35 @@ function _baraja(lista) {
   return a;
 }
 
+// Palabras de la parte 4: [kana, kanji correcto, significado, [kanji parecidos o de otras palabras]]
+// Las usan la parte 4 (elegir) y la 4b (escribir a mano).
+const PALABRAS_KANJI = [
+  ["きんようび", "金曜日", "Viernes", ["木曜日", "土曜日", "火曜日"]],
+  ["ここのつ", "九つ", "Nueve (cosas)", ["六つ", "七つ", "八つ"]],
+  ["かざん", "火山", "Volcán", ["水山", "大山", "火川"]],
+  ["きょう", "今日", "Hoy", ["明日", "昨日", "本日"]],
+  ["じゅうにがつ", "十二月", "Diciembre", ["十一月", "二月", "十月"]],
+  ["そら", "空", "Cielo", ["雨", "海", "山"]],
+  ["はなび", "花火", "Fuegos artificiales", ["火花", "花見", "花水"]],
+  ["いちおく", "一億", "Cien millones", ["一万", "一千", "十億"]],
+  ["ふたり", "二人", "Dos personas", ["一人", "三人", "二八"]],
+  ["にんぎょ", "人魚", "Sirena", ["金魚", "魚人", "人貝"]],
+  ["あめ", "雨", "Lluvia", ["雪", "雲", "水"]],
+  ["さんびゃく", "三百", "Trescientos", ["三千", "二百", "三十"]],
+  ["しがつ", "四月", "Abril", ["三月", "九月", "西月"]],
+  ["うみ", "海", "Mar", ["毎", "梅", "河"]],
+  ["ついたち", "一日", "El día uno (el primero) del mes", ["二日", "一月", "一年"]],
+  ["むっつ", "六つ", "Seis (cosas)", ["五つ", "七つ", "八つ"]],
+  ["みず", "水", "Agua", ["氷", "木", "火"]],
+  ["かわ", "川", "Río", ["山", "小", "三"]],
+  ["にせんにじゅうななねん", "二千二十七年", "El año 2027", ["二千二十年", "二千十七年", "二百二十七年"]]
+];
+
 const PRACTICA = {
   // ---------- Primera parte, ejercicio 1: transcribe a hiragana ----------
   p1: {
     titulo: "1. Romaji → hiragana", tipo: "kana", destino: "hiragana",
-    ayuda: "Transcribe a hiragana. Escribe en romaji y se convierte solo (también vale escribir directamente en hiragana).",
+    ayuda: "Transcribe a hiragana. A mano: escribe cada carácter en el recuadro y toca la sugerencia correcta. Con teclado: escribe en romaji y se convierte solo.",
     items: [
       { p: "TOSHOKAN", r: "としょかん", es: "biblioteca" }, { p: "GAKKOU", r: "がっこう", es: "escuela" },
       { p: "GAKUSEI", r: "がくせい", es: "estudiante" }, { p: "DAIGAKU", r: "だいがく", es: "universidad" },
@@ -67,7 +94,7 @@ const PRACTICA = {
   // ---------- Primera parte, ejercicio 3: transcribe a katakana ----------
   p3: {
     titulo: "3. Romaji → katakana", tipo: "kana", destino: "katakana",
-    ayuda: "Transcribe a katakana. La vocal larga se escribe repitiendo la vocal (aa, ii, uu, ee, oo) y sale ー.",
+    ayuda: "Transcribe a katakana. A mano: la raya ー es un trazo horizontal, y 小 hace pequeño el último carácter (ャ, ッ...). Con teclado: la vocal larga se escribe repitiendo la vocal (aa, ii...) y sale ー.",
     items: [
       { p: "PASUPOOTO", r: "パスポート", es: "pasaporte" }, { p: "NEKUTAI", r: "ネクタイ", es: "corbata" },
       { p: "KANTORII", r: "カントリー", es: "country, campo" },
@@ -90,27 +117,7 @@ const PRACTICA = {
     titulo: "4. Kana → kanji y significado", tipo: "opcion",
     ayuda: "Cada palabra sale dos veces: una para elegir su kanji y otra para elegir su significado.",
     items: () => {
-      const T = [
-        ["きんようび", "金曜日", "Viernes", ["木曜日", "土曜日", "火曜日"]],
-        ["ここのつ", "九つ", "Nueve (cosas)", ["六つ", "七つ", "八つ"]],
-        ["かざん", "火山", "Volcán", ["水山", "大山", "火川"]],
-        ["きょう", "今日", "Hoy", ["明日", "昨日", "本日"]],
-        ["じゅうにがつ", "十二月", "Diciembre", ["十一月", "二月", "十月"]],
-        ["そら", "空", "Cielo", ["雨", "海", "山"]],
-        ["はなび", "花火", "Fuegos artificiales", ["火花", "花見", "花水"]],
-        ["いちおく", "一億", "Cien millones", ["一万", "一千", "十億"]],
-        ["ふたり", "二人", "Dos personas", ["一人", "三人", "二八"]],
-        ["にんぎょ", "人魚", "Sirena", ["金魚", "魚人", "人貝"]],
-        ["あめ", "雨", "Lluvia", ["雪", "雲", "水"]],
-        ["さんびゃく", "三百", "Trescientos", ["三千", "二百", "三十"]],
-        ["しがつ", "四月", "Abril", ["三月", "九月", "西月"]],
-        ["うみ", "海", "Mar", ["毎", "梅", "河"]],
-        ["ついたち", "一日", "El día uno (el primero) del mes", ["二日", "一月", "一年"]],
-        ["むっつ", "六つ", "Seis (cosas)", ["五つ", "七つ", "八つ"]],
-        ["みず", "水", "Agua", ["氷", "木", "火"]],
-        ["かわ", "川", "Río", ["山", "小", "三"]],
-        ["にせんにじゅうななねん", "二千二十七年", "El año 2027", ["二千二十年", "二千十七年", "二百二十七年"]]
-      ];
+      const T = PALABRAS_KANJI;
       const lista = [];
       T.forEach(([kana, kanji, es, malos], i) => {
         lista.push({ pregunta: `${kana} → ¿cómo se escribe en kanji?`, correcta: kanji, incorrectas: malos });
@@ -119,6 +126,13 @@ const PRACTICA = {
       });
       return lista;
     }
+  },
+
+  // ---------- Parte 4 escrita: kana -> kanji, escribiendo el kanji a mano ----------
+  p4b: {
+    titulo: "4b. Kana → kanji (escribir)", tipo: "kana", destino: "kanji",
+    ayuda: "Escribe la palabra en kanji, carácter a carácter (si lleva kana, como 九つ, también se escribe).",
+    items: PALABRAS_KANJI.map(([kana, kanji, es]) => ({ p: kana, r: kanji, es }))
   },
 
   // ---------- Tercera parte: traduce al japonés (se hace ordenando fichas) ----------
@@ -213,4 +227,4 @@ const PRACTICA = {
   }
 };
 // Orden en que salen en el desplegable
-const PARTES_PRACTICA = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"];
+const PARTES_PRACTICA = ["p1", "p2", "p3", "p4", "p4b", "p5", "p6", "p7", "p8"];
