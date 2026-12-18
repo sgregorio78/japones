@@ -1,6 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -77,7 +77,11 @@ const CONFIG_INICIAL = {
   },
   adjetivos: {            // "Frases con adjetivos"
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union o sustantivo
-    cantidad: 10          // frases por ronda
+    cantidad: 10,         // frases por ronda
+    // Adjetivos DESMARCADOS en la lista de Configuración (no salen en los ejercicios).
+    // Se guardan los quitados, no los elegidos: así un adjetivo nuevo de ejemplos.js entra solo.
+    // Cada uno se guarda como "japonés|español", por ejemplo "あつい|Grueso"
+    excluidos: []
   },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
@@ -875,7 +879,10 @@ function cabeceraAdjetivos() {
 function abrirAdjetivos(tipo = config.adjetivos.tipo) {
   config.adjetivos.tipo = tipo;
   guardarConfig(); // se recuerda el último tipo elegido
-  datos.adjetivos = generarAdjetivos(config.adjetivos.cantidad, tipo);
+  // Solo con los adjetivos marcados en Configuración (por su escritura en japonés)
+  const permitidos = new Set(adjetivosActivos().map((a) => a.jp));
+  datos.adjetivos = generarAdjetivos(config.adjetivos.cantidad, tipo, permitidos);
+  if (!datos.adjetivos.length) return pocosAdjetivos(1, "Ninguno de los adjetivos marcados se usa en estas frases.");
   nuevaSesion("adjetivos");
   verHuecos(0, "adjetivos");
 }
@@ -883,19 +890,80 @@ function abrirAdjetivos(tipo = config.adjetivos.tipo) {
 // ================= 9b. REPASO DE ADJETIVOS (significado y tipo: い o な) =================
 // Los adjetivos se sacan de las tarjetas de ejemplos.js: las de los temas "Adjetivos い: ..." y "Adjetivos な".
 // Así, si añades un adjetivo a las tarjetas, sale también aquí y en "Uno de cuatro" sin tocar nada más.
+// Se añaden también los adjetivos de "Frases con adjetivos" (adjetivos.js) que no estén en esos temas
+// (los colores, まじめ...), para poder marcarlos o desmarcarlos en la misma lista.
 // Cada adjetivo queda así: { jp: "おおきい", es: "Grande", kanji: "大きい", tipo: "i" }  (tipo "i" o "na")
 function listaAdjetivos() {
-  return datos.tarjetas.filter((t) => /^Adjetivos [いな]/.test(t.tema)).map((t) => {
-    const es = t.reverso.split(" · ")[0].trim(); // "Bueno · también: よい" → "Bueno"
-    return {
-      jp: t.anverso,
-      es: es.charAt(0).toUpperCase() + es.slice(1), // "inteligente" → "Inteligente"
-      kanji: t.kanji || "",
-      tipo: t.tema.startsWith("Adjetivos い") ? "i" : "na"
-    };
-  });
+  const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1); // "inteligente" → "Inteligente"
+  const lista = datos.tarjetas.filter((t) => /^Adjetivos [いな]/.test(t.tema)).map((t) => ({
+    jp: t.anverso,
+    es: mayuscula(t.reverso.split(" · ")[0].trim()), // "Bueno · también: よい" → "Bueno"
+    kanji: t.kanji || "",
+    tipo: t.tema.startsWith("Adjetivos い") ? "i" : "na"
+  }));
+  // Adjetivos del generador de frases que faltan. Si tienen tarjeta en otro tema (あかい en "Colores"),
+  // se usa su traducción y su kanji; si no, la traducción del generador.
+  const vocabulario = typeof generarAdjetivos === "function" && generarAdjetivos.vocabulario;
+  if (vocabulario) {
+    [...vocabulario.ADJ_I, ...vocabulario.ADJ_NA].forEach((a) => {
+      if (lista.some((x) => x.jp === a.jp)) return; // ya está
+      const t = datos.tarjetas.find((x) => x.anverso === a.jp);
+      lista.push({ jp: a.jp, es: mayuscula(t ? t.reverso : a.m), kanji: (t && t.kanji) || "", tipo: a.na ? "na" : "i" });
+    });
+  }
+  return lista;
 }
 const NOMBRE_TIPO_ADJ = { i: "Adjetivo en い", na: "Adjetivo en な" };
+// Clave de un adjetivo para la lista de elegidos ("あつい|Grueso"): con el español, porque あつい está dos veces
+const claveAdjetivo = (a) => a.jp + "|" + a.es;
+// Solo los adjetivos marcados en Configuración ("Elegir adjetivos")
+const adjetivosActivos = () => listaAdjetivos().filter((a) => !config.adjetivos.excluidos.includes(claveAdjetivo(a)));
+// Aviso cuando hay muy pocos adjetivos marcados para jugar
+function pocosAdjetivos(minimo, motivo = "") {
+  app.innerHTML = `<p class="aviso">${motivo} Hay que marcar al menos ${minimo} ${minimo === 1 ? "adjetivo" : "adjetivos"} para este ejercicio.
+    Elígelos en Configuración → Adjetivos → "Elegir adjetivos".</p>
+    <button id="ir-elegir">Elegir adjetivos</button>`;
+  $("#ir-elegir").onclick = verElegirAdjetivos;
+}
+
+// Pantalla con todos los adjetivos y una casilla en cada uno. Se abre desde Configuración.
+// Cada cambio se guarda al momento (en el navegador, como el resto de la configuración).
+function verElegirAdjetivos() {
+  const todos = listaAdjetivos();
+  const excluidos = new Set(config.adjetivos.excluidos); // Set = lista sin repetidos, rápida para buscar
+  // Una casilla por adjetivo. data-clave guarda su clave para saber cuál se ha tocado.
+  const casilla = (a) => `<label class="adj-elegir">
+      <input type="checkbox" data-clave="${esc(claveAdjetivo(a))}" ${excluidos.has(claveAdjetivo(a)) ? "" : "checked"}>
+      <span class="jp">${esc(a.jp)}${a.kanji ? ` <small>${esc(a.kanji)}</small>` : ""}</span><span class="es">${esc(a.es)}</span></label>`;
+  const grupo = (tipo) => `<fieldset>
+      <legend>${NOMBRE_TIPO_ADJ[tipo]}</legend>
+      <div class="fila"><button class="todos" data-tipo="${tipo}" data-marcar="1">Marcar todos</button>
+        <button class="todos secundario" data-tipo="${tipo}" data-marcar="">Desmarcar todos</button></div>
+      <div class="lista-adj" data-tipo="${tipo}">${todos.filter((a) => a.tipo === tipo).map(casilla).join("")}</div>
+    </fieldset>`;
+  app.innerHTML = `<h2>Elegir adjetivos</h2>
+    <p class="aviso">Solo los adjetivos marcados salen en los ejercicios de adjetivos: Frases con adjetivos, Repaso de adjetivos y Uno de cuatro (preguntas y respuestas).</p>
+    <p class="marcador"><b id="cuantos-adj"></b> <button id="volver-config" class="secundario">Volver a Configuración</button></p>
+    ${grupo("i")}${grupo("na")}`;
+
+  // Lee todas las casillas y guarda las desmarcadas
+  function guardar() {
+    const cajas = [...app.querySelectorAll(".lista-adj input")];
+    config.adjetivos.excluidos = cajas.filter((c) => !c.checked).map((c) => c.dataset.clave);
+    guardarConfig();
+    $("#cuantos-adj").textContent = `${cajas.filter((c) => c.checked).length} de ${cajas.length} adjetivos marcados`;
+  }
+  app.querySelectorAll(".lista-adj input").forEach((c) => { c.onchange = guardar; });
+  app.querySelectorAll(".todos").forEach((b) => {
+    b.onclick = () => {
+      app.querySelectorAll(`.lista-adj[data-tipo="${b.dataset.tipo}"] input`).forEach((c) => { c.checked = !!b.dataset.marcar; });
+      guardar();
+    };
+  });
+  $("#volver-config").onclick = verConfiguracion;
+  app.scrollIntoView(); // se viene del final de Configuración: subimos al principio de la lista
+  guardar(); // pone el contador (y limpia claves de adjetivos que ya no existan)
+}
 
 // Palabras "importantes" de una traducción, para comparar significados: "Caliente (materia)" → ["caliente"]
 const palabrasDe = (t) => t.toLowerCase().replace(/\(.*?\)/g, "").split(/[,/\s]+/).filter((w) => w.length > 2 && w !== "que");
@@ -916,8 +984,8 @@ function opcionesPalabra(p, lista, haciaJapones, n = 4) {
 // qué significa (4 opciones) y si es un adjetivo en い o en な.
 // Salen todos los adjetivos en orden aleatorio y sin repetir, hasta el final o hasta pulsar "Finalizar".
 function verRepasoAdjetivos() {
-  const todos = listaAdjetivos();
-  if (!todos.length) return vacio();
+  const todos = adjetivosActivos(); // solo los marcados en Configuración
+  if (todos.length < 4) return pocosAdjetivos(4); // hacen falta 4 para tener 4 opciones
   const lista = mezclar(todos);
   let i = 0, contestadas = 0, okSignificado = 0, okTipo = 0, okLasDos = 0;
 
@@ -1362,43 +1430,6 @@ function rondaPractica(id) {
   mostrar();
 }
 
-// ================= 11. CANCIONES (no es un ejercicio: es una sección de lectura) =================
-// Las letras están en canciones.js (la lista CANCIONES). Cada verso se muestra en japonés
-// y, al tocarlo, aparece su traducción debajo.
-function verCanciones(n = 0) {
-  if (!CANCIONES.length) return vacio();
-  const c = CANCIONES[n];
-  const opciones = CANCIONES.map((x, i) =>
-    `<option value="${i}" ${i === n ? "selected" : ""}>${esc(x.titulo)} · ${esc(x.artista)}</option>`).join("");
-  // Un verso vacío (jp: "") es un separador entre estrofas
-  const versos = c.letra.map((l) => l.jp
-    ? `<button class="verso" aria-expanded="false"><span class="jp">${esc(l.jp)}</span><span class="es">${esc(l.es || "")}</span></button>`
-    : `<div class="separador"></div>`).join("");
-
-  app.innerHTML = `
-    <select id="cancion" aria-label="Canción">${opciones}</select>
-    ${c.nota ? `<p class="aviso">${esc(c.nota)}</p>` : ""}
-    ${c.letra.length
-      ? `<div class="fila"><button id="todo">Mostrar / ocultar todas las traducciones</button></div><div class="letra">${versos}</div>`
-      : `<p class="aviso">Todavía no hay letra. Añádela en canciones.js (las instrucciones están al principio del archivo).</p>`}`;
-
-  $("#cancion").onchange = (e) => verCanciones(Number(e.target.value));
-  const botones = app.querySelectorAll(".verso");
-  botones.forEach((b) => {
-    b.onclick = () => { // toca un verso: muestra u oculta su traducción
-      b.classList.toggle("abierto");
-      b.setAttribute("aria-expanded", b.classList.contains("abierto"));
-    };
-  });
-  if ($("#todo")) $("#todo").onclick = () => {
-    const algunoCerrado = [...botones].some((b) => !b.classList.contains("abierto"));
-    botones.forEach((b) => {
-      b.classList.toggle("abierto", algunoCerrado);
-      b.setAttribute("aria-expanded", algunoCerrado);
-    });
-  };
-}
-
 // ================= 12. CONFIGURACIÓN =================
 // Cada cambio se guarda al momento (no hay botón "Guardar").
 // Para un ajuste nuevo: añádelo a CONFIG_INICIAL (sección 1), úsalo donde haga falta
@@ -1432,6 +1463,9 @@ function verConfiguracion() {
         <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
       <label class="ajuste"><span>Uno de cuatro: segundos para contestar cada palabra (de 2 a 60)</span>
         <input type="number" id="uc-segundos-config" min="2" max="60" value="${config.unoDeCuatro.segundos}"></label>
+      <div class="ajuste"><span>Adjetivos que salen en los ejercicios de adjetivos:
+        <b>${adjetivosActivos().length} de ${listaAdjetivos().length}</b></span>
+        <button id="elegir-adjetivos">Elegir adjetivos</button></div>
     </fieldset>`;
   // Ajuste de los kanji: hasta qué número de la lista se pregunta (test, tarjetas, kanji en frases y escribir kanji)
   const extraKanji = `<fieldset>
@@ -1519,6 +1553,7 @@ function verConfiguracion() {
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
+  $("#elegir-adjetivos").onclick = verElegirAdjetivos;
   $("#uc-segundos-config").onchange = (e) => {
     const n = parseInt(e.target.value, 10);
     config.unoDeCuatro.segundos = Number.isNaN(n) ? config.unoDeCuatro.segundos : Math.min(60, Math.max(2, n)); // se limita a 2-60
@@ -1760,8 +1795,9 @@ const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSes
   // Grupo "Adjetivos"
   adjetivos: () => abrirAdjetivos(),
   repasoAdjetivos: () => verRepasoAdjetivos(),
-  unoDeCuatroAdjetivos: () => verUnoDeCuatro(listaAdjetivos(), "adjetivos", "Adjetivos"),
-  practica: () => abrirPractica(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
+  unoDeCuatroAdjetivos: () => (adjetivosActivos().length < 4 ? pocosAdjetivos(4) // solo los marcados en Configuración
+    : verUnoDeCuatro(adjetivosActivos(), "adjetivos", "Adjetivos")),
+  practica: () => abrirPractica(), configuracion: verConfiguracion };
 
 // ----- Menú -----
 // Los botones con data-sec abren una sección. Los botones con data-grupo (como "Adjetivos")

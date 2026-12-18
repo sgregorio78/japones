@@ -48,7 +48,11 @@ const generarAdjetivos = (() => {
     ["べんり", "cómodo", "cómoda"], ["ゆうめい", "famoso", "famosa"], ["まじめ", "serio", "seria"],
     ["あんぜん", "seguro", "segura"], ["たいせつ", "importante", "importante"], ["りっぱ", "estupendo", "estupenda"]
   ].map(([jp, m, f]) => ({ jp, m, f, na: true, raiz: jp }));
-  const TODOS = [...ADJ_I, ...ADJ_NA];
+  // Adjetivos que se usan en la ronda actual. generarAdjetivos los cambia por los marcados en
+  // Configuración ("Elegir adjetivos"); por eso son "let" y no "const".
+  let I = ADJ_I, NA = ADJ_NA, TODOS = [...ADJ_I, ...ADJ_NA];
+  // Un adjetivo al azar: en い con un 70 % de probabilidad (si hay de los dos tipos)
+  const adjetivoSencillo = () => azar(!NA.length || (I.length && si(0.7)) ? I : NA);
 
   // Palabras que siempre están en el banco, se usen o no
   const TERMINACIONES = ["い", "くない", "かった", "くなかった", "くて"];
@@ -81,7 +85,7 @@ const generarAdjetivos = (() => {
   // ---------- Plantillas ----------
   // 1. Frase sencilla: "El coche no era rojo."  くるまは あかくなかったです。
   function sencilla() {
-    const n = azar(SUSTANTIVOS), a = azar(si(0.7) ? ADJ_I : ADJ_NA), pasado = si(0.5);
+    const n = azar(SUSTANTIVOS), a = adjetivoSencillo(), pasado = si(0.5);
     // Los adjetivos en な solo en afirmativo: la negación (じゃ ありません) todavía no se ha visto
     const negativo = !a.na && si(0.5);
     const partes = a.na ? [a.jp] : partesI(a, pasado, negativo);
@@ -118,8 +122,15 @@ const generarAdjetivos = (() => {
 
   // ---------- Lo único que se "publica" ----------
   // tipo: "simples", "union", "sustantivo" o "mezcla" (las tres plantillas, con más peso en las sencillas)
-  function generarAdjetivos(cantidad, tipo = "mezcla") {
-    const plantillas = { simples: [sencilla], union: [unir], sustantivo: [antes], mezcla: [sencilla, sencilla, unir, antes] }[tipo] || [sencilla, unir, antes];
+  // permitidos (opcional): conjunto (Set) con los adjetivos en japonés que se pueden usar. Sin él, se usan todos.
+  // Devuelve una lista vacía si no hay ninguno permitido.
+  function generarAdjetivos(cantidad, tipo = "mezcla", permitidos = null) {
+    const vale = (a) => !permitidos || permitidos.has(a.jp);
+    I = ADJ_I.filter(vale); NA = ADJ_NA.filter(vale); TODOS = [...I, ...NA];
+    if (!TODOS.length) return [];
+    let plantillas = { simples: [sencilla], union: [unir], sustantivo: [antes], mezcla: [sencilla, sencilla, unir, antes] }[tipo] || [sencilla, unir, antes];
+    // Unir dos adjetivos necesita al menos dos: con uno solo, se hacen frases sencillas
+    if (TODOS.length < 2) plantillas = [sencilla];
     const lista = [], vistas = new Set();
     let intentos = 0;
     while (lista.length < cantidad && intentos < cantidad * 40) { // el límite evita un bucle infinito
