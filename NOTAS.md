@@ -37,12 +37,12 @@
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Adjetivos, Práctica, Canciones, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos, Práctica, Canciones, Configuración.
 Dictado y Dibujos se eliminaron (hay que borrar `dibujos.js` del repositorio de GitHub si sigue ahí).
 
 ## Configuración
 
-Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El ajuste de kanji es `hasta` (por defecto 40): hasta qué número de la lista se pregunta. Lo usan el Test de kanji, las Tarjetas de kanji y Kanji en frases.
+Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El ajuste de kanji es `hasta` (por defecto 40): hasta qué número de la lista se pregunta. Lo usan el Test de kanji, las Tarjetas de kanji, Kanji en frases y Escribir kanji.
 
 ## Kanji
 
@@ -66,7 +66,8 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - En p1, p3 y p4b se contesta a mano por defecto: se dibuja un carácter, se toca la sugerencia correcta y se añade a la respuesta. El botón "Usar el teclado" / "Escribir a mano" cambia el modo y se recuerda (`config.practica.entrada`).
 - 小 cambia el último carácter entre grande y pequeño (や ⇄ ゃ, つ ⇄ っ), porque el reconocimiento no distingue el tamaño.
 - Si al comprobar queda un carácter dibujado sin tocar, se añade la primera sugerencia.
-- Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()`.
+- Escribir kanji (sección 8b de `app.js`): sale el significado y las lecturas de un kanji y hay que escribirlo a mano. Pregunta todos los kanji hasta `hasta`, en orden aleatorio y sin repetir; no deja pasar hasta escribirlo bien ("Ver el kanji" da una pista). Puntúa los aciertos al primer intento.
+- Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()` (también `bloquear()`, `marcar("ok"|"mal")` y `reiniciar()`).
 
 ## Cómo publicar un cambio
 

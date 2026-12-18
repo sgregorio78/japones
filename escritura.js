@@ -14,6 +14,7 @@
      ...
      pizarra.valor();     // el texto escrito hasta ahora, p. ej. "がっこう"
      pizarra.bloquear();  // impide seguir escribiendo (p. ej. tras comprobar)
+     pizarra.reiniciar(); // borra la respuesta y el dibujo para intentarlo otra vez
    conjunto puede ser "hiragana", "katakana" o "kanji" (este último incluye también hiragana,
    para palabras como 九つ). Limitar el conjunto mejora mucho el acierto: así へ no se confunde con ヘ,
    ni カ con 力. */
@@ -174,7 +175,16 @@ const Escritura = (() => {
         caja.querySelectorAll("button").forEach((b) => { b.disabled = true; });
       },
       // Para marcar la respuesta en verde o rojo con las clases .ok / .mal
-      marcar(clase) { zonaRespuesta.classList.add(clase); }
+      marcar(clase) { zonaRespuesta.classList.add(clase); },
+      // Deja la pizarra como nueva (sin respuesta, sin dibujo y sin marca) para volver a intentarlo
+      reiniciar() {
+        texto = "";
+        candidatos = [];
+        KanjiCanvas.erase(id);
+        zonaRespuesta.classList.remove("ok", "mal");
+        pintarRespuesta();
+        pintarCandidatos();
+      }
     };
   }
 

@@ -242,3 +242,7 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 .esc-credito a { color: inherit; }
 .escritura.bloqueada .esc-lienzo { opacity: .5; pointer-events: none; }
 .modo-entrada { margin-left: auto; }
+
+/* ===== Escribir kanji (repaso a mano) ===== */
+.lecturas-kanji { color: var(--suave); margin: 0 0 6px; }
+.kanji-pista { font-size: 2.4rem; vertical-align: middle; color: var(--acento); }
