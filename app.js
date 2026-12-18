@@ -1,6 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
-   1. Datos y configuración   2. Utilidades   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Dibujos   9. Adjetivos   10. Dictado   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
+   1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
+   7. Ordenar   8. Kanji en frases   9. Adjetivos   10. Práctica (y voz)   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -23,6 +23,9 @@ function temaDe(t) {
 }
 // Si una tarjeta no tiene "tema" en ejemplos.js, se le asigna uno automáticamente
 datos.tarjetas.forEach((t) => { if (!t.tema) t.tema = temaDe(t); });
+// Los ejercicios de ordenar de la Práctica (practica.js) usan el mismo motor que la pestaña "Ordenar"
+datos.practicaOrdenar = PRACTICA.p5.items;
+datos.practicaOrdenar2 = PRACTICA.p7.items;
 
 // ----- Configuración -----
 // Valores iniciales. Para añadir un ajuste nuevo: ponlo aquí, úsalo donde haga falta
@@ -34,7 +37,17 @@ const CONFIG_INICIAL = {
     minEspera: 2,        // mínimo de preguntas que pasan antes de repetirla
     maxEspera: 4         // máximo (se elige un número al azar entre los dos, ambos incluidos)
   },
-  dictado: {             // mismos ajustes, pero independientes de los del test
+  kanji: {
+    hasta: 40             // se preguntan los kanji de la lista (kanjis.js) hasta este número
+  },
+  lecturas: {             // ejercicio "Kanji en frases"
+    cantidad: 10,         // frases por ronda
+    repetirFallos: true,  // mismos ajustes de repetición que el test
+    minEspera: 2,
+    maxEspera: 4
+  },
+  practica: {             // pestaña "Práctica"
+    parte: "p1",          // última parte elegida
     repetirFallos: true,
     minEspera: 2,
     maxEspera: 4
@@ -45,13 +58,6 @@ const CONFIG_INICIAL = {
   adjetivos: {
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union o sustantivo
     cantidad: 10          // frases por ronda
-  },
-  dibujos: {
-    tipo: "mezcla",       // último tipo elegido: mezcla, cuantos o donde
-    cantidad: 10,         // preguntas por ronda
-    repetirFallos: true,  // mismos ajustes de repetición que el test y el dictado
-    minEspera: 2,
-    maxEspera: 4
   },
   ordenarAleatorio: {
     cantidad: 15,         // cuántas frases se generan cada vez que se abre la pestaña
@@ -64,7 +70,7 @@ function cargarConfig() {
   const c = structuredClone(CONFIG_INICIAL);
   try {
     const guardada = JSON.parse(localStorage.getItem("japones-config"));
-    // Para cada bloque (test, dictado...) lo guardado manda sobre lo inicial
+    // Para cada bloque (test, lecturas...) lo guardado manda sobre lo inicial
     if (guardada) for (const clave in c) Object.assign(c[clave], guardada[clave]);
   } catch (e) { /* si no se puede leer, se usan los valores iniciales */ }
   return c;
@@ -163,19 +169,66 @@ function anotarResultado(tipo, pos, estado) {
   opcion.textContent = MARCAS[estado] + opcion.dataset.nombre;
 }
 
+// ----- Kanji: preguntas y tarjetas calculadas a partir de kanjis.js -----
+// Solo se usan los kanji hasta el número elegido en Configuración (config.kanji.hasta).
+const kataAHira = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const hiraAKata = (t) => t.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+const kanjiActivos = () => KANJIS.slice(0, Math.min(config.kanji.hasta, KANJIS.length));
+const lecturasOn = (x) => x.on.map(kataAHira);            // "スイ" -> "すい"
+const lecturasKun = (x) => x.kun.map((l) => l.split("・")[0]); // "み・る" -> "み" (la raíz, sin la terminación)
+const todasOn = new Set(KANJIS.flatMap(lecturasOn));
+const todasKun = new Set(KANJIS.flatMap(lecturasKun));
+const alAzar = (lista) => lista[Math.floor(Math.random() * lista.length)];
+// Hasta "n" valores distintos de "candidatos" que no estén en "prohibidos" (en orden aleatorio)
+const distractores = (candidatos, prohibidos, n = 3) =>
+  mezclar([...new Set(candidatos)].filter((c) => !prohibidos.includes(c))).slice(0, n);
+
+function preguntasKanji() {
+  const ks = kanjiActivos();
+  const pool = ks.length >= 6 ? ks : KANJIS; // si hay pocos kanji, los distractores salen de toda la lista
+  const palabras = (t) => t.toLowerCase().split(/[,/\s]+/).filter(Boolean);
+  const lista = [];
+  ks.forEach((x) => {
+    // Significados que no compartan ninguna palabra con el correcto (para que no haya dos respuestas posibles)
+    const propias = palabras(x.es);
+    const otros = pool.filter((y) => y !== x && !palabras(y.es).some((w) => propias.includes(w)));
+    lista.push({ pregunta: `¿Qué significa ${x.k}?`, correcta: x.es,
+      incorrectas: distractores(otros.map((y) => y.es), [x.es]), tema: "Kanji" });
+    lista.push({ pregunta: `¿Qué kanji significa «${x.es}»?`, correcta: x.k,
+      incorrectas: distractores(otros.map((y) => y.k), [x.k]), tema: "Kanji" });
+    if (x.on.length) {
+      lista.push({ pregunta: `¿Cuál es una lectura on'yomi de ${x.k}?`, correcta: alAzar(x.on),
+        incorrectas: distractores(pool.flatMap((y) => y.on), x.on), tema: "Kanji" });
+    }
+    if (x.kun.length) {
+      const raices = lecturasKun(x);
+      lista.push({ pregunta: `¿Cuál es una lectura kun'yomi de ${x.k}?`, correcta: alAzar(x.kun),
+        incorrectas: distractores(pool.flatMap((y) => y.kun).filter((l) => !raices.includes(l.split("・")[0])), x.kun), tema: "Kanji" });
+    }
+  });
+  return lista;
+}
+// Una tarjeta por kanji: delante el kanji; detrás el significado y las lecturas
+const tarjetasKanji = () => kanjiActivos().map((x) => ({
+  anverso: x.k,
+  reverso: `${x.es}\nOn: ${x.on.join("、") || "—"}\nKun: ${x.kun.join("、") || "—"}`,
+  tema: "Kanji"
+}));
+
 // ================= 3. TIPO 1: TEST (pregunta y varias respuestas) =================
 // Si está activado en Configuración, una pregunta fallada se repite tras un número al azar
 // de preguntas (entre el mínimo y el máximo configurados) y así hasta que la aciertes.
-// "grupo" puede ser "todo", "50", "100" (preguntas al azar) o el nombre de un tema.
+// "grupo" puede ser "todo", "50", "100" (preguntas al azar), "kanji" o el nombre de un tema.
 function verTest(grupo = "todo") {
   if (!datos.test.length) return vacio();
   const { repetirFallos, minEspera, maxEspera, ocultarRespuestas } = config.test; // ajustes de la sección Configuración
   const temas = listaDeTemas(datos.test);
-  if (!["todo", "50", "100"].includes(grupo) && !temas.includes(grupo)) grupo = "todo";
+  if (!["todo", "50", "100", "kanji"].includes(grupo) && !temas.includes(grupo)) grupo = "todo";
   const delTema = (q) => q.tema || "Sin tema";
   const baraja = mezclar(datos.test); // todas las preguntas, en orden aleatorio
   // Cola de preguntas del grupo elegido: aquí se van metiendo las falladas
-  const lista = (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
+  const deKanji = preguntasKanji(); // preguntas de kanji (hasta el número elegido en Configuración)
+  const lista = grupo === "kanji" ? mezclar(deKanji) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
     : grupo === "todo" ? baraja : baraja.filter((q) => delTema(q) === grupo);
   const total = lista.length; // se calcula ahora, antes de añadir repeticiones
 
@@ -185,6 +238,7 @@ function verTest(grupo = "todo") {
     ${opcion("todo", `Todas (${datos.test.length})`)}
     ${datos.test.length > 50 ? opcion("50", "50 preguntas al azar") : ""}
     ${datos.test.length > 100 ? opcion("100", "100 preguntas al azar") : ""}
+    ${opcion("kanji", `Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}`)}
     ${temas.map((t) => opcion(t, `${t} (${datos.test.filter((q) => delTema(q) === t).length})`)).join("")}</select>`;
   const conectarGrupo = () => { $("#grupo").onchange = (e) => verTest(e.target.value); }; // cambia de grupo y empieza de nuevo
   const vistas = new Set();          // preguntas que ya has contestado al menos una vez
@@ -270,10 +324,12 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
   // Las marcas se guardan en Firebase: sin usuario o sin conexión no hay marcas ni grupo "Para repasar"
   const hayMarcas = puedeGuardar();
   if (tema === "marcadas" && !hayMarcas) tema = "todo";
-  if (tema !== "todo" && tema !== "marcadas" && !temas.includes(tema)) tema = "todo";
+  if (!["todo", "marcadas", "kanji"].includes(tema) && !temas.includes(tema)) tema = "todo";
   const delTema = (t) => (t.tema || "Sin tema");
   const elegida = (t) => tema === "todo" || (tema === "marcadas" ? estaMarcada(t) : delTema(t) === tema);
-  const lista = mezclar(datos.tarjetas.filter(elegida));
+  const deKanji = tarjetasKanji(); // una tarjeta por kanji, hasta el número elegido en Configuración
+  const lista = tema === "kanji" ? mezclar(deKanji)
+    : tema === "marcadas" ? mezclar([...datos.tarjetas, ...deKanji].filter(estaMarcada)) : mezclar(datos.tarjetas.filter(elegida));
   let i = 0, girada = false;
 
   // Desplegable de grupos: se calcula cada vez para que el contador de marcadas esté al día
@@ -282,10 +338,11 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
       const cuantas = datos.tarjetas.filter((x) => delTema(x) === nombre).length;
       return `<option value="${esc(nombre)}" ${nombre === tema ? "selected" : ""}>${esc(nombre)} (${cuantas})</option>`;
     }).join("");
-    const nMarcadas = datos.tarjetas.filter(estaMarcada).length;
+    const nMarcadas = [...datos.tarjetas, ...deKanji].filter(estaMarcada).length;
     return `<select id="tema" aria-label="Tema de las tarjetas">
       <option value="todo" ${tema === "todo" ? "selected" : ""}>Todo (${datos.tarjetas.length})</option>
       ${hayMarcas ? `<option value="marcadas" ${tema === "marcadas" ? "selected" : ""}>★ Para repasar (${nMarcadas})</option>` : ""}
+      <option value="kanji" ${tema === "kanji" ? "selected" : ""}>Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}</option>
       ${opciones}</select>`;
   };
   if (!lista.length) { // por ejemplo, "Para repasar" cuando todavía no has marcado ninguna
@@ -537,7 +594,9 @@ function abrirOrdenarAleatorio(categoria = config.ordenarAleatorio.categoria) {
   verOrdenar(0, "ordenarAleatorio");
 }
 
-// "tipo" es "ordenar" (frases de ejemplos.js) o "ordenarAleatorio" (frases generadas por generador.js)
+// "tipo" es "ordenar" (frases de ejemplos.js), "ordenarAleatorio" (frases generadas por generador.js)
+// o "practicaOrdenar" / "practicaOrdenar2" (partes 5 y 7 de la Práctica, en practica.js).
+// Si una frase tiene oculta: true, no se enseña su traducción hasta comprobar ("Ordena y traduce").
 function verOrdenar(pos = 0, tipo = "ordenar") {
   if (!datos[tipo].length) return vacio();
   const ej = datos[tipo][sesion[tipo].orden[pos]];
@@ -550,17 +609,20 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
   let bloqueado = false;  // true después de comprobar
   let comprobado = false; // solo cuenta la primera comprobación de cada intento
 
+  const cabecera = tipo === "ordenarAleatorio" ? selectorCategoria()
+    : tipo === "practicaOrdenar" ? cabeceraPractica("p5") : tipo === "practicaOrdenar2" ? cabeceraPractica("p7") : "";
   app.innerHTML = `
-    ${tipo === "ordenarAleatorio" ? selectorCategoria() : ""}
-    ${barraHtml(tipo, (e) => e.es, pos)}
-    <h2>${esc(ej.es)}</h2>
-    <p class="aviso">Forma la frase en japonés. Sobran algunas palabras.</p>
+    ${cabecera}
+    ${barraHtml(tipo, (e, i) => e.oculta ? `Frase ${i + 1}` : e.es, pos)}
+    <h2>${ej.oculta ? "Ordena las palabras para formar una frase" : esc(ej.es)}</h2>
+    <p class="aviso">${ej.intrusos.length ? "Forma la frase en japonés. Sobran algunas palabras." : "Forma la frase en japonés usando todas las palabras."}</p>
     <div class="banco" id="banco"></div>
     <div class="frase-armada" id="armada" aria-live="polite"></div>
     <div class="fila"><button id="comp">Comprobar</button><button id="reiniciar">Empezar de nuevo</button></div>
     <p id="fb" class="fb"></p>`;
   conectarBarra(tipo, pos, (p) => verOrdenar(p, tipo));
   if (tipo === "ordenarAleatorio") $("#categoria").onchange = (e) => abrirOrdenarAleatorio(e.target.value);
+  if (tipo.startsWith("practica")) conectarPractica();
 
   const ficha = (f) => `<button class="ficha" data-id="${f.id}">${esc(f.texto)}</button>`;
   // Dibuja las fichas que quedan en el banco y las que forman la frase
@@ -586,7 +648,8 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
     const dicho = elegidas.map((id) => fichas[id].texto).join("");
     const acierto = [ej.frase, ...(ej.otras || [])].some((f) => f.join("") === dicho);
     $("#armada").classList.add(acierto ? "ok" : "mal");
-    $("#fb").textContent = acierto ? "¡Correcto!" : `Incorrecto. La frase era: ${ej.frase.join("")}`;
+    const significado = ej.oculta ? ` Significa: ${ej.es}` : "";
+    $("#fb").textContent = (acierto ? "¡Correcto!" : `Incorrecto. La frase era: ${ej.frase.join("")}.`) + significado;
     if (!comprobado) {
       comprobado = true;
       anotarResultado(tipo, pos, acierto ? "ok" : "mal");
@@ -604,56 +667,88 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
   pintar();
 }
 
-// ================= 8. DIBUJOS (preguntas sobre dibujos que se generan al azar) =================
-// generador: dibujos.js. Cada vez que se abre la pestaña (o se cambia de tipo) se crean dibujos nuevos.
-// Funciona como el test: respuestas de elección múltiple y repetición de las falladas (según Configuración).
-const TIPOS_DIBUJO = [["mezcla", "Todo mezclado"], ["cuantos", "¿Cuántos hay?"], ["donde", "¿Dónde está?"]];
-function verDibujos(tipo = config.dibujos.tipo) {
-  if (!TIPOS_DIBUJO.some(([valor]) => valor === tipo)) tipo = "mezcla";
-  config.dibujos.tipo = tipo;
-  guardarConfig(); // se recuerda el último tipo elegido
-  const { cantidad, repetirFallos, minEspera, maxEspera } = config.dibujos;
-  const lista = generarDibujos(cantidad, tipo); // preguntas con su dibujo (svg)
+// ================= 8. KANJI EN FRASES (elige cómo se lee el kanji en cada frase) =================
+// Las frases salen de kanjis.js (FRASES_KANJI) y solo se usan las de los kanji hasta el número elegido en
+// Configuración. Funciona como el test: respuestas de elección múltiple y repetición de las falladas.
+
+// Prepara una pregunta con 4 lecturas (todas en hiragana, para que la letra no dé pistas)
+function preguntaLectura(f) {
+  const x = KANJIS.find((y) => y.k === f.k);
+  const validas = [f.l, ...(f.a || [])]; // las lecturas válidas nunca salen como distractor
+  let malas;
+  if (f.w) {
+    malas = f.w; // se pregunta por la palabra entera: los distractores están escritos en el dato
+  } else {
+    // 1.º las otras lecturas del mismo kanji (las de la lista y las de sus otras frases)
+    const propias = [...lecturasOn(x), ...lecturasKun(x), ...FRASES_KANJI.filter((g) => g.k === f.k && !g.w).map((g) => g.l)];
+    malas = distractores(propias, validas);
+    if (malas.length < 3) {
+      // 2.º lecturas de otros kanji, del mismo tipo (on o kun) y de longitud parecida
+      const esOn = todasOn.has(f.l) && !todasKun.has(f.l), esKun = todasKun.has(f.l) && !todasOn.has(f.l);
+      const ajenas = [...(esKun ? [] : todasOn), ...(esOn ? [] : todasKun)];
+      const parecidas = ajenas.filter((l) => Math.abs(l.length - f.l.length) <= 1);
+      const ya = [...validas, ...propias, ...malas];
+      malas = [...malas, ...distractores(parecidas, ya, 3 - malas.length)];
+      if (malas.length < 3) malas = [...malas, ...distractores(ajenas, [...ya, ...malas], 3 - malas.length)];
+    }
+  }
+  return { f, correcta: f.l, incorrectas: malas };
+}
+
+function verLecturas() {
+  const { cantidad, repetirFallos, minEspera, maxEspera } = config.lecturas;
+  const hasta = Math.min(config.kanji.hasta, KANJIS.length);
+  const permitidos = new Set(KANJIS.slice(0, hasta).map((x) => x.k));
+  // Solo cuenta el kanji que se pregunta: la frase puede llevar otros kanji (más allá del límite o que ni estén
+  // en la lista); esos salen siempre con furigana para que no estorben.
+  const candidatas = FRASES_KANJI.filter((f) => permitidos.has(f.k));
+  if (!candidatas.length) return vacio();
+  const lista = mezclar(candidatas).slice(0, cantidad).map(preguntaLectura);
   const total = lista.length;
   const vistas = new Set(); // preguntas ya contestadas al menos una vez
   let i = 0, puntos = 0, repasos = 0;
-  const selector = () => `<select id="tipo-dibujo" aria-label="Tipo de ejercicio">${TIPOS_DIBUJO.map(([valor, texto]) =>
-    `<option value="${valor}" ${valor === tipo ? "selected" : ""}>${texto}</option>`).join("")}</select>`;
+  const info = `<p class="aviso">Kanji del 1 al ${hasta} (puedes cambiarlo en Configuración).</p>`;
 
   function mostrar() {
     if (i >= lista.length) {
-      app.innerHTML = `${selector()}<h2>Resultado</h2><p class="grande">${puntos} / ${total}</p>
+      app.innerHTML = `${info}<h2>Resultado</h2><p class="grande">${puntos} / ${total}</p>
         <p class="aviso">Aciertos a la primera.${repetirFallos ? ` Veces que se ha repetido una pregunta por fallarla: ${repasos}.` : ""}</p>
-        <button id="rep">Repetir con dibujos nuevos</button>`;
-      $("#tipo-dibujo").onchange = (e) => verDibujos(e.target.value);
-      $("#rep").onclick = () => verDibujos(tipo);
+        <button id="rep">Repetir con otras frases</button>`;
+      $("#rep").onclick = () => verLecturas();
       return;
     }
     const p = lista[i];
-    const esRepaso = vistas.has(p); // una pregunta repetida conserva su mismo dibujo
+    const esRepaso = vistas.has(p);
+    // La frase lleva el kanji preguntado entre corchetes: se resalta con <mark>
+    // Los demás kanji llevan su lectura así: 漢字{かんじ} -> <ruby>漢字<rt>かんじ</rt></ruby>
+    const frase = esc(p.f.f)
+      .replace(/([\u4e00-\u9fff\u3007]+)\{([^}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>")
+      .replace(/\[([^\]]+)\]/, '<mark class="objetivo">$1</mark>');
     app.innerHTML = `
-      ${selector()}
+      ${info}
       <p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>
-      <div class="dibujo">${p.svg}</div>
-      <h2>${esc(p.pregunta)}</h2>
+      <div class="frase-kanji" lang="ja">${frase}</div>
+      <h2>${p.f.w ? "¿Cómo se lee la palabra marcada?" : `¿Cómo se lee ${esc(p.f.k)} en esta frase?`}</h2>
       <div class="opciones">${mezclar([p.correcta, ...p.incorrectas]).map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
       <p id="fb" class="fb"></p>
       <button id="sig" hidden>Siguiente</button>`;
-    $("#tipo-dibujo").onchange = (e) => verDibujos(e.target.value); // cambia de tipo y genera dibujos nuevos
     app.querySelectorAll(".op").forEach((boton) => {
       boton.onclick = () => {
         const acierto = boton.textContent === p.correcta;
         if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
         app.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (b.textContent === p.correcta) b.classList.add("ok"); });
+        const x = KANJIS.find((y) => y.k === p.f.k);
+        // Tras contestar se recuerda la ficha del kanji: sirve para repasar sus lecturas
+        const ficha = `${x.k}: ${x.es} · on ${x.on.join("、") || "—"} · kun ${x.kun.join("、") || "—"}`;
         if (acierto) {
-          $("#fb").textContent = "¡Correcto!";
+          $("#fb").textContent = `¡Correcto! ${ficha}`;
         } else {
           boton.classList.add("mal");
-          if (repetirFallos) { // vuelve a salir, con el mismo dibujo, tras un número de preguntas al azar
+          if (repetirFallos) { // vuelve a salir tras un número de preguntas al azar
             lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p);
             repasos++;
           }
-          $("#fb").textContent = `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
+          $("#fb").textContent = `Incorrecto: aquí se lee «${p.correcta}». ${ficha}. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
         }
         $("#sig").hidden = false;
       };
@@ -693,9 +788,9 @@ function abrirAdjetivos(tipo = config.adjetivos.tipo) {
   verHuecos(0, "adjetivos");
 }
 
-// ================= 10. DICTADO (escribe lo que oyes) =================
+// ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y ROMAJI =================
 // Usa la síntesis de voz del navegador (Web Speech API): speechSynthesis lee un texto en voz alta.
-// No hace falta instalar nada ni conectarse a ningún servicio. La voz japonesa depende de tu dispositivo.
+// No hace falta instalar nada. La voz japonesa depende de tu dispositivo. (Se usa en las tarjetas.)
 function hablar(texto, lento) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel(); // corta lo que estuviera sonando
@@ -706,92 +801,159 @@ function hablar(texto, lento) {
 }
 // Para comparar solo las letras: quita espacios y signos y unifica caracteres parecidos
 const limpiar = (t) => t.normalize("NFKC").replace(/[\s、。,.!?！？・「」]/g, "");
+// Para comparar romaji: minúsculas y sin espacios, guiones ni apóstrofos
+const limpiarRomaji = (t) => t.normalize("NFKC").toLowerCase().replace(/[\s'’\-]/g, "");
 
-function verDictado(grupo = "20") { // "20" = 20 palabras al azar, "todo" o el nombre de un tema
-  // Palabras de los ejercicios de unir, sin repetir
-  const todas = [], yaEsta = new Set();
-  // Cada par es [japonés, español, kanji, otras formas válidas]; los dos últimos son opcionales
-  datos.unir.forEach((u) => u.pares.forEach(([jp, es, kanji, alt]) => {
-    if (!yaEsta.has(jp)) { yaEsta.add(jp); todas.push({ jp, es, tema: u.titulo, alt }); }
-  }));
-  if (!todas.length) return vacio();
-  const { repetirFallos, minEspera, maxEspera } = config.dictado; // ajustes de la sección Configuración
-  const temas = listaDeTemas(todas);
-  if (!["20", "todo"].includes(grupo) && !temas.includes(grupo)) grupo = "20";
-  const baraja = mezclar(todas);
-  const lista = grupo === "20" ? baraja.slice(0, 20)
-    : grupo === "todo" ? baraja : baraja.filter((x) => x.tema === grupo);
+// ----- De romaji a kana (como un teclado japonés) -----
+// Tabla: "ka" -> "か", "sha" -> "しゃ", "tsu" -> "つ"... Se prueban primero los grupos de 3 letras, luego 2 y luego 1.
+const TABLA_ROMAJI = (() => {
+  const t = {};
+  const filas = { "": "あいうえお", k: "かきくけこ", s: "さしすせそ", t: "たちつてと", n: "なにぬねの", h: "はひふへほ",
+    m: "まみむめも", r: "らりるれろ", g: "がぎぐげご", z: "ざじずぜぞ", d: "だぢづでど", b: "ばびぶべぼ", p: "ぱぴぷぺぽ" };
+  for (const c in filas) [..."aiueo"].forEach((v, i) => { t[c + v] = filas[c][i]; });
+  Object.assign(t, { ya: "や", yu: "ゆ", yo: "よ", wa: "わ", wo: "を", shi: "し", chi: "ち", tsu: "つ", fu: "ふ", ji: "じ" });
+  // Sílabas con ゃゅょ: kya, kyu, kyo... (y detrás de la consonante) y sha, chu, jo... (sh, ch, j)
+  const conY = { ky: "き", gy: "ぎ", ny: "に", hy: "ひ", my: "み", ry: "り", by: "び", py: "ぴ" };
+  const sinY = { sh: "し", ch: "ち", j: "じ" };
+  for (const grupo of [conY, sinY]) {
+    for (const c in grupo) { t[c + "a"] = grupo[c] + "ゃ"; t[c + "u"] = grupo[c] + "ゅ"; t[c + "o"] = grupo[c] + "ょ"; }
+  }
+  return t;
+})();
+// Convierte las letras latinas de un texto a kana. Lo que ya sea kana (u otro signo) se deja igual.
+// En katakana, repetir una vocal (aa, ii, uu, ee, oo) da la barra larga ー.
+function romajiAKana(texto, katakana) {
+  const s = texto.toLowerCase();
+  const vocales = "aiueo";
+  let r = "", i = 0, anterior = ""; // anterior = última vocal escrita (para la barra ー)
+  while (i < s.length) {
+    const c = s[i];
+    if (!/[a-z]/.test(c)) { r += c === "-" ? "ー" : c === "'" || c === " " ? "" : c; i++; anterior = ""; continue; }
+    // Consonante doble (kk, pp, tch...): una っ pequeña delante
+    if ((c === s[i + 1] && !vocales.includes(c) && c !== "n") || (c === "t" && s.startsWith("tch", i))) { r += "っ"; i++; anterior = ""; continue; }
+    if (c === "n") {
+      const sig = s[i + 1], sig2 = s[i + 2];
+      // "na", "ni", "nya"...: sigue como una sílaba normal. En cualquier otro caso es la ん
+      if (!(sig && (vocales.includes(sig) || sig === "y"))) {
+        let gasto = 1;
+        if (sig === "'") gasto = 2; // n' (ん antes de vocal)
+        else if (sig === "n" && !(sig2 && (vocales.includes(sig2) || sig2 === "y"))) gasto = 2; // "nn" = una sola ん
+        r += "ん"; i += gasto; anterior = ""; continue;
+      }
+    }
+    let hecho = false;
+    for (const largo of [3, 2, 1]) {
+      const trozo = s.slice(i, i + largo); // cerca del final puede tener menos letras que "largo"
+      const kana = TABLA_ROMAJI[trozo];
+      if (!kana) continue;
+      r += (katakana && trozo.length === 1 && vocales.includes(trozo) && anterior === trozo) ? "ー" : kana;
+      anterior = trozo[trozo.length - 1];
+      i += trozo.length; hecho = true; break;
+    }
+    if (!hecho) { r += c; i++; anterior = ""; } // letras sueltas todavía sin sentido ("sh" a medias...)
+  }
+  return katakana ? hiraAKata(r) : r;
+}
+
+// Desplegable con las partes de la práctica; se conecta con conectarPractica()
+const cabeceraPractica = (id) => `<select id="parte-practica" aria-label="Parte de la práctica">${PARTES_PRACTICA.map((p) =>
+  `<option value="${p}" ${p === id ? "selected" : ""}>${esc(PRACTICA[p].titulo)}</option>`).join("")}</select>`;
+const conectarPractica = () => { $("#parte-practica").onchange = (e) => abrirPractica(e.target.value); };
+
+// Abre una parte. Las de ordenar usan verOrdenar; el resto, rondaPractica.
+function abrirPractica(id = config.practica.parte) {
+  if (!PARTES_PRACTICA.includes(id)) id = "p1";
+  config.practica.parte = id;
+  guardarConfig(); // se recuerda la última parte elegida
+  if (PRACTICA[id].tipo === "ordenar") {
+    const tipo = id === "p5" ? "practicaOrdenar" : "practicaOrdenar2";
+    nuevaSesion(tipo);
+    return verOrdenar(0, tipo);
+  }
+  rondaPractica(id);
+}
+
+// Ronda de preguntas de una parte (kana, romaji u opción). Igual que el test: las falladas se repiten
+// tras un número de preguntas al azar, según Configuración.
+function rondaPractica(id) {
+  const parte = PRACTICA[id];
+  const { repetirFallos, minEspera, maxEspera } = config.practica;
+  const lista = mezclar(typeof parte.items === "function" ? parte.items() : parte.items);
   const total = lista.length;
-  const vistas = new Set(); // palabras ya intentadas; las falladas se repiten según la configuración
+  const vistas = new Set();
   let i = 0, puntos = 0, repasos = 0;
-
-  const opcion = (valor, texto) => `<option value="${esc(valor)}" ${valor === grupo ? "selected" : ""}>${esc(texto)}</option>`;
-  const selector = () => `<select id="grupo" aria-label="Grupo de palabras">
-    ${opcion("20", "20 palabras al azar")}${opcion("todo", `Todas (${todas.length})`)}
-    ${temas.map((t) => opcion(t, `${t} (${todas.filter((x) => x.tema === t).length})`)).join("")}</select>`;
-  // Aviso si el dispositivo no puede leer en voz alta o no tiene voz japonesa
-  const voces = "speechSynthesis" in window ? speechSynthesis.getVoices() : [];
-  const aviso = !("speechSynthesis" in window) ? "Tu navegador no puede leer en voz alta."
-    : (voces.length && !voces.some((v) => v.lang.toLowerCase().replace("_", "-").startsWith("ja")))
-      ? "Tu dispositivo no parece tener una voz japonesa instalada; puede sonar con acento extraño." : "";
+  const cabecera = `${cabeceraPractica(id)}${parte.ayuda ? `<p class="aviso">${esc(parte.ayuda)}</p>` : ""}`;
 
   function mostrar() {
     if (i >= lista.length) {
-      app.innerHTML = `${selector()}<h2>Resultado</h2><p class="grande">${puntos} / ${total}</p>
-        <p class="aviso">Aciertos a la primera.${repetirFallos ? ` Veces que se ha repetido una palabra por fallarla: ${repasos}.` : ""}</p>
+      app.innerHTML = `${cabecera}<h2>Resultado</h2><p class="grande">${puntos} / ${total}</p>
+        <p class="aviso">Aciertos a la primera.${repetirFallos ? ` Veces que se ha repetido una pregunta por fallarla: ${repasos}.` : ""}</p>
         <button id="rep">Repetir</button>`;
-      $("#grupo").onchange = (e) => verDictado(e.target.value);
-      $("#rep").onclick = () => verDictado(grupo);
+      conectarPractica();
+      $("#rep").onclick = () => rondaPractica(id);
       return;
     }
     const p = lista[i];
     const esRepaso = vistas.has(p);
-    app.innerHTML = `
-      ${selector()}
-      <p class="prog">${esRepaso ? "Repaso de una palabra fallada" : `Palabra ${vistas.size + 1} de ${total}`}</p>
-      ${aviso ? `<p class="aviso">${esc(aviso)}</p>` : ""}
-      <div class="fila"><button id="oir">🔊 Escuchar</button><button id="lento">🐢 Más lento</button></div>
-      <input id="resp" class="entrada" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="Escribe lo que oyes (hiragana o katakana)" aria-label="Lo que oyes">
+    const progreso = `<p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>`;
+    // Se anota el resultado (solo cuenta el primer intento) y, si falla, se vuelve a meter en la cola
+    const resolver = (acierto) => {
+      if (!esRepaso) { vistas.add(p); if (acierto) puntos++; }
+      if (!acierto && repetirFallos) { lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p); repasos++; }
+      return acierto ? "¡Correcto!" : `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
+    };
+
+    if (parte.tipo === "opcion") {
+      app.innerHTML = `${cabecera}${progreso}<h2>${esc(p.pregunta)}</h2>
+        <div class="opciones">${mezclar([p.correcta, ...p.incorrectas]).map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
+        <p id="fb" class="fb"></p><button id="sig" hidden>Siguiente</button>`;
+      conectarPractica();
+      app.querySelectorAll(".op").forEach((boton) => {
+        boton.onclick = () => {
+          const acierto = boton.textContent === p.correcta;
+          const mensaje = resolver(acierto);
+          app.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (b.textContent === p.correcta) b.classList.add("ok"); });
+          if (!acierto) boton.classList.add("mal");
+          $("#fb").textContent = mensaje;
+          $("#sig").hidden = false;
+        };
+      });
+      $("#sig").onclick = () => { i++; mostrar(); };
+      return;
+    }
+
+    // Escribir la respuesta: "kana" (romaji -> kana) o "romaji" (kana -> romaji)
+    const kana = parte.tipo === "kana", katakana = parte.destino === "katakana";
+    app.innerHTML = `${cabecera}${progreso}
+      <h2 class="palabra-practica" lang="${kana ? "en" : "ja"}">${esc(p.p)}</h2>
+      <input id="resp" class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="${kana ? `Escribe en romaji (sale en ${parte.destino})` : "Escribe en romaji"}" aria-label="Tu respuesta">
+      ${kana ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}
       <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button></div>
       <p id="fb" class="fb"></p>`;
-    $("#grupo").onchange = (e) => verDictado(e.target.value);
-    $("#oir").onclick = () => hablar(p.jp, false);
-    $("#lento").onclick = () => hablar(p.jp, true);
-
+    conectarPractica();
     const entrada = $("#resp");
-    let hecho = false; // true cuando ya has comprobado esta palabra
+    if (kana) entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, katakana) || "\u00a0"; };
+    let hecho = false;
     function comprobar() {
-      if (!limpiar(entrada.value)) return; // no hace nada si está vacío
+      if (!entrada.value.trim()) return;
       hecho = true;
-      // Vale la palabra principal o cualquiera de sus otras formas (por ejemplo "いい" y "よい")
-      const acierto = [p.jp, ...(p.alt || [])].some((f) => limpiar(f) === limpiar(entrada.value));
-      if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // solo cuenta el primer intento
+      const validas = [p.r, ...(p.alt || [])];
+      const acierto = kana ? validas.some((v) => limpiar(v) === limpiar(romajiAKana(entrada.value, katakana)))
+        : validas.some((v) => limpiarRomaji(v) === limpiarRomaji(entrada.value));
+      const mensaje = resolver(acierto);
       entrada.readOnly = true;
       entrada.classList.add(acierto ? "ok" : "mal");
-      if (acierto) {
-        $("#fb").textContent = `¡Correcto! ${p.jp} = ${p.es}`;
-      } else {
-        if (repetirFallos) {
-          // La palabra vuelve a salir tras un número de palabras al azar (sorpresa: no se le dice)
-          lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p);
-          repasos++;
-        }
-        $("#fb").textContent = `Incorrecto. Era: ${p.jp} (${p.es}). Esta palabra ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
-      }
+      $("#fb").textContent = `${mensaje} ${acierto ? "" : `Era: ${p.r}. `}${p.es ? `(${p.es})` : ""}`.trim();
       $("#comp").hidden = true;
       $("#sig").hidden = false;
     }
     const siguiente = () => { i++; mostrar(); };
     $("#comp").onclick = comprobar;
     $("#sig").onclick = siguiente;
-    // Intro comprueba o pasa a la siguiente. isComposing: no actuar mientras se está
-    // confirmando una conversión del teclado japonés (que también usa Intro).
-    entrada.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hecho ? siguiente() : comprobar(); }
-    };
+    // Intro comprueba o pasa a la siguiente (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
+    entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hecho ? siguiente() : comprobar(); } };
     entrada.focus();
-    hablar(p.jp, false); // lee la palabra al aparecer (si el navegador lo permite)
   }
   mostrar();
 }
@@ -865,15 +1027,23 @@ function verConfiguracion() {
       <label class="ajuste"><span>Número de frases por ronda</span>
         <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
     </fieldset>`;
-  // Ajuste solo de los dibujos: cuántas preguntas tiene cada ronda
-  const extraDibujos = `<label class="ajuste"><span>Número de preguntas por ronda</span>
-    <input type="number" id="dibujos-cantidad" min="1" max="50" value="${config.dibujos.cantidad}"></label>`;
+  // Ajuste de los kanji: hasta qué número de la lista se pregunta (test, tarjetas y kanji en frases)
+  const extraKanji = `<fieldset>
+      <legend>Kanji</legend>
+      <label class="ajuste"><span>Preguntar los kanji hasta el número (de 1 a ${KANJIS.length})</span>
+        <input type="number" id="kanji-hasta" min="1" max="${KANJIS.length}" value="${config.kanji.hasta}"></label>
+      <p class="aviso" id="kanji-info"></p>
+    </fieldset>`;
+  // Ajuste solo de "Kanji en frases": cuántas frases tiene cada ronda
+  const extraLecturas = `<label class="ajuste"><span>Número de frases por ronda</span>
+    <input type="number" id="lecturas-cantidad" min="1" max="50" value="${config.lecturas.cantidad}"></label>`;
 
   app.innerHTML = `
     <h2>Configuración</h2>
     ${bloque("test", "Test", "pregunta", "preguntas", extraTest)}
-    ${bloque("dictado", "Dictado", "palabra", "palabras")}
-    ${bloque("dibujos", "Dibujos", "pregunta", "preguntas", extraDibujos)}
+    ${extraKanji}
+    ${bloque("lecturas", "Kanji en frases", "frase", "frases", extraLecturas)}
+    ${bloque("practica", "Práctica", "pregunta", "preguntas")}
     ${extraAdjetivos}
     <fieldset>
       <legend>Tarjetas</legend>
@@ -922,8 +1092,19 @@ function verConfiguracion() {
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
-  conectar("dictado");
-  conectar("dibujos");
+  conectar("lecturas");
+  conectar("practica");
+  // Muestra qué kanji entran con el número elegido
+  const infoKanji = () => { $("#kanji-info").textContent = `Entran ${config.kanji.hasta} kanji: ${KANJIS.slice(0, config.kanji.hasta).map((x) => x.k).join("")}`; };
+  infoKanji();
+  $("#kanji-hasta").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.kanji.hasta = Number.isNaN(n) ? config.kanji.hasta : Math.min(KANJIS.length, Math.max(1, n)); // se limita a 1 - total
+    e.target.value = config.kanji.hasta;
+    guardarConfig();
+    infoKanji();
+    $("#msg").textContent = "Guardado ✓";
+  };
   $("#adjetivos-cantidad").onchange = (e) => {
     const n = parseInt(e.target.value, 10);
     config.adjetivos.cantidad = Number.isNaN(n) ? config.adjetivos.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
@@ -931,10 +1112,10 @@ function verConfiguracion() {
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
-  $("#dibujos-cantidad").onchange = (e) => {
+  $("#lecturas-cantidad").onchange = (e) => {
     const n = parseInt(e.target.value, 10);
-    config.dibujos.cantidad = Number.isNaN(n) ? config.dibujos.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
-    e.target.value = config.dibujos.cantidad;
+    config.lecturas.cantidad = Number.isNaN(n) ? config.lecturas.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
+    e.target.value = config.lecturas.cantidad;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -1149,8 +1330,8 @@ const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSes
   ordenar: () => { nuevaSesion("ordenar"); verOrdenar(0); },
   // Cada vez que se abre la pestaña se generan frases nuevas (generador.js)
   ordenarAleatorio: () => abrirOrdenarAleatorio(),
-  dibujos: () => verDibujos(),
-  adjetivos: () => abrirAdjetivos(), dictado: () => verDictado(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
+  lecturas: () => verLecturas(),
+  adjetivos: () => abrirAdjetivos(), practica: () => abrirPractica(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
 
 document.querySelectorAll("nav button").forEach((b) => {
   b.onclick = () => {

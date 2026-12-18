@@ -53,6 +53,7 @@ button:disabled { cursor: default; }
   position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
   width: 100%; min-height: 230px; margin: 14px 0 26px; padding: 60px 20px 24px;
   font-size: clamp(1.5rem, 7vw, 2.4rem); line-height: 1.4; overflow-wrap: anywhere;
+  white-space: pre-line; /* respeta los saltos de línea del reverso de las tarjetas de kanji */
   color: var(--texto-t); background: var(--capas), var(--papel-t);
   border: 1px solid var(--borde-t); border-radius: 4px;
   /* Hojas apiladas detrás + sombra suave */
@@ -117,7 +118,7 @@ select {
 .verso.abierto .es { display: block; }
 .separador { height: 18px; }
 
-/* Dictado: campo donde escribes lo que oyes */
+/* Campo de texto donde escribes la respuesta (práctica) */
 .entrada {
   display: block; width: 100%; margin: 12px 0; padding: 12px; font: inherit; font-size: 1.6rem;
   border: 2px solid var(--borde); border-radius: 6px; color: var(--tinta); background: #fff;
@@ -183,9 +184,14 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 }
 .login .secundario { background: transparent; color: var(--tinta); }
 
-/* Dibujos: el SVG ocupa todo el ancho disponible */
-.dibujo { margin: 8px 0 4px; }
-.dibujo svg { display: block; width: 100%; height: auto; border: 1px solid var(--borde); border-radius: 8px; }
+/* Kanji en frases: la frase en grande, con el kanji preguntado resaltado */
+.frase-kanji { font-size: 1.7rem; line-height: 1.9; margin: 8px 0 12px; padding: 14px 16px; background: var(--papel);
+  border: 1px solid var(--borde); border-radius: 8px; overflow-wrap: anywhere; }
+.objetivo { background: #fff0b3; color: #3d2f00; border-radius: 4px; padding: 0 4px; font-weight: 700; text-decoration: underline; }
+
+/* Práctica: la palabra que hay que transcribir y la vista previa en kana */
+.palabra-practica { font-size: 2rem; letter-spacing: .04em; margin: 10px 0 4px; overflow-wrap: anywhere; }
+.vista-kana { font-size: 1.7rem; min-height: 2.4rem; margin: 0 0 8px; }
 
 /* Adjetivos: recordatorio de reglas desplegable */
 .recordatorio { background: var(--papel); border-radius: 8px; padding: 8px 14px; margin-bottom: 8px; font-size: .95rem; }
@@ -199,3 +205,7 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 
 /* Hace que el atributo hidden oculte siempre el elemento, aunque tenga display propio (grid, flex...) */
 [hidden] { display: none !important; }
+
+/* Furigana de las frases de kanji (<ruby>): letra pequeña encima, sin subrayado y sin resaltar */
+.frase-kanji ruby { ruby-position: over; }
+.frase-kanji rt { font-size: 0.5em; font-weight: normal; color: var(--texto-suave, #666); }
