@@ -24,7 +24,14 @@
       <button data-sec="ordenarAleatorio">Ordenar aleatorio</button>
       <button data-sec="lecturas">Kanji en frases</button>
       <button data-sec="escribirKanji">Escribir kanji</button>
-      <button data-sec="adjetivos">Adjetivos</button>
+      <!-- Grupo de ejercicios: el botón "Adjetivos" abre y cierra su submenú (lo gestiona app.js).
+           Para crear otro grupo, copia estas líneas y cambia data-grupo, el id del submenú y sus botones. -->
+      <button class="grupo" data-grupo="adjetivos" aria-expanded="false" aria-controls="sub-adjetivos">Adjetivos</button>
+      <div class="submenu" id="sub-adjetivos" hidden>
+        <button data-sec="adjetivos">Frases con adjetivos</button>
+        <button data-sec="repasoAdjetivos">Repaso de adjetivos</button>
+        <button data-sec="unoDeCuatroAdjetivos">Uno de cuatro</button>
+      </div>
       <button data-sec="practica">Práctica</button>
       <button data-sec="canciones">Canciones</button>
       <button data-sec="configuracion">Configuración</button>

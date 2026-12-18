@@ -246,3 +246,65 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 /* ===== Escribir kanji (repaso a mano) ===== */
 .lecturas-kanji { color: var(--suave); margin: 0 0 6px; }
 .kanji-pista { font-size: 2.4rem; vertical-align: middle; color: var(--acento); }
+
+/* ===== Menú: grupos con submenú (como "Adjetivos") ===== */
+/* La flecha ▸ / ▾ se dibuja con CSS según si el grupo está abierto (aria-expanded) */
+nav .grupo::after { content: " ▸"; }
+nav .grupo[aria-expanded="true"]::after { content: " ▾"; }
+nav .grupo.contiene-activo { color: #fff; border-color: #fff; }
+/* En el móvil el submenú ocupa una fila entera debajo del resto de botones */
+.submenu { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; padding: 6px 0 4px 12px; border-left: 2px solid #5b6592; }
+.submenu button { font-size: .95rem; padding: 8px 12px; }
+@media (min-width: 768px) {
+  .submenu { flex-direction: column; padding: 0 0 0 12px; margin-left: 8px; }
+}
+
+/* Botón principal (Empezar, Jugar otra vez) y secundario (Finalizar) */
+button.principal { background: var(--tinta); color: #fff; }
+button.principal:hover:not(:disabled) { background: #2d3a78; }
+button.secundario { border-color: var(--borde); color: var(--suave); }
+
+/* ===== Repaso de adjetivos ===== */
+.palabra-central { font-size: clamp(2rem, 9vw, 2.8rem); text-align: center; margin: 6px 0; overflow-wrap: anywhere; }
+.tipos-adj { grid-template-columns: 1fr 1fr; }
+.tipos-adj .op { text-align: center; }
+
+/* ===== Uno de cuatro ===== */
+.uc-marcador { display: flex; align-items: center; gap: 14px; font-size: 1.2rem; }
+.uc-marcador #uc-quedan { font-size: .95rem; }
+.uc-marcador #uc-fin { margin-left: auto; padding: 6px 12px; font-size: .95rem; }
+/* Barra de tiempo: app.js cambia su ancho de 100% a 0% */
+.uc-tiempo { height: 8px; margin: 10px 0 14px; background: var(--borde); border-radius: 4px; overflow: hidden; }
+#uc-barra { height: 100%; width: 100%; background: var(--acento); }
+/* Tablero en cruz: 3 columnas x 3 filas; con grid-template-areas cada pieza va a su casilla */
+.uc-tablero {
+  display: grid; gap: 10px; align-items: stretch;
+  grid-template-columns: 1fr minmax(0, 1.25fr) 1fr; grid-template-rows: minmax(80px, auto) minmax(150px, auto) minmax(80px, auto);
+  grid-template-areas: ". arriba ." "izquierda centro derecha" ". abajo .";
+  max-width: 640px; margin: 0 auto;
+  touch-action: none;    /* al deslizar el dedo, la página no se desplaza */
+  user-select: none; -webkit-user-select: none;
+}
+.uc-op { font-size: clamp(.95rem, 4vw, 1.25rem); padding: 8px; overflow-wrap: anywhere; }
+.uc-op[data-dir="arriba"] { grid-area: arriba; }
+.uc-op[data-dir="abajo"] { grid-area: abajo; }
+.uc-op[data-dir="izquierda"] { grid-area: izquierda; }
+.uc-op[data-dir="derecha"] { grid-area: derecha; }
+.uc-op.apuntada { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento); }
+.uc-centro {
+  grid-area: centro; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--papel); border: 2px solid var(--tinta); border-radius: 18px; min-height: 130px;
+  font-size: clamp(1.3rem, 6.5vw, 2.2rem); text-align: center; padding: 8px; overflow-wrap: anywhere;
+  cursor: grab; touch-action: none; box-shadow: 0 6px 14px rgba(31, 42, 90, .15);
+}
+.uc-centro:active { cursor: grabbing; }
+.uc-centro small { font-size: .85rem; color: var(--suave); }
+.uc-centro.ok { border-color: var(--ok); background: #dff3e7; }
+.uc-centro.mal { border-color: var(--mal); background: #f9e0dd; }
+
+/* Histórico de partidas */
+h3 { margin: 22px 0 6px; font-size: 1.1rem; }
+.tabla-desplazable { overflow-x: auto; }
+.historial { border-collapse: collapse; width: 100%; background: var(--papel); font-size: .9rem; }
+.historial th, .historial td { border: 1px solid var(--borde); padding: 4px 8px; text-align: center; white-space: nowrap; }
+.historial th { color: var(--suave); font-weight: 600; }

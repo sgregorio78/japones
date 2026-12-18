@@ -20,11 +20,11 @@
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, canciones, generador, adjetivos, kanjis, kanji-canvas, escritura, practica, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v6`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v7`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
-| `adjetivos.js` | Ejercicio de adjetivos |
+| `adjetivos.js` | Generador de frases de "Frases con adjetivos" |
 | `canciones.js` | Una canción original de práctica y huecos vacíos (sin letras con copyright) |
 | `kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
 | `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
@@ -37,7 +37,23 @@
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos, Práctica, Canciones, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Práctica, Canciones, Configuración.
+
+- Grupos del menú: en `index.html`, un botón con `data-grupo="x"` seguido de `<div class="submenu" id="sub-x">` con los botones de sus secciones. `app.js` (`marcarMenu`) abre el grupo de la sección activa.
+
+## Adjetivos
+
+- La lista de adjetivos sale de las tarjetas de `ejemplos.js` con tema "Adjetivos い: ..." o "Adjetivos な" (`listaAdjetivos()` en la sección 9b). Para añadir uno, basta con añadir su tarjeta.
+- Frases con adjetivos (sección 9): el ejercicio de siempre (antes se llamaba "Adjetivos").
+- Repaso de adjetivos (9b): sale el adjetivo en japonés o en español y se pregunta el significado (4 opciones) y si es en い o en な. Todos, al azar, sin repetir; botón Finalizar.
+- Uno de cuatro (9c): la palabra en el centro y 4 traducciones alrededor; se contesta deslizando desde la palabra (también tocando o con las flechas). Tiempo por palabra en Configuración (`config.unoDeCuatro.segundos`, 5 por defecto); si se acaba, es fallo. Todas al azar sin repetir hasta el final o "Finalizar". Es reutilizable: `verUnoDeCuatro(items, categoria, titulo)` con items `{ jp, es }`.
+- Las opciones erróneas nunca comparten palabra japonesa ni una palabra del significado con la correcta (para que no haya dos respuestas válidas).
+
+## Histórico de partidas
+
+- Campo `historial` del documento `usuarios/{uid}` (lista; se añade con `arrayUnion`, no hace falta cambiar las reglas de Firestore). Solo con sesión iniciada y conexión.
+- Cada partida: `{ fecha (ISO), juego: "unoDeCuatro", categoria: "adjetivos", palabras, aciertos, fallos (incluye los de tiempo), fallosTiempo, segundos (tiempo total), segundosPorPalabra }`.
+- La pantalla de inicio y la de resultado de Uno de cuatro muestran las 10 últimas partidas (`tablaHistorial(juego, categoria)`).
 Dictado y Dibujos se eliminaron (hay que borrar `dibujos.js` del repositorio de GitHub si sigue ahí).
 
 ## Configuración

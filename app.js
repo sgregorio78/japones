@@ -1,6 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos   10. Práctica (y voz)   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   11. Canciones   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -75,9 +75,12 @@ const CONFIG_INICIAL = {
   tarjetas: {
     leerAlAparecer: false // ¿se lee la palabra en voz alta al aparecer cada tarjeta?
   },
-  adjetivos: {
+  adjetivos: {            // "Frases con adjetivos"
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union o sustantivo
     cantidad: 10          // frases por ronda
+  },
+  unoDeCuatro: {          // juego "Uno de cuatro"
+    segundos: 5           // tiempo para contestar cada palabra
   },
   ordenarAleatorio: {
     cantidad: 15,         // cuántas frases se generan cada vez que se abre la pestaña
@@ -119,6 +122,9 @@ function estadoGuardado(tipo, e) {
 }
 // Tarjetas marcadas con ★ para repasarlas. También se guardan en Firebase: { clave: true | false }
 let marcadas = {};
+// Histórico de partidas de los juegos como "Uno de cuatro" (ver guardarPartida, sección 13).
+// Es una lista de { fecha, juego, categoria, palabras, aciertos, fallos, fallosTiempo, segundos, segundosPorPalabra }
+let historial = [];
 const claveTarjeta = (t) => claveDe(t.anverso + "|" + t.reverso);
 const estaMarcada = (t) => marcadas[claveTarjeta(t)] === true;
 
@@ -843,7 +849,8 @@ function verEscribirKanji() {
   mostrar();
 }
 
-// ================= 9. ADJETIVOS (completar frases con adjetivos en い y en な) =================
+// ================= 9. FRASES CON ADJETIVOS (completar frases con adjetivos en い y en な) =================
+// Menú "Adjetivos" → "Frases con adjetivos". Los otros dos ejercicios del grupo están en 9b y 9c.
 // Las frases se generan en adjetivos.js, con el mismo formato que los huecos, y se muestran con verHuecos.
 // Hay que elegir el sustantivo, la raíz del adjetivo, su terminación (い, くない, かった...), la partícula y el verbo.
 const TIPOS_ADJETIVO = [["mezcla", "Todo mezclado"], ["simples", "Frases sencillas (tiempo y negación)"],
@@ -871,6 +878,301 @@ function abrirAdjetivos(tipo = config.adjetivos.tipo) {
   datos.adjetivos = generarAdjetivos(config.adjetivos.cantidad, tipo);
   nuevaSesion("adjetivos");
   verHuecos(0, "adjetivos");
+}
+
+// ================= 9b. REPASO DE ADJETIVOS (significado y tipo: い o な) =================
+// Los adjetivos se sacan de las tarjetas de ejemplos.js: las de los temas "Adjetivos い: ..." y "Adjetivos な".
+// Así, si añades un adjetivo a las tarjetas, sale también aquí y en "Uno de cuatro" sin tocar nada más.
+// Cada adjetivo queda así: { jp: "おおきい", es: "Grande", kanji: "大きい", tipo: "i" }  (tipo "i" o "na")
+function listaAdjetivos() {
+  return datos.tarjetas.filter((t) => /^Adjetivos [いな]/.test(t.tema)).map((t) => {
+    const es = t.reverso.split(" · ")[0].trim(); // "Bueno · también: よい" → "Bueno"
+    return {
+      jp: t.anverso,
+      es: es.charAt(0).toUpperCase() + es.slice(1), // "inteligente" → "Inteligente"
+      kanji: t.kanji || "",
+      tipo: t.tema.startsWith("Adjetivos い") ? "i" : "na"
+    };
+  });
+}
+const NOMBRE_TIPO_ADJ = { i: "Adjetivo en い", na: "Adjetivo en な" };
+
+// Palabras "importantes" de una traducción, para comparar significados: "Caliente (materia)" → ["caliente"]
+const palabrasDe = (t) => t.toLowerCase().replace(/\(.*?\)/g, "").split(/[,/\s]+/).filter((w) => w.length > 2 && w !== "que");
+// Las opciones de una pregunta: la respuesta correcta y hasta n-1 erróneas, mezcladas.
+// "p" es la palabra preguntada y "lista" todas las palabras del juego ({ jp, es }).
+// haciaJapones = true si las opciones van en japonés (la pregunta sale en español).
+// Para que no haya dos respuestas válidas se descartan como erróneas:
+//   - las que se escriben igual en japonés (あつい es "grueso" y también "caliente")
+//   - las que comparten una palabra con el significado correcto ("Bonito" y "Bonito, mono")
+function opcionesPalabra(p, lista, haciaJapones, n = 4) {
+  const propias = palabrasDe(p.es);
+  const validas = lista.filter((o) => o.jp !== p.jp && o.es !== p.es && !palabrasDe(o.es).some((w) => propias.includes(w)));
+  const texto = (o) => (haciaJapones ? o.jp : o.es);
+  return mezclar([texto(p), ...distractores(validas.map(texto), [texto(p)], n - 1)]);
+}
+
+// Sale un adjetivo (en japonés o en español, al azar) y hay que contestar dos cosas:
+// qué significa (4 opciones) y si es un adjetivo en い o en な.
+// Salen todos los adjetivos en orden aleatorio y sin repetir, hasta el final o hasta pulsar "Finalizar".
+function verRepasoAdjetivos() {
+  const todos = listaAdjetivos();
+  if (!todos.length) return vacio();
+  const lista = mezclar(todos);
+  let i = 0, contestadas = 0, okSignificado = 0, okTipo = 0, okLasDos = 0;
+
+  function resultado() {
+    app.innerHTML = `<h2>Repaso de adjetivos · Resultado</h2>
+      <p class="grande">${okLasDos} / ${contestadas}</p>
+      <p class="aviso">Adjetivos con las dos respuestas bien. Significado: ${okSignificado} · Tipo (い / な): ${okTipo}.</p>
+      <button id="rep">Volver a empezar</button>`;
+    $("#rep").onclick = verRepasoAdjetivos;
+  }
+
+  function mostrar() {
+    if (i >= lista.length) return resultado();
+    const p = lista[i];
+    const enJapones = Math.random() < 0.5; // true: sale en japonés y se pregunta el español; false: al revés
+    const correcta = enJapones ? p.es : p.jp;
+    const opciones = opcionesPalabra(p, todos, !enJapones);
+    app.innerHTML = `
+      <p class="prog">Adjetivo ${i + 1} de ${lista.length}</p>
+      <p class="palabra-central">${esc(enJapones ? p.jp : p.es)}</p>
+      <h2>${enJapones ? "¿Qué significa?" : "¿Cómo se dice en japonés?"}</h2>
+      <div class="opciones" id="op-significado">${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
+      <h2>¿Qué tipo de adjetivo es?</h2>
+      <div class="opciones tipos-adj" id="op-tipo">
+        <button class="op" data-tipo="i">${NOMBRE_TIPO_ADJ.i}</button>
+        <button class="op" data-tipo="na">${NOMBRE_TIPO_ADJ.na}</button></div>
+      <p id="fb" class="fb"></p>
+      <div class="fila"><button id="sig" hidden>Siguiente</button><button id="fin" class="secundario">Finalizar</button></div>`;
+
+    let bienSignificado = null, bienTipo = null; // null = aún sin contestar
+    // Al contestar un grupo se bloquea y se colorea; cuando están los dos, se da la solución completa
+    function contestar(grupo, boton, esCorrecto) {
+      grupo.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (esCorrecto(b)) b.classList.add("ok"); });
+      if (!esCorrecto(boton)) boton.classList.add("mal");
+      if (bienSignificado === null || bienTipo === null) return; // falta la otra pregunta
+      contestadas++;
+      if (bienSignificado) okSignificado++;
+      if (bienTipo) okTipo++;
+      if (bienSignificado && bienTipo) okLasDos++;
+      const solucion = `${p.jp}${p.kanji ? ` (${p.kanji})` : ""} = ${p.es} · ${NOMBRE_TIPO_ADJ[p.tipo].toLowerCase()}`;
+      $("#fb").textContent = (bienSignificado && bienTipo ? "¡Correcto! " : "Solución: ") + solucion;
+      const dibujo = iconoDe(p.jp, p.es);
+      if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
+      $("#sig").hidden = false;
+      $("#sig").focus();
+    }
+    app.querySelectorAll("#op-significado .op").forEach((b) => {
+      b.onclick = () => { bienSignificado = b.textContent === correcta; contestar($("#op-significado"), b, (x) => x.textContent === correcta); };
+    });
+    app.querySelectorAll("#op-tipo .op").forEach((b) => {
+      b.onclick = () => { bienTipo = b.dataset.tipo === p.tipo; contestar($("#op-tipo"), b, (x) => x.dataset.tipo === p.tipo); };
+    });
+    $("#sig").onclick = () => { i++; mostrar(); };
+    $("#fin").onclick = resultado;
+  }
+  mostrar();
+}
+
+// ================= 9c. UNO DE CUATRO (juego con gestos y tiempo) =================
+// Sale una palabra en el centro y cuatro traducciones alrededor (arriba, abajo, izquierda y derecha).
+// Se contesta deslizando el dedo (o el ratón) desde la palabra hacia la respuesta. También se puede
+// tocar la respuesta o usar las flechas del teclado. Hay un tiempo por palabra (Configuración):
+// si se acaba, cuenta como fallo y pasa a la siguiente.
+// Está hecho para cualquier tipo de palabra: "items" es una lista de { jp, es, kanji? }.
+// "categoria" se guarda en el histórico (por ejemplo "adjetivos") y "titulo" es lo que se ve.
+const DIRECCIONES = ["arriba", "izquierda", "derecha", "abajo"];
+const TECLAS_DIRECCION = { ArrowUp: "arriba", ArrowLeft: "izquierda", ArrowRight: "derecha", ArrowDown: "abajo" };
+
+// Pantalla de inicio: explicación, botón para empezar y las últimas partidas
+function verUnoDeCuatro(items, categoria, titulo) {
+  if (items.length < 2) return vacio();
+  app.innerHTML = `<h2>Uno de cuatro · ${esc(titulo)}</h2>
+    <p>Sale una palabra en el centro y cuatro traducciones alrededor. <b>Desliza el dedo desde la palabra
+      hacia la respuesta</b> (arriba, abajo, izquierda o derecha). También puedes tocarla o usar las flechas del teclado.</p>
+    <p class="aviso">${items.length} palabras, sin repetir · ${config.unoDeCuatro.segundos} segundos por palabra
+      (se cambia en Configuración). Si se acaba el tiempo, cuenta como fallo.</p>
+    <button id="empezar" class="principal">Empezar</button>
+    ${tablaHistorial("unoDeCuatro", categoria)}`;
+  $("#empezar").onclick = () => partidaUnoDeCuatro(items, categoria, titulo);
+  $("#empezar").focus();
+}
+
+function partidaUnoDeCuatro(items, categoria, titulo) {
+  const segundos = config.unoDeCuatro.segundos;
+  const lista = mezclar(items); // todas las palabras, una vez cada una
+  const inicio = Date.now();
+  let i = 0, aciertos = 0, fallos = 0, fallosTiempo = 0;
+  let correcta = null;   // dirección de la respuesta correcta de la palabra actual
+  let bloqueada = true;  // true mientras se enseña la solución (no se puede contestar)
+  let animacion = null;  // id de requestAnimationFrame del contador de tiempo
+  let limite = 0;        // momento (en ms) en que se acaba el tiempo de la palabra actual
+
+  app.innerHTML = `
+    <div class="uc-marcador">
+      <span title="Aciertos">✅ <b id="uc-ok">0</b></span>
+      <span title="Fallos (incluidos los de tiempo)">❌ <b id="uc-mal">0</b></span>
+      <span id="uc-quedan" class="aviso"></span>
+      <button id="uc-fin" class="secundario">Finalizar</button>
+    </div>
+    <div class="uc-tiempo" aria-hidden="true"><div id="uc-barra"></div></div>
+    <div class="uc-tablero" id="uc-tablero">
+      ${DIRECCIONES.map((d) => `<button class="uc-op" data-dir="${d}"></button>`).join("")}
+      <div class="uc-centro" id="uc-centro"><span id="uc-palabra"></span><small id="uc-segundos"></small></div>
+    </div>
+    <p id="fb" class="fb" role="status"></p>`;
+  const tablero = $("#uc-tablero"), centro = $("#uc-centro");
+  // En el móvil el menú ocupa mucho: desplazamos la página para que el juego se vea entero
+  $(".uc-marcador").scrollIntoView({ block: "start" });
+  const boton = (dir) => tablero.querySelector(`[data-dir="${dir}"]`);
+
+  // ---- Siguiente palabra ----
+  function siguiente() {
+    if (i >= lista.length) return terminar();
+    const p = lista[i];
+    const enJapones = Math.random() < 0.5; // la palabra del centro sale en japonés o en español
+    const opciones = opcionesPalabra(p, items, !enJapones);
+    const textoCorrecto = enJapones ? p.es : p.jp;
+    DIRECCIONES.forEach((d, n) => {
+      const b = boton(d);
+      b.className = "uc-op";
+      b.textContent = opciones[n] || "";
+      b.disabled = !opciones[n]; // si hubiera menos de 4 opciones, el hueco queda vacío
+      if (opciones[n] === textoCorrecto) correcta = d;
+    });
+    $("#uc-palabra").textContent = enJapones ? p.jp : p.es;
+    $("#uc-quedan").textContent = `${i + 1} de ${lista.length}`;
+    $("#fb").textContent = "";
+    centro.className = "uc-centro";
+    centro.style.transform = "";
+    bloqueada = false;
+    limite = performance.now() + segundos * 1000;
+    animacion = requestAnimationFrame(reloj);
+  }
+
+  // ---- Contador de tiempo: se repite unas 60 veces por segundo mientras se espera la respuesta ----
+  function reloj(ahora) {
+    if (!tablero.isConnected) return salir(); // se ha cambiado de sección: se para todo
+    const resta = Math.max(0, limite - ahora);
+    $("#uc-barra").style.width = `${(resta / (segundos * 1000)) * 100}%`;
+    $("#uc-segundos").textContent = `${Math.ceil(resta / 1000)} s`;
+    if (resta === 0) return responder(null); // se acabó el tiempo
+    animacion = requestAnimationFrame(reloj);
+  }
+
+  // ---- Contestar: dir es "arriba", "abajo"... o null si se acabó el tiempo ----
+  function responder(dir) {
+    if (bloqueada) return;
+    bloqueada = true;
+    cancelAnimationFrame(animacion);
+    boton(correcta).classList.add("ok");
+    if (dir === correcta) {
+      aciertos++;
+      centro.classList.add("ok");
+      $("#fb").textContent = "¡Correcto!";
+    } else {
+      fallos++;
+      centro.classList.add("mal");
+      if (dir) {
+        boton(dir).classList.add("mal");
+        $("#fb").textContent = "Fallo.";
+      } else {
+        fallosTiempo++;
+        $("#fb").textContent = "¡Se acabó el tiempo!";
+      }
+    }
+    $("#uc-ok").textContent = aciertos;
+    $("#uc-mal").textContent = fallos;
+    centro.style.transform = "";
+    // Una pausa para ver la solución (más larga si has fallado) y a por la siguiente
+    setTimeout(() => { if (tablero.isConnected) { i++; siguiente(); } }, dir === correcta ? 500 : 1300);
+  }
+
+  // ---- Gesto: arrastrar desde la palabra central ----
+  // Pointer Events sirven a la vez para el dedo, el ratón y el lápiz.
+  let origen = null; // punto donde empezó el gesto
+  const direccionDe = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba"));
+  const MINIMO = 40; // píxeles que hay que deslizar para que cuente como respuesta
+  centro.addEventListener("pointerdown", (e) => {
+    if (bloqueada) return;
+    origen = { x: e.clientX, y: e.clientY };
+    centro.setPointerCapture(e.pointerId); // seguimos el dedo aunque salga de la palabra
+  });
+  centro.addEventListener("pointermove", (e) => {
+    if (!origen || bloqueada) return;
+    const dx = e.clientX - origen.x, dy = e.clientY - origen.y;
+    centro.style.transform = `translate(${dx * 0.6}px, ${dy * 0.6}px)`; // la palabra sigue al dedo (un poco menos)
+    const dir = Math.hypot(dx, dy) >= MINIMO ? direccionDe(dx, dy) : null;
+    DIRECCIONES.forEach((d) => boton(d).classList.toggle("apuntada", d === dir)); // resalta a dónde vas
+  });
+  const soltar = (e) => {
+    if (!origen) return;
+    const dx = e.clientX - origen.x, dy = e.clientY - origen.y;
+    origen = null;
+    DIRECCIONES.forEach((d) => boton(d).classList.remove("apuntada"));
+    if (e.type === "pointerup" && Math.hypot(dx, dy) >= MINIMO) responder(direccionDe(dx, dy));
+    else centro.style.transform = ""; // gesto demasiado corto: la palabra vuelve a su sitio
+  };
+  centro.addEventListener("pointerup", soltar);
+  centro.addEventListener("pointercancel", soltar);
+  // Tocar o hacer clic en una respuesta también vale
+  tablero.querySelectorAll(".uc-op").forEach((b) => { b.onclick = () => responder(b.dataset.dir); });
+  // Flechas del teclado
+  function tecla(e) {
+    if (!tablero.isConnected) return salir();
+    if (TECLAS_DIRECCION[e.key]) { e.preventDefault(); responder(TECLAS_DIRECCION[e.key]); }
+  }
+  document.addEventListener("keydown", tecla);
+  function salir() { cancelAnimationFrame(animacion); document.removeEventListener("keydown", tecla); }
+
+  // ---- Fin de la partida (no quedan palabras o se pulsa "Finalizar") ----
+  function terminar() {
+    salir();
+    bloqueada = true;
+    const partida = {
+      fecha: new Date().toISOString(),  // fecha y hora (en formato estándar; se muestra en hora local)
+      juego: "unoDeCuatro",
+      categoria,                        // "adjetivos" (más adelante, otros tipos de palabra)
+      palabras: aciertos + fallos,      // palabras jugadas (la que estaba en pantalla al finalizar no cuenta)
+      aciertos,
+      fallos,                           // todos los fallos, incluidos los de tiempo
+      fallosTiempo,                     // de ellos, cuántos por acabarse el tiempo
+      segundos: Math.round((Date.now() - inicio) / 1000), // tiempo total de la partida
+      segundosPorPalabra: segundos
+    };
+    const guardada = partida.palabras > 0 && guardarPartida(partida);
+    app.innerHTML = `<h2>Uno de cuatro · ${esc(titulo)} · Resultado</h2>
+      <p class="grande">${aciertos} / ${partida.palabras}</p>
+      <p>✅ Aciertos: ${aciertos} · ❌ Fallos: ${fallos} (⏱ por tiempo: ${fallosTiempo}) · Tiempo: ${formatoDuracion(partida.segundos)}</p>
+      <p class="aviso">${guardada ? "Partida guardada en tu histórico." : partida.palabras ? "Sin sesión o sin conexión: esta partida no se guarda." : "No has jugado ninguna palabra."}</p>
+      <button id="otra" class="principal">Jugar otra vez</button>
+      ${tablaHistorial("unoDeCuatro", categoria)}`;
+    $("#otra").onclick = () => partidaUnoDeCuatro(items, categoria, titulo);
+  }
+  $("#uc-fin").onclick = terminar;
+
+  siguiente();
+}
+
+// ---- Histórico de partidas (lo usarán todos los juegos de este tipo) ----
+// 75 → "1:15"
+const formatoDuracion = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+// Tabla con las últimas partidas de un juego y categoría (las más recientes arriba)
+function tablaHistorial(juego, categoria, cuantas = 10) {
+  if (!usuario) return `<p class="aviso">Inicia sesión para guardar el histórico de tus partidas.</p>`;
+  const mias = historial.filter((h) => h.juego === juego && h.categoria === categoria)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, cuantas);
+  if (!mias.length) return `<p class="aviso">Aún no hay partidas guardadas.</p>`;
+  const fecha = (iso) => new Date(iso).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return `<h3>Últimas partidas</h3>
+    <div class="tabla-desplazable"><table class="historial">
+      <tr><th>Fecha</th><th>Palabras</th><th>✅</th><th>❌</th><th>⏱</th><th>Tiempo</th></tr>
+      ${mias.map((h) => `<tr><td>${fecha(h.fecha)}</td><td>${h.palabras}</td><td>${h.aciertos}</td><td>${h.fallos}</td>
+        <td>${h.fallosTiempo}</td><td>${formatoDuracion(h.segundos)}</td></tr>`).join("")}
+    </table></div>
+    <p class="aviso">❌ = todos los fallos · ⏱ = de ellos, por tiempo.</p>`;
 }
 
 // ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y ROMAJI =================
@@ -1123,11 +1425,13 @@ function verConfiguracion() {
   const extraTest = `<label class="ajuste"><span>Mostrar primero solo la pregunta (las respuestas aparecen al pulsar un botón)</span>
     <input type="checkbox" id="test-ocultar" ${config.test.ocultarRespuestas ? "checked" : ""}></label>`;
 
-  // Ajuste solo de los adjetivos: cuántas frases tiene cada ronda
+  // Ajustes de los adjetivos: frases por ronda (Frases con adjetivos) y segundos por palabra (Uno de cuatro)
   const extraAdjetivos = `<fieldset>
       <legend>Adjetivos</legend>
-      <label class="ajuste"><span>Número de frases por ronda</span>
+      <label class="ajuste"><span>Frases con adjetivos: número de frases por ronda</span>
         <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
+      <label class="ajuste"><span>Uno de cuatro: segundos para contestar cada palabra (de 2 a 60)</span>
+        <input type="number" id="uc-segundos-config" min="2" max="60" value="${config.unoDeCuatro.segundos}"></label>
     </fieldset>`;
   // Ajuste de los kanji: hasta qué número de la lista se pregunta (test, tarjetas, kanji en frases y escribir kanji)
   const extraKanji = `<fieldset>
@@ -1159,7 +1463,7 @@ function verConfiguracion() {
     </fieldset>
     <fieldset>
       <legend>Mis datos</legend>
-      <p class="aviso">${usuario ? `Usuario: ${esc(nombreUsuario())}. Se guardan los aciertos y fallos de Unir, Huecos y Ordenar, y las tarjetas marcadas.`
+      <p class="aviso">${usuario ? `Usuario: ${esc(nombreUsuario())}. Se guardan los aciertos y fallos de Unir, Huecos y Ordenar, las tarjetas marcadas y el histórico de partidas de Uno de cuatro.`
         : "Sin conexión o sin usuario: no hay datos guardados."}</p>
       <div class="fila">
         <button id="borrar-progreso" ${puedeGuardar() ? "" : "disabled"}>Borrar mis aciertos y fallos</button>
@@ -1212,6 +1516,13 @@ function verConfiguracion() {
     const n = parseInt(e.target.value, 10);
     config.adjetivos.cantidad = Number.isNaN(n) ? config.adjetivos.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
     e.target.value = config.adjetivos.cantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#uc-segundos-config").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.unoDeCuatro.segundos = Number.isNaN(n) ? config.unoDeCuatro.segundos : Math.min(60, Math.max(2, n)); // se limita a 2-60
+    e.target.value = config.unoDeCuatro.segundos;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -1298,6 +1609,15 @@ function guardarResultado(tipo, ejercicio, estado) {
   refUsuario().set({ resultados: { [tipo]: { [clave]: estado } } }, { merge: true })
     .catch((e) => { console.error(e); avisar("No se ha podido guardar el progreso en Firebase."); });
 }
+// Añade una partida al histórico. arrayUnion añade un elemento a la lista "historial" del documento
+// del usuario sin tocar el resto. Devuelve true si se ha mandado a Firebase (hay usuario y conexión).
+function guardarPartida(partida) {
+  if (!puedeGuardar()) return false;
+  historial.push(partida);
+  refUsuario().set({ historial: firebase.firestore.FieldValue.arrayUnion(partida) }, { merge: true })
+    .catch((e) => { console.error(e); avisar("No se ha podido guardar la partida en Firebase."); });
+  return true;
+}
 // Guarda o quita la marca ★ de una tarjeta
 function marcarTarjeta(t, valor) {
   if (!puedeGuardar()) return;
@@ -1309,6 +1629,7 @@ function marcarTarjeta(t, valor) {
 async function cargarProgreso() {
   progreso = {};
   marcadas = {};
+  historial = [];
   if (!puedeGuardar()) return; // sin conexión: no se carga nada
   try {
     const doc = await refUsuario().get();
@@ -1316,6 +1637,7 @@ async function cargarProgreso() {
       const d = doc.data();
       progreso = d.resultados || {};
       marcadas = d.tarjetasMarcadas || {};
+      historial = d.historial || [];
     }
   } catch (e) {
     console.error(e);
@@ -1376,14 +1698,14 @@ function mostrarLogin() {
 // Modo sin conexión: la app funciona igual, pero sin usuario y sin cargar ni guardar resultados
 function entrarSinConexion() {
   modoSinConexion = true;
-  usuario = null; progreso = {}; marcadas = {};
+  usuario = null; progreso = {}; marcadas = {}; historial = [];
   Object.keys(sesion).forEach((t) => delete sesion[t]);
   document.body.classList.remove("sin-sesion");
   document.querySelector("#nombre-usuario").textContent = "Modo sin conexión";
   document.querySelector("#salir").hidden = true; // no hay sesión que cerrar
   document.querySelector("#usuario").hidden = false;
   actualizarRed();
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("activo", x.dataset.sec === "test"));
+  marcarMenu("test");
   verTest();
 }
 
@@ -1395,7 +1717,7 @@ async function mostrarApp() {
   document.body.classList.remove("sin-sesion");
   document.querySelector("#nombre-usuario").textContent = "Usuario: " + nombreUsuario();
   document.querySelector("#usuario").hidden = false;
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("activo", x.dataset.sec === "test"));
+  marcarMenu("test");
   verTest(); // sección inicial
 }
 
@@ -1420,7 +1742,7 @@ function iniciarFirebase() {
     if (u) {
       mostrarApp();
     } else { // sin sesión: se olvida lo del usuario anterior y se pide el acceso
-      progreso = {}; marcadas = {};
+      progreso = {}; marcadas = {}; historial = [];
       Object.keys(sesion).forEach((t) => delete sesion[t]);
       mostrarLogin();
     }
@@ -1435,12 +1757,36 @@ const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSes
   ordenarAleatorio: () => abrirOrdenarAleatorio(),
   lecturas: () => verLecturas(),
   escribirKanji: () => verEscribirKanji(),
-  adjetivos: () => abrirAdjetivos(), practica: () => abrirPractica(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
+  // Grupo "Adjetivos"
+  adjetivos: () => abrirAdjetivos(),
+  repasoAdjetivos: () => verRepasoAdjetivos(),
+  unoDeCuatroAdjetivos: () => verUnoDeCuatro(listaAdjetivos(), "adjetivos", "Adjetivos"),
+  practica: () => abrirPractica(), canciones: () => verCanciones(0), configuracion: verConfiguracion };
 
-document.querySelectorAll("nav button").forEach((b) => {
+// ----- Menú -----
+// Los botones con data-sec abren una sección. Los botones con data-grupo (como "Adjetivos")
+// no abren nada: muestran u ocultan su submenú, que está justo después en index.html.
+const submenuDe = (grupo) => document.querySelector(`#sub-${grupo.dataset.grupo}`);
+function abrirGrupo(grupo, abrir) {
+  grupo.setAttribute("aria-expanded", abrir); // para los lectores de pantalla (y para el estilo de la flecha)
+  submenuDe(grupo).hidden = !abrir;
+}
+// Marca como activo el botón de la sección "sec". Si está dentro de un submenú, el grupo queda abierto
+// y resaltado; los demás grupos se cierran.
+function marcarMenu(sec) {
+  document.querySelectorAll("nav [data-sec]").forEach((x) => x.classList.toggle("activo", x.dataset.sec === sec));
+  document.querySelectorAll("nav [data-grupo]").forEach((g) => {
+    const dentro = !!submenuDe(g).querySelector(`[data-sec="${sec}"]`);
+    g.classList.toggle("contiene-activo", dentro);
+    abrirGrupo(g, dentro);
+  });
+}
+document.querySelectorAll("nav [data-grupo]").forEach((g) => {
+  g.onclick = () => abrirGrupo(g, submenuDe(g).hidden); // si estaba oculto, se abre; si no, se cierra
+});
+document.querySelectorAll("nav [data-sec]").forEach((b) => {
   b.onclick = () => {
-    document.querySelectorAll("nav button").forEach((x) => x.classList.remove("activo"));
-    b.classList.add("activo");
+    marcarMenu(b.dataset.sec);
     try {
       secciones[b.dataset.sec](); // ejecuta la función de la sección pulsada
     } catch (e) {
