@@ -81,7 +81,14 @@ const CONFIG_INICIAL = {
     // Adjetivos DESMARCADOS en la lista de Configuración (no salen en los ejercicios).
     // Se guardan los quitados, no los elegidos: así un adjetivo nuevo de ejemplos.js entra solo.
     // Cada uno se guarda como "japonés|español", por ejemplo "あつい|Grueso"
-    excluidos: []
+    excluidos: [],
+    // ¿Ya se han dejado marcados solo los adjetivos vistos en clase (ADJETIVOS_CLASE, en teoria.js)?
+    // Se hace una sola vez; después mandan las casillas que marques tú.
+    claseAplicada: false
+  },
+  teoria: {               // pestaña "Teoría": últimos filtros elegidos
+    cat: "todas",         // categoría (ver CATEGORIAS_TEORIA en teoria.js) o "todas"
+    fecha: "todas"        // fecha de una clase ("2026-09-09") o "todas"
   },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
@@ -911,13 +918,42 @@ function listaAdjetivos() {
       lista.push({ jp: a.jp, es: mayuscula(t ? t.reverso : a.m), kanji: (t && t.kanji) || "", tipo: a.na ? "na" : "i" });
     });
   }
+  // Adjetivos vistos en clase (teoria.js) que todavía no están en ninguna de las dos listas
+  if (typeof ADJETIVOS_CLASE !== "undefined") {
+    ["i", "na"].forEach((tipo) => ADJETIVOS_CLASE[tipo].forEach(([jp, es]) => {
+      if (lista.some((x) => x.jp === jp)) return; // ya está
+      lista.push({ jp, es: mayuscula(es), kanji: "", tipo });
+    }));
+  }
   return lista;
 }
 const NOMBRE_TIPO_ADJ = { i: "Adjetivo en い", na: "Adjetivo en な" };
 // Clave de un adjetivo para la lista de elegidos ("あつい|Grueso"): con el español, porque あつい está dos veces
 const claveAdjetivo = (a) => a.jp + "|" + a.es;
+// ¿Se ha visto este adjetivo en clase? Se compara la palabra en japonés. あつい está dos veces en las
+// tarjetas ("Grueso" y "Caliente"): en clase solo ha salido "caliente", así que se mira también el significado.
+const PISTA_CLASE = { "あつい": "calient" };
+function esAdjetivoDeClase(a) {
+  if (typeof ADJETIVOS_CLASE === "undefined") return true; // sin teoria.js, todos cuentan como de clase
+  const enClase = [...ADJETIVOS_CLASE.i, ...ADJETIVOS_CLASE.na].some(([jp]) => jp === a.jp);
+  const pista = PISTA_CLASE[a.jp];
+  return enClase && (!pista || a.es.toLowerCase().includes(pista));
+}
+// Deja marcados solo los adjetivos de clase (desmarca el resto) y lo guarda
+function marcarSoloAdjetivosDeClase() {
+  config.adjetivos.excluidos = listaAdjetivos().filter((a) => !esAdjetivoDeClase(a)).map(claveAdjetivo);
+  config.adjetivos.claseAplicada = true;
+  guardarConfig();
+}
+// La primera vez que se usa la lista, se marcan solo los de clase
+function prepararAdjetivosDeClase() {
+  if (!config.adjetivos.claseAplicada) marcarSoloAdjetivosDeClase();
+}
 // Solo los adjetivos marcados en Configuración ("Elegir adjetivos")
-const adjetivosActivos = () => listaAdjetivos().filter((a) => !config.adjetivos.excluidos.includes(claveAdjetivo(a)));
+const adjetivosActivos = () => {
+  prepararAdjetivosDeClase();
+  return listaAdjetivos().filter((a) => !config.adjetivos.excluidos.includes(claveAdjetivo(a)));
+};
 // Aviso cuando hay muy pocos adjetivos marcados para jugar
 function pocosAdjetivos(minimo, motivo = "") {
   app.innerHTML = `<p class="aviso">${motivo} Hay que marcar al menos ${minimo} ${minimo === 1 ? "adjetivo" : "adjetivos"} para este ejercicio.
@@ -929,6 +965,7 @@ function pocosAdjetivos(minimo, motivo = "") {
 // Pantalla con todos los adjetivos y una casilla en cada uno. Se abre desde Configuración.
 // Cada cambio se guarda al momento (en el navegador, como el resto de la configuración).
 function verElegirAdjetivos() {
+  prepararAdjetivosDeClase();
   const todos = listaAdjetivos();
   const excluidos = new Set(config.adjetivos.excluidos); // Set = lista sin repetidos, rápida para buscar
   // Una casilla por adjetivo. data-clave guarda su clave para saber cuál se ha tocado.
@@ -943,7 +980,8 @@ function verElegirAdjetivos() {
     </fieldset>`;
   app.innerHTML = `<h2>Elegir adjetivos</h2>
     <p class="aviso">Solo los adjetivos marcados salen en los ejercicios de adjetivos: Frases con adjetivos, Repaso de adjetivos y Uno de cuatro (preguntas y respuestas).</p>
-    <p class="marcador"><b id="cuantos-adj"></b> <button id="volver-config" class="secundario">Volver a Configuración</button></p>
+    <p class="marcador"><b id="cuantos-adj"></b> <button id="solo-clase">Solo los de clase</button>
+      <button id="volver-config" class="secundario">Volver a Configuración</button></p>
     ${grupo("i")}${grupo("na")}`;
 
   // Lee todas las casillas y guarda las desmarcadas
@@ -960,6 +998,8 @@ function verElegirAdjetivos() {
       guardar();
     };
   });
+  // Vuelve a dejar marcados solo los adjetivos vistos en clase y redibuja la lista
+  $("#solo-clase").onclick = () => { marcarSoloAdjetivosDeClase(); verElegirAdjetivos(); };
   $("#volver-config").onclick = verConfiguracion;
   app.scrollIntoView(); // se viene del final de Configuración: subimos al principio de la lista
   guardar(); // pone el contador (y limpia claves de adjetivos que ya no existan)
@@ -1430,6 +1470,126 @@ function rondaPractica(id) {
   mostrar();
 }
 
+// ================= 11. TEORÍA (apuntes de clase) =================
+// Los apuntes están en teoria.js (TEORIA): bloques en el orden de las clases, cada uno con su categoría.
+// Arriba se elige qué ver: una categoría (hiragana, kanji, gramática...), una clase concreta o un texto a buscar.
+// Los filtros de categoría y clase se recuerdan (config.teoria).
+
+// Convierte el Markdown sencillo de los apuntes en HTML: párrafos, listas (con niveles), tablas, **negrita** y *cursiva*.
+function markdownAHtml(texto) {
+  // Dentro de una línea: primero esc() (para que nada se lea como HTML) y después negritas y cursivas
+  const enLinea = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+  const lineas = texto.split("\n");
+  let html = "";
+  let i = 0;
+  while (i < lineas.length) {
+    const linea = lineas[i];
+    if (!linea.trim()) { i++; continue; } // línea vacía
+    if (linea.trim().startsWith("|")) {
+      // Tabla: todas las líneas seguidas que empiezan por |. La 1.ª es la cabecera y la 2.ª (|---|) se salta.
+      const filas = [];
+      while (i < lineas.length && lineas[i].trim().startsWith("|")) filas.push(lineas[i++].trim());
+      const celdas = (fila) => fila.replace(/^\||\|$/g, "").split("|").map((c) => enLinea(c.trim()));
+      const cuerpo = filas.slice(2).map((f) => `<tr>${celdas(f).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+      html += `<div class="tabla-scroll"><table><thead><tr>${celdas(filas[0]).map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+        <tbody>${cuerpo}</tbody></table></div>`;
+      continue;
+    }
+    const punto = linea.match(/^(\s*)(- |\d+\. )(.*)$/); // "- texto", "  - texto" o "1. texto"
+    if (punto) {
+      // Lista: se abre una lista nueva (<ul> u <ol>) cada vez que se baja un nivel (2 espacios más)
+      const abiertas = []; // pila con las listas abiertas: "ul" u "ol"
+      while (i < lineas.length) {
+        const p = lineas[i].match(/^(\s*)(- |\d+\. )(.*)$/);
+        if (!p) break;
+        const nivel = Math.floor(p[1].length / 2);
+        const tipo = p[2] === "- " ? "ul" : "ol";
+        while (abiertas.length > nivel + 1) html += `</li></${abiertas.pop()}>`;
+        if (abiertas.length === nivel + 1) html += "</li>";
+        else while (abiertas.length < nivel + 1) { abiertas.push(tipo); html += `<${tipo}>`; }
+        html += `<li>${enLinea(p[3])}`;
+        i++;
+      }
+      while (abiertas.length) html += `</li></${abiertas.pop()}>`;
+      continue;
+    }
+    html += `<p>${enLinea(linea)}</p>`; // cualquier otra línea es un párrafo
+    i++;
+  }
+  return html;
+}
+
+// "2026-09-09" → "9/9/2026"
+const fechaCorta = (f) => { const [a, m, d] = f.split("-"); return `${+d}/${+m}/${a}`; };
+
+function verTeoria() {
+  if (typeof TEORIA === "undefined") { // por si falta teoria.js en el servidor
+    app.innerHTML = `<p class="aviso">No se encuentran los apuntes (teoria.js).</p>`;
+    return;
+  }
+  const nombreCat = Object.fromEntries(CATEGORIAS_TEORIA); // { hiragana: "Hiragana", ... }
+  const fechas = [...new Set(TEORIA.map((b) => b.fecha).filter(Boolean))]; // clases, sin repetir
+  let buscar = ""; // el texto de búsqueda no se guarda: al volver a la pestaña empieza vacío
+
+  // Botones de categoría (con cuántos bloques tiene cada una) y desplegable de clases
+  const boton = (valor, texto, n) => `<button class="filtro-cat ${config.teoria.cat === valor ? "activo" : ""}" data-cat="${valor}">
+      ${texto} <small>${n}</small></button>`;
+  app.innerHTML = `<h2>Teoría</h2>
+    <p class="aviso">Tus apuntes de clase, en el orden en que los tomaste. Filtra por tipo o por clase para repasar por separado.</p>
+    <div class="filtros-teoria">
+      ${boton("todas", "Todo", TEORIA.length)}
+      ${CATEGORIAS_TEORIA.map(([c, nombre]) => boton(c, nombre, TEORIA.filter((b) => b.cat === c).length)).join("")}
+    </div>
+    <div class="fila">
+      <select id="teoria-clase" aria-label="Clase">
+        <option value="todas">Todas las clases</option>
+        ${fechas.map((f) => `<option value="${f}" ${config.teoria.fecha === f ? "selected" : ""}>Clase del ${fechaCorta(f)}</option>`).join("")}
+      </select>
+      <input type="search" id="teoria-buscar" placeholder="Buscar (p. ej. から, contadores...)" aria-label="Buscar en los apuntes">
+    </div>
+    <div class="fila"><button id="teoria-abrir" class="secundario">Abrir todo</button>
+      <button id="teoria-cerrar" class="secundario">Cerrar todo</button> <span class="prog" id="teoria-cuantos"></span></div>
+    <div id="teoria-lista"></div>`;
+
+  // Dibuja los bloques que cumplen los filtros, agrupados por clase (con un título por cada clase)
+  function dibujar() {
+    const termino = buscar.trim().toLowerCase();
+    const bloques = TEORIA.filter((b) => (config.teoria.cat === "todas" || b.cat === config.teoria.cat)
+      && (config.teoria.fecha === "todas" || b.fecha === config.teoria.fecha)
+      && (!termino || (b.titulo + " " + b.texto).toLowerCase().includes(termino)));
+    // Se abren solos si hay pocos (una clase, una búsqueda...); si hay muchos, se ven solo los títulos
+    const abiertos = bloques.length <= 8;
+    let html = "", ultima = null;
+    bloques.forEach((b) => {
+      if (b.fecha !== ultima) { // cambia de clase: ponemos su título
+        html += `<h3 class="teoria-clase">${b.fecha ? `Clase del ${fechaCorta(b.fecha)}` : "Sin fecha"}</h3>`;
+        ultima = b.fecha;
+      }
+      html += `<details class="teoria-bloque" ${abiertos ? "open" : ""}>
+          <summary>${esc(b.titulo)} <span class="etiqueta cat-${b.cat}">${nombreCat[b.cat]}</span></summary>
+          <div class="teoria-texto">${markdownAHtml(b.texto)}</div>
+        </details>`;
+    });
+    $("#teoria-lista").innerHTML = html || `<p class="aviso">No hay apuntes con estos filtros.</p>`;
+    $("#teoria-cuantos").textContent = `${bloques.length} ${bloques.length === 1 ? "bloque" : "bloques"}`;
+  }
+
+  app.querySelectorAll(".filtro-cat").forEach((b) => {
+    b.onclick = () => {
+      config.teoria.cat = b.dataset.cat;
+      guardarConfig();
+      app.querySelectorAll(".filtro-cat").forEach((x) => x.classList.toggle("activo", x === b));
+      dibujar();
+    };
+  });
+  $("#teoria-clase").onchange = (e) => { config.teoria.fecha = e.target.value; guardarConfig(); dibujar(); };
+  $("#teoria-buscar").oninput = (e) => { buscar = e.target.value; dibujar(); };
+  const abrirTodos = (abrir) => app.querySelectorAll(".teoria-bloque").forEach((d) => { d.open = abrir; });
+  $("#teoria-abrir").onclick = () => abrirTodos(true);
+  $("#teoria-cerrar").onclick = () => abrirTodos(false);
+  dibujar();
+}
+
 // ================= 12. CONFIGURACIÓN =================
 // Cada cambio se guarda al momento (no hay botón "Guardar").
 // Para un ajuste nuevo: añádelo a CONFIG_INICIAL (sección 1), úsalo donde haga falta
@@ -1797,7 +1957,7 @@ const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSes
   repasoAdjetivos: () => verRepasoAdjetivos(),
   unoDeCuatroAdjetivos: () => (adjetivosActivos().length < 4 ? pocosAdjetivos(4) // solo los marcados en Configuración
     : verUnoDeCuatro(adjetivosActivos(), "adjetivos", "Adjetivos")),
-  practica: () => abrirPractica(), configuracion: verConfiguracion };
+  practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
 
 // ----- Menú -----
 // Los botones con data-sec abren una sección. Los botones con data-grupo (como "Adjetivos")

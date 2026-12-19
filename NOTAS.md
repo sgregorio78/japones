@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 18-12-2026)
+(Estado a 19-12-2026)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -17,16 +17,18 @@
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, kanjis, kanji-canvas, escritura, practica, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, kanjis, iconos, kanji-canvas, escritura, practica, teoria, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v8`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v9`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
 | `adjetivos.js` | Generador de frases de "Frases con adjetivos" |
 | `kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
 | `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
+| `teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
+| `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 16/12), con las palabras de clase por tipo al final. No se sube a la web |
 | `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
 | `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
@@ -36,7 +38,7 @@
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Práctica, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Práctica, Teoría, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Grupos del menú: en `index.html`, un botón con `data-grupo="x"` seguido de `<div class="submenu" id="sub-x">` con los botones de sus secciones. `app.js` (`marcarMenu`) abre el grupo de la sección activa.
@@ -49,6 +51,20 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Uno de cuatro (9c): la palabra en el centro y 4 traducciones alrededor; se contesta deslizando desde la palabra (también tocando o con las flechas). Tiempo por palabra en Configuración (`config.unoDeCuatro.segundos`, 5 por defecto); si se acaba, es fallo. Todas al azar sin repetir hasta el final o "Finalizar". Es reutilizable: `verUnoDeCuatro(items, categoria, titulo)` con items `{ jp, es }`.
 - Elegir adjetivos: Configuración → Adjetivos → "Elegir adjetivos" abre una lista con casillas. Se guardan los desmarcados en `config.adjetivos.excluidos` (claves "japonés|español"); `adjetivosActivos()` da solo los marcados. Lo usan los tres ejercicios: Repaso y Uno de cuatro necesitan al menos 4; Frases con adjetivos pasa los marcados a `generarAdjetivos(cantidad, tipo, permitidos)`. La lista incluye también los adjetivos de `adjetivos.js` que no tienen tarjeta en los temas de adjetivos (colores, まじめ, あんぜん).
 - Las opciones erróneas nunca comparten palabra japonesa ni una palabra del significado con la correcta (para que no haya dos respuestas válidas).
+
+## Teoría (sección 11 de app.js)
+
+- Muestra los bloques de `TEORIA` en orden de clase, agrupados por fecha. Cada bloque es un `<details>` (se abre al tocar el título).
+- Filtros: categoría (Hiragana, Katakana, Kanji, Gramática, Vocabulario, Expresiones, Curiosidades, Ejercicios), clase y búsqueda de texto. La categoría y la clase se guardan en `config.teoria`.
+- Si hay 8 bloques o menos con los filtros, se abren todos; si no, solo se ven los títulos.
+- El texto está en Markdown sencillo y lo convierte `markdownAHtml` (listas con niveles, tablas, negrita y cursiva).
+
+## Adjetivos de clase
+
+- `ADJETIVOS_CLASE` (teoria.js) tiene los 34 adjetivos en い y los 13 en な vistos en clase.
+- La primera vez que se abre un ejercicio de adjetivos (o "Elegir adjetivos"), se dejan marcados solo esos (`config.adjetivos.claseAplicada`). El botón "Solo los de clase" de "Elegir adjetivos" vuelve a hacerlo.
+- Los de clase que no tienen tarjeta ni están en adjetivos.js se añaden a la lista (salen en Repaso y Uno de cuatro, no en Frases con adjetivos, que solo usa los de adjetivos.js).
+- あつい: en clase solo cuenta "caliente" (`PISTA_CLASE`), no "grueso".
 
 ## Histórico de partidas
 

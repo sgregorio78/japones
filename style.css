@@ -307,3 +307,28 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 .adj-elegir .es { color: var(--suave); margin-left: auto; text-align: right; }
 .adj-elegir:has(input:not(:checked)) { opacity: .55; } /* los desmarcados se ven más claros */
 .marcador #volver-config { margin-left: 8px; padding: 6px 12px; font-size: .9rem; }
+
+/* ----- Teoría (apuntes de clase) ----- */
+.filtros-teoria { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.filtro-cat { padding: 6px 10px; font-size: .95rem; }
+.filtro-cat small { color: var(--suave); }
+.filtro-cat.activo { background: var(--tinta); color: #fff; }
+.filtro-cat.activo small { color: #cfd5f0; }
+#teoria-clase, #teoria-buscar { flex: 1 1 200px; margin-bottom: 0; }
+#teoria-buscar { font: inherit; padding: 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--papel); }
+.teoria-clase { margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 2px solid var(--borde); }
+.teoria-bloque { background: var(--papel); border: 1px solid var(--borde); border-radius: 8px; margin: 8px 0; }
+.teoria-bloque summary { cursor: pointer; padding: 10px 12px; font-weight: bold; }
+.teoria-texto { padding: 0 14px 10px; line-height: 1.6; }
+.teoria-texto ul, .teoria-texto ol { padding-left: 1.3em; margin: 6px 0; }
+/* Las tablas anchas se desplazan de lado en el móvil en vez de salirse de la pantalla */
+.tabla-scroll { overflow-x: auto; margin: 8px 0; }
+.teoria-texto table { border-collapse: collapse; min-width: 60%; }
+.teoria-texto th, .teoria-texto td { border: 1px solid var(--borde); padding: 4px 8px; text-align: left; vertical-align: top; }
+.teoria-texto th { background: var(--fondo); }
+/* Etiqueta de la categoría junto al título; cada categoría con su color */
+.etiqueta { font-size: .75rem; font-weight: normal; padding: 1px 8px; border-radius: 10px; margin-left: 6px;
+  background: #e4e8f4; color: var(--tinta); white-space: nowrap; }
+.cat-hiragana { background: #fde2ea; } .cat-katakana { background: #e2f0fd; } .cat-kanji { background: #fff0c2; }
+.cat-gramatica { background: #e0f3e7; } .cat-vocabulario { background: #ece3fa; } .cat-expresiones { background: #fde9d9; }
+.cat-curiosidades { background: #dff5f5; } .cat-ejercicios { background: #eceff3; }
