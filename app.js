@@ -51,7 +51,9 @@ datos.practicaOrdenar2 = PRACTICA.p7.items;
 // y añade su control en la sección 12 (verConfiguracion).
 const CONFIG_INICIAL = {
   test: {
-    ocultarRespuestas: false, // ¿se ve solo la pregunta hasta pulsar "Mostrar respuestas"?
+    // ¿Se ve solo la pregunta hasta pulsar "Mostrar respuestas"? Vale para TODOS los ejercicios de elegir
+    // respuesta: Test, Kanji en frases, los Repasos y la Práctica (ver opcionesHtml, sección 2)
+    ocultarRespuestas: false,
     repetirFallos: true, // ¿se repiten las preguntas falladas?
     minEspera: 2,        // mínimo de preguntas que pasan antes de repetirla
     maxEspera: 4         // máximo (se elige un número al azar entre los dos, ambos incluidos)
@@ -77,7 +79,7 @@ const CONFIG_INICIAL = {
   },
   adjetivos: {            // "Frases con adjetivos"
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union, sustantivo o clase
-    cantidad: 10,         // frases por ronda
+    cantidad: 10,         // frases por ronda (también en "Frases con nombres" y "Frases con verbos")
     // Adjetivos DESMARCADOS en la lista de Configuración (no salen en los ejercicios).
     // Se guardan los quitados, no los elegidos: así un adjetivo nuevo de ejemplos.js entra solo.
     // Cada uno se guarda como "japonés|español", por ejemplo "あつい|Grueso"
@@ -85,6 +87,15 @@ const CONFIG_INICIAL = {
     // ¿Ya se han dejado marcados solo los adjetivos vistos en clase (ADJETIVOS_CLASE, en teoria.js)?
     // Se hace una sola vez; después mandan las casillas que marques tú.
     claseAplicada: false
+  },
+  nombres: {              // grupo "Nombres" (palabras de palabras.js)
+    tipo: "mezcla",       // último tipo de "Frases con nombres": mezcla, basicas, existencia o clase
+    excluidos: []         // nombres DESMARCADOS en "Elegir nombres" ("japonés|español")
+  },
+  verbos: {               // grupo "Verbos"
+    tipo: "mezcla",       // último tipo de "Frases con verbos": mezcla, accion, hora, existencia o clase
+    excluidos: [],        // verbos DESMARCADOS en "Elegir verbos" ("diccionario|raíz", por ejemplo "きる|きり")
+    masuCantidad: 10      // preguntas por ronda en "Forma -masu"
   },
   teoria: {               // pestaña "Teoría": últimos filtros elegidos
     cat: "todas",         // categoría (ver CATEGORIAS_TEORIA en teoria.js) o "todas"
@@ -159,6 +170,22 @@ function mezclar(lista) {
 // Número entero al azar entre min y max, ambos incluidos
 function aleatorio(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+// ----- Opciones de respuesta (test, kanji en frases, repasos, práctica) -----
+// Todos usan el mismo ajuste: config.test.ocultarRespuestas. Si está activado, primero solo se ve la
+// pregunta y un botón "Mostrar respuestas"; así te obligas a pensar la respuesta antes de verlas.
+// Devuelve el HTML del botón (si hace falta) y de los botones de respuesta (clase "op").
+function opcionesHtml(opciones) {
+  const ocultar = config.test.ocultarRespuestas;
+  return `${ocultar ? `<button id="ver" class="ver-opciones">Mostrar respuestas</button>` : ""}
+    <div class="opciones" ${ocultar ? "hidden" : ""}>${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>`;
+}
+// Conecta el botón "Mostrar respuestas" (si lo hay): lo esconde y enseña las opciones
+function conectarVerOpciones() {
+  const ver = $("#ver");
+  if (!ver) return;
+  ver.onclick = () => { ver.hidden = true; $(".opciones").hidden = false; app.querySelector(".op").focus(); };
+  ver.focus();
 }
 function vacio() {
   app.innerHTML = `<p class="aviso">Aún no hay ejercicios de este tipo. Añade alguno en el archivo ejemplos.js.</p>`;
@@ -245,39 +272,60 @@ function preguntasKanji() {
   });
   return lista;
 }
-// ----- Todos los adjetivos juntos (grupo "Adjetivos" del test, las tarjetas y unir) -----
-// Se usan los adjetivos marcados en Configuración → "Elegir adjetivos" (al principio, los vistos en clase).
-// Las funciones listaAdjetivos y adjetivosActivos están en la sección 9b.
+// ----- Grupos de palabras: todos los adjetivos, nombres o verbos juntos (test, tarjetas y unir) -----
+// Se usan las palabras marcadas en Configuración ("Elegir adjetivos", "Elegir nombres", "Elegir verbos").
+// Las listas están en la sección 9b (adjetivos) y 9d (nombres y verbos).
 const NOMBRE_GRUPO_ADJ = "Todos los adjetivos";
-// Preguntas de test: "¿Qué significa あおい?" y "¿Cómo se dice «Azul»?" de cada adjetivo
-function preguntasAdjetivos() {
-  const activos = adjetivosActivos();
-  const todos = listaAdjetivos(); // los distractores pueden salir de toda la lista
+// Grupos que salen en el test y en las tarjetas: [valor del desplegable, texto, función que da las palabras marcadas]
+const GRUPOS_PALABRAS = [
+  ["adjetivos", NOMBRE_GRUPO_ADJ, () => adjetivosActivos()],
+  ["nombres", "Todos los nombres", () => palabrasActivas("nombres")],
+  ["verbos", "Todos los verbos", () => palabrasActivas("verbos")]
+];
+const grupoPalabras = (valor) => GRUPOS_PALABRAS.find((g) => g[0] === valor);
+// Preguntas de test: "¿Qué significa あおい?" y "¿Cómo se dice «Azul»?" de cada palabra.
+// "activas" son las palabras marcadas, "todas" la lista entera (de ahí salen las respuestas erróneas).
+function preguntasPalabras(activas, todas, tema) {
   const lista = [];
-  activos.forEach((a) => {
+  activas.forEach((a) => {
     // Las respuestas erróneas no pueden ser válidas también (misma palabra o significado parecido)
     const propias = palabrasDe(a.es);
-    const otros = todos.filter((o) => o.jp !== a.jp && o.es !== a.es && !palabrasDe(o.es).some((w) => propias.includes(w)));
+    const otros = todas.filter((o) => o.jp !== a.jp && o.es !== a.es && !palabrasDe(o.es).some((w) => propias.includes(w)));
     lista.push({ pregunta: `¿Qué significa ${a.jp}?`, correcta: a.es,
-      incorrectas: distractores(otros.map((o) => o.es), [a.es]), tema: NOMBRE_GRUPO_ADJ });
+      incorrectas: distractores(otros.map((o) => o.es), [a.es]), tema });
     lista.push({ pregunta: `¿Cómo se dice «${a.es}»?`, correcta: a.jp,
-      incorrectas: distractores(otros.map((o) => o.jp), [a.jp]), tema: NOMBRE_GRUPO_ADJ });
+      incorrectas: distractores(otros.map((o) => o.jp), [a.jp]), tema });
   });
   return lista;
 }
-// Tarjetas: si el adjetivo ya tiene tarjeta en ejemplos.js se usa esa (así conserva su ★); si no, se crea una
-function tarjetasAdjetivos() {
-  return adjetivosActivos().map((a) => datos.tarjetas.find((t) => t.anverso === a.jp && t.reverso.startsWith(a.es))
-    || { anverso: a.jp, reverso: `${a.es} · ${NOMBRE_TIPO_ADJ[a.tipo].toLowerCase()}`, kanji: a.kanji, tema: NOMBRE_GRUPO_ADJ });
+// Preguntas de un grupo ("adjetivos", "nombres" o "verbos")
+function preguntasDeGrupo(valor) {
+  const [, titulo, activas] = grupoPalabras(valor);
+  const todas = valor === "adjetivos" ? listaAdjetivos() : PALABRAS[valor].lista();
+  return preguntasPalabras(activas(), todas, titulo);
 }
-// Unir: un ejercicio más, al final de la lista, con todos los adjetivos. Se rehace cada vez que se abre Unir,
-// por si has cambiado los adjetivos marcados.
-function prepararUnirAdjetivos() {
-  const sinViejo = datos.unir.filter((u) => !u.deAdjetivos);
+// Tarjetas: si la palabra ya tiene tarjeta en ejemplos.js se usa esa (así conserva su ★ y su dibujo);
+// si no, se crea una. Detrás: el significado y el dato extra (tipo de adjetivo, grupo y forma ます del verbo).
+function tarjetasDeGrupo(valor) {
+  const [, titulo, activas] = grupoPalabras(valor);
+  return activas().map((a) => {
+    const info = valor === "adjetivos" ? NOMBRE_TIPO_ADJ[a.tipo].toLowerCase() : a.info;
+    return datos.tarjetas.find((t) => t.anverso === a.jp && t.reverso.toLowerCase().startsWith(a.es.toLowerCase()))
+      || { anverso: a.jp, reverso: `${a.es}${info ? ` · ${info}` : ""}`, kanji: a.kanji, tema: titulo };
+  });
+}
+// Unir: un ejercicio más, al final de la lista, con todos los adjetivos y otro con todos los verbos
+// (los nombres son demasiados para unir). Se rehacen cada vez que se abre Unir, por si has cambiado los marcados.
+function prepararUnirPalabras() {
+  const sinViejos = datos.unir.filter((u) => !u.deGrupo);
   datos.unir.length = 0;
-  datos.unir.push(...sinViejo);
-  const pares = adjetivosActivos().map((a) => [a.jp, a.es, a.kanji]);
-  if (pares.length >= 2) datos.unir.push({ titulo: `${NOMBRE_GRUPO_ADJ} (${pares.length})`, pares, deAdjetivos: true });
+  datos.unir.push(...sinViejos);
+  [["Todos los adjetivos", adjetivosActivos()], ["Todos los verbos", palabrasActivas("verbos")]].forEach(([titulo, lista]) => {
+    // きる e いる son dos verbos cada uno: para distinguirlos se añade su forma ます ("きる (きります)")
+    const repetida = (a) => lista.filter((b) => b.jp === a.jp).length > 1;
+    const pares = lista.map((a) => [repetida(a) && a.raiz ? `${a.jp} (${a.raiz}ます)` : a.jp, a.es, a.kanji]);
+    if (pares.length >= 2) datos.unir.push({ titulo: `${titulo} (${pares.length})`, pares, deGrupo: true });
+  });
 }
 
 // Una tarjeta por kanji: delante el kanji; detrás el significado y las lecturas
@@ -293,15 +341,16 @@ const tarjetasKanji = () => kanjiActivos().map((x) => ({
 // "grupo" puede ser "todo", "50", "100" (preguntas al azar), "kanji" o el nombre de un tema.
 function verTest(grupo = "todo") {
   if (!datos.test.length) return vacio();
-  const { repetirFallos, minEspera, maxEspera, ocultarRespuestas } = config.test; // ajustes de la sección Configuración
+  const { repetirFallos, minEspera, maxEspera } = config.test; // ajustes de la sección Configuración
   const temas = listaDeTemas(datos.test);
-  if (!["todo", "50", "100", "kanji", "adjetivos"].includes(grupo) && !temas.includes(grupo)) grupo = "todo";
+  if (!["todo", "50", "100", "kanji"].includes(grupo) && !grupoPalabras(grupo) && !temas.includes(grupo)) grupo = "todo";
   const delTema = (q) => q.tema || "Sin tema";
   const baraja = mezclar(datos.test); // todas las preguntas, en orden aleatorio
   // Cola de preguntas del grupo elegido: aquí se van metiendo las falladas
   const deKanji = preguntasKanji(); // preguntas de kanji (hasta el número elegido en Configuración)
-  const deAdjetivos = preguntasAdjetivos(); // todos los adjetivos marcados, juntos
-  const lista = grupo === "kanji" ? mezclar(deKanji) : grupo === "adjetivos" ? mezclar(deAdjetivos) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
+  // Todos los adjetivos, nombres o verbos marcados, juntos: { adjetivos: [...], nombres: [...], verbos: [...] }
+  const dePalabras = Object.fromEntries(GRUPOS_PALABRAS.map(([valor]) => [valor, preguntasDeGrupo(valor)]));
+  const lista = grupo === "kanji" ? mezclar(deKanji) : dePalabras[grupo] ? mezclar(dePalabras[grupo]) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
     : grupo === "todo" ? baraja : baraja.filter((q) => delTema(q) === grupo);
   const total = lista.length; // se calcula ahora, antes de añadir repeticiones
 
@@ -312,7 +361,7 @@ function verTest(grupo = "todo") {
     ${datos.test.length > 50 ? opcion("50", "50 preguntas al azar") : ""}
     ${datos.test.length > 100 ? opcion("100", "100 preguntas al azar") : ""}
     ${opcion("kanji", `Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}`)}
-    ${opcion("adjetivos", `${NOMBRE_GRUPO_ADJ} · ${deAdjetivos.length}`)}
+    ${GRUPOS_PALABRAS.map(([valor, texto]) => opcion(valor, `${texto} · ${dePalabras[valor].length}`)).join("")}
     ${temas.map((t) => opcion(t, `${t} (${datos.test.filter((q) => delTema(q) === t).length})`)).join("")}</select>`;
   const conectarGrupo = () => { $("#grupo").onchange = (e) => verTest(e.target.value); }; // cambia de grupo y empieza de nuevo
   const vistas = new Set();          // preguntas que ya has contestado al menos una vez
@@ -336,16 +385,12 @@ function verTest(grupo = "todo") {
       ${selector()}
       <p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>
       <h2>${esc(p.pregunta)}</h2>
-      ${ocultarRespuestas ? `<button id="ver">Mostrar respuestas</button>` : ""}
-      <div class="opciones" ${ocultarRespuestas ? "hidden" : ""}>${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
+      ${opcionesHtml(opciones)}
       <p id="fb" class="fb"></p>
       <button id="sig" hidden>Siguiente</button>`;
 
     conectarGrupo();
-    if (ocultarRespuestas) { // primero solo la pregunta; el botón revela las respuestas
-      $("#ver").onclick = () => { $("#ver").hidden = true; $(".opciones").hidden = false; };
-      $("#ver").focus();
-    }
+    conectarVerOpciones(); // si está activado, primero solo la pregunta (botón "Mostrar respuestas")
     app.querySelectorAll(".op").forEach((boton) => {
       boton.onclick = () => {
         const acierto = boton.textContent === p.correcta;
@@ -403,12 +448,13 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
   // Las marcas se guardan en Firebase: sin usuario o sin conexión no hay marcas ni grupo "Para repasar"
   const hayMarcas = puedeGuardar();
   if (tema === "marcadas" && !hayMarcas) tema = "todo";
-  if (!["todo", "marcadas", "kanji", "adjetivos"].includes(tema) && !temas.includes(tema)) tema = "todo";
+  if (!["todo", "marcadas", "kanji"].includes(tema) && !grupoPalabras(tema) && !temas.includes(tema)) tema = "todo";
   const delTema = (t) => (t.tema || "Sin tema");
   const elegida = (t) => tema === "todo" || (tema === "marcadas" ? estaMarcada(t) : delTema(t) === tema);
   const deKanji = tarjetasKanji(); // una tarjeta por kanji, hasta el número elegido en Configuración
-  const deAdjetivos = tarjetasAdjetivos(); // todos los adjetivos marcados, juntos
-  const lista = tema === "kanji" ? mezclar(deKanji) : tema === "adjetivos" ? mezclar(deAdjetivos)
+  // Todos los adjetivos, nombres o verbos marcados, juntos
+  const dePalabras = Object.fromEntries(GRUPOS_PALABRAS.map(([valor]) => [valor, tarjetasDeGrupo(valor)]));
+  const lista = tema === "kanji" ? mezclar(deKanji) : dePalabras[tema] ? mezclar(dePalabras[tema])
     : tema === "marcadas" ? mezclar([...datos.tarjetas, ...deKanji].filter(estaMarcada)) : mezclar(datos.tarjetas.filter(elegida));
   let i = 0, girada = false;
 
@@ -423,7 +469,8 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
       <option value="todo" ${tema === "todo" ? "selected" : ""}>Todo (${datos.tarjetas.length})</option>
       ${hayMarcas ? `<option value="marcadas" ${tema === "marcadas" ? "selected" : ""}>★ Para repasar (${nMarcadas})</option>` : ""}
       <option value="kanji" ${tema === "kanji" ? "selected" : ""}>Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}</option>
-      <option value="adjetivos" ${tema === "adjetivos" ? "selected" : ""}>${NOMBRE_GRUPO_ADJ} · ${deAdjetivos.length}</option>
+      ${GRUPOS_PALABRAS.map(([valor, texto]) =>
+        `<option value="${valor}" ${tema === valor ? "selected" : ""}>${texto} · ${dePalabras[valor].length}</option>`).join("")}
       ${opciones}</select>`;
   };
   if (!lista.length) { // por ejemplo, "Para repasar" cuando todavía no has marcado ninguna
@@ -571,7 +618,8 @@ function verUnir(pos = 0) {
 }
 
 // ================= 6. TIPO 4: COMPLETAR HUECOS (arrastrar palabras) =================
-// "tipo" es "huecos" (frases de ejemplos.js) o "adjetivos" (frases generadas por adjetivos.js)
+// "tipo" es "huecos" (frases de ejemplos.js) o uno de los generados: "adjetivos" (adjetivos.js),
+// "frasesNombres" o "frasesVerbos" (palabras.js). Los generados llevan arriba su cabecera (CABECERAS_HUECOS).
 function verHuecos(pos = 0, tipo = "huecos") {
   if (!datos[tipo].length) return vacio();
   const ej = datos[tipo][sesion[tipo].orden[pos]];
@@ -590,16 +638,17 @@ function verHuecos(pos = 0, tipo = "huecos") {
   // Banco de palabras = respuestas correctas + distractores, mezcladas
   const palabras = mezclar([...respuestas, ...ej.extras]);
 
+  const cabecera = CABECERAS_HUECOS[tipo]; // undefined en los huecos normales
   app.innerHTML = `
-    ${tipo === "adjetivos" ? cabeceraAdjetivos() : ""}
+    ${cabecera ? cabecera.html() : ""}
     ${barraHtml(tipo, (e, i) => e.traduccion || "Ejercicio " + (i + 1), pos)}
-    <h2>${tipo === "adjetivos" ? "Completa la frase: elige cada palabra, también la terminación" : "Traduce la frase: arrastra cada palabra a su hueco"}</h2>
+    <h2>${cabecera ? cabecera.titulo : "Traduce la frase: arrastra cada palabra a su hueco"}</h2>
     <div class="frase">${fraseHtml}</div>
     <div class="banco">${palabras.map((p) => `<span class="palabra" draggable="true">${esc(p)}</span>`).join("")}</div>
     <div class="fila"><button id="comp">Comprobar</button><button id="reint">Reintentar</button></div>
     <p id="fb" class="fb"></p>`;
   conectarBarra(tipo, pos, (p) => verHuecos(p, tipo));
-  if (tipo === "adjetivos") $("#tipo-adj").onchange = (e) => abrirAdjetivos(e.target.value);
+  if (cabecera) $("#tipo-frases").onchange = (e) => cabecera.abrir(e.target.value); // cambiar el tipo de frase
 
   const banco = $(".banco");
   let arrastrada = null; // palabra que se está arrastrando
@@ -810,9 +859,10 @@ function verLecturas() {
       <p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>
       <div class="frase-kanji" lang="ja">${frase}</div>
       <h2>${p.f.w ? "¿Cómo se lee la palabra marcada?" : `¿Cómo se lee ${esc(p.f.k)} en esta frase?`}</h2>
-      <div class="opciones">${mezclar([p.correcta, ...p.incorrectas]).map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
+      ${opcionesHtml(mezclar([p.correcta, ...p.incorrectas]))}
       <p id="fb" class="fb"></p>
       <button id="sig" hidden>Siguiente</button>`;
+    conectarVerOpciones(); // mismo ajuste que el test: "Mostrar respuestas"
     app.querySelectorAll(".op").forEach((boton) => {
       boton.onclick = () => {
         const acierto = boton.textContent === p.correcta;
@@ -909,7 +959,7 @@ const TIPOS_ADJETIVO = [["mezcla", "Todo mezclado"], ["simples", "Frases sencill
 
 // Desplegable de tipo + resumen de las reglas (de tus apuntes) que se puede abrir y cerrar
 function cabeceraAdjetivos() {
-  return `<select id="tipo-adj" aria-label="Tipo de frase">${TIPOS_ADJETIVO.map(([valor, texto]) =>
+  return `<select id="tipo-frases" aria-label="Tipo de frase">${TIPOS_ADJETIVO.map(([valor, texto]) =>
     `<option value="${valor}" ${valor === config.adjetivos.tipo ? "selected" : ""}>${texto}</option>`).join("")}</select>
     <details class="recordatorio"><summary>Recordatorio de reglas</summary>
       <p><b>Adjetivos en い:</b> se quita la い final y se añade la terminación. Después va siempre です (no cambia).</p>
@@ -934,7 +984,7 @@ function abrirAdjetivos(tipo = config.adjetivos.tipo) {
   verHuecos(0, "adjetivos");
 }
 
-// ================= 9b. REPASO DE ADJETIVOS (significado y tipo: い o な) =================
+// ================= 9b. REPASO DE ADJETIVOS (significado) =================
 // Los adjetivos se sacan de las tarjetas de ejemplos.js: las de los temas "Adjetivos い: ..." y "Adjetivos な".
 // Así, si añades un adjetivo a las tarjetas, sale también aquí y en "Uno de cuatro" sin tocar nada más.
 // Se añaden también los adjetivos de "Frases con adjetivos" (adjetivos.js) que no estén en esos temas
@@ -1060,21 +1110,30 @@ function opcionesPalabra(p, lista, haciaJapones, n = 4) {
   return mezclar([texto(p), ...distractores(validas.map(texto), [texto(p)], n - 1)]);
 }
 
-// Sale un adjetivo (en japonés o en español, al azar) y hay que contestar dos cosas:
-// qué significa (4 opciones) y si es un adjetivo en い o en な.
-// Salen todos los adjetivos en orden aleatorio y sin repetir, hasta el final o hasta pulsar "Finalizar".
+// Repaso de adjetivos: usa el repaso general (verRepaso), con los adjetivos marcados en Configuración
 function verRepasoAdjetivos() {
-  const todos = adjetivosActivos(); // solo los marcados en Configuración
+  const todos = adjetivosActivos();
   if (todos.length < 4) return pocosAdjetivos(4); // hacen falta 4 para tener 4 opciones
+  // Tras contestar se recuerda si es en い o en な
+  verRepaso(todos.map((a) => ({ ...a, info: NOMBRE_TIPO_ADJ[a.tipo].toLowerCase() })), "adjetivos", verRepasoAdjetivos);
+}
+
+// ----- Repaso general (adjetivos, nombres y verbos) -----
+// Sale una palabra (en japonés o en español, al azar) y hay que elegir su significado entre 4 opciones.
+// Salen todas en orden aleatorio y sin repetir, hasta el final o hasta pulsar "Finalizar".
+// "todos" es la lista de palabras ({ jp, es, kanji?, info? }); "nombre" es "adjetivos", "nombres" o "verbos"
+// (sale en los títulos) y "repetir" es la función que vuelve a empezar.
+// Las respuestas se ocultan hasta pulsar "Mostrar respuestas" si está activado en Configuración (como en el test).
+function verRepaso(todos, nombre, repetir) {
   const lista = mezclar(todos);
-  let i = 0, contestadas = 0, okSignificado = 0, okTipo = 0, okLasDos = 0;
+  let i = 0, contestadas = 0, aciertos = 0;
 
   function resultado() {
-    app.innerHTML = `<h2>Repaso de adjetivos · Resultado</h2>
-      <p class="grande">${okLasDos} / ${contestadas}</p>
-      <p class="aviso">Adjetivos con las dos respuestas bien. Significado: ${okSignificado} · Tipo (い / な): ${okTipo}.</p>
+    app.innerHTML = `<h2>Repaso de ${nombre} · Resultado</h2>
+      <p class="grande">${aciertos} / ${contestadas}</p>
+      <p class="aviso">Aciertos de las palabras que has contestado.</p>
       <button id="rep">Volver a empezar</button>`;
-    $("#rep").onclick = verRepasoAdjetivos;
+    $("#rep").onclick = repetir;
   }
 
   function mostrar() {
@@ -1082,41 +1141,29 @@ function verRepasoAdjetivos() {
     const p = lista[i];
     const enJapones = Math.random() < 0.5; // true: sale en japonés y se pregunta el español; false: al revés
     const correcta = enJapones ? p.es : p.jp;
-    const opciones = opcionesPalabra(p, todos, !enJapones);
     app.innerHTML = `
-      <p class="prog">Adjetivo ${i + 1} de ${lista.length}</p>
+      <p class="prog">Repaso de ${nombre} · ${i + 1} de ${lista.length}</p>
       <p class="palabra-central">${esc(enJapones ? p.jp : p.es)}</p>
       <h2>${enJapones ? "¿Qué significa?" : "¿Cómo se dice en japonés?"}</h2>
-      <div class="opciones" id="op-significado">${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
-      <h2>¿Qué tipo de adjetivo es?</h2>
-      <div class="opciones tipos-adj" id="op-tipo">
-        <button class="op" data-tipo="i">${NOMBRE_TIPO_ADJ.i}</button>
-        <button class="op" data-tipo="na">${NOMBRE_TIPO_ADJ.na}</button></div>
+      ${opcionesHtml(opcionesPalabra(p, todos, !enJapones))}
       <p id="fb" class="fb"></p>
       <div class="fila"><button id="sig" hidden>Siguiente</button><button id="fin" class="secundario">Finalizar</button></div>`;
-
-    let bienSignificado = null, bienTipo = null; // null = aún sin contestar
-    // Al contestar un grupo se bloquea y se colorea; cuando están los dos, se da la solución completa
-    function contestar(grupo, boton, esCorrecto) {
-      grupo.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (esCorrecto(b)) b.classList.add("ok"); });
-      if (!esCorrecto(boton)) boton.classList.add("mal");
-      if (bienSignificado === null || bienTipo === null) return; // falta la otra pregunta
-      contestadas++;
-      if (bienSignificado) okSignificado++;
-      if (bienTipo) okTipo++;
-      if (bienSignificado && bienTipo) okLasDos++;
-      const solucion = `${p.jp}${p.kanji ? ` (${p.kanji})` : ""} = ${p.es} · ${NOMBRE_TIPO_ADJ[p.tipo].toLowerCase()}`;
-      $("#fb").textContent = (bienSignificado && bienTipo ? "¡Correcto! " : "Solución: ") + solucion;
-      const dibujo = iconoDe(p.jp, p.es);
-      if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
-      $("#sig").hidden = false;
-      $("#sig").focus();
-    }
-    app.querySelectorAll("#op-significado .op").forEach((b) => {
-      b.onclick = () => { bienSignificado = b.textContent === correcta; contestar($("#op-significado"), b, (x) => x.textContent === correcta); };
-    });
-    app.querySelectorAll("#op-tipo .op").forEach((b) => {
-      b.onclick = () => { bienTipo = b.dataset.tipo === p.tipo; contestar($("#op-tipo"), b, (x) => x.dataset.tipo === p.tipo); };
+    conectarVerOpciones();
+    app.querySelectorAll(".op").forEach((b) => {
+      b.onclick = () => {
+        const bien = b.textContent === correcta;
+        contestadas++;
+        if (bien) aciertos++;
+        app.querySelectorAll(".op").forEach((x) => { x.disabled = true; if (x.textContent === correcta) x.classList.add("ok"); });
+        if (!bien) b.classList.add("mal");
+        // La solución completa: palabra, kanji (si tiene), significado y dato extra (tipo de adjetivo, grupo del verbo...)
+        const solucion = `${p.jp}${p.kanji ? ` (${p.kanji})` : ""} = ${p.es}${p.info ? ` · ${p.info}` : ""}`;
+        $("#fb").textContent = (bien ? "¡Correcto! " : "Solución: ") + solucion;
+        const dibujo = iconoDe(p.jp, p.es);
+        if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
+        $("#sig").hidden = false;
+        $("#sig").focus();
+      };
     });
     $("#sig").onclick = () => { i++; mostrar(); };
     $("#fin").onclick = resultado;
@@ -1323,6 +1370,214 @@ function tablaHistorial(juego, categoria, cuantas = 10) {
     <p class="aviso">❌ = todos los fallos · ⏱ = de ellos, por tiempo.</p>`;
 }
 
+// ================= 9d. NOMBRES Y VERBOS (como los adjetivos) =================
+// Las palabras salen de palabras.js: NOMBRES_CLASE y VERBOS_CLASE (vistas en clase).
+// Cada grupo del menú tiene: Frases con..., Repaso de..., Uno de cuatro (y los verbos, además, Forma -masu).
+// En Configuración se eligen las palabras que salen ("Elegir nombres" / "Elegir verbos"): se guardan las
+// desmarcadas en config.nombres.excluidos y config.verbos.excluidos.
+const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Kanji de una palabra, si tiene tarjeta en ejemplos.js con ese mismo anverso
+const kanjiDeTarjeta = (jp) => { const t = datos.tarjetas.find((x) => x.anverso === jp); return (t && t.kanji) || ""; };
+// Cada palabra queda así: { jp, es, grupo (para la lista de elegir), clave (para guardar), kanji, info? }
+const PALABRAS = {
+  nombres: {
+    singular: "nombre", plural: "nombres",
+    lista: () => NOMBRES_CLASE.flatMap(([grupo, palabras]) => palabras.map(([jp, es]) =>
+      ({ jp, es: mayuscula(es), grupo, clave: jp + "|" + es, kanji: kanjiDeTarjeta(jp) })))
+  },
+  verbos: {
+    singular: "verbo", plural: "verbos",
+    // info = lo que se enseña después de contestar: "grupo 2 · たべます"
+    lista: () => VERBOS_CLASE.map(([jp, raiz, es, g]) =>
+      ({ jp, es: mayuscula(es), raiz, g, grupo: `Grupo ${g}`, clave: jp + "|" + raiz, kanji: kanjiDeTarjeta(jp), info: `grupo ${g} · ${raiz}ます` }))
+  }
+};
+// Solo las palabras marcadas en Configuración
+const palabrasActivas = (tipo) => PALABRAS[tipo].lista().filter((p) => !config[tipo].excluidos.includes(p.clave));
+
+// Aviso cuando hay muy pocas palabras marcadas para jugar (como pocosAdjetivos)
+function pocasPalabras(tipo, minimo, motivo = "") {
+  const { singular, plural } = PALABRAS[tipo];
+  app.innerHTML = `<p class="aviso">${motivo} Hay que marcar al menos ${minimo} ${minimo === 1 ? singular : plural} para este ejercicio.
+    Elígelos en Configuración → "Elegir ${plural}".</p>
+    <button id="ir-elegir">Elegir ${plural}</button>`;
+  $("#ir-elegir").onclick = () => verElegirPalabras(tipo);
+}
+
+// Pantalla para marcar y desmarcar palabras, por grupos (como "Elegir adjetivos")
+function verElegirPalabras(tipo) {
+  const { plural } = PALABRAS[tipo];
+  const todas = PALABRAS[tipo].lista();
+  const excluidos = new Set(config[tipo].excluidos);
+  const grupos = [...new Set(todas.map((p) => p.grupo))]; // en el orden de palabras.js
+  const casilla = (p) => `<label class="adj-elegir">
+      <input type="checkbox" data-clave="${esc(p.clave)}" ${excluidos.has(p.clave) ? "" : "checked"}>
+      <span class="jp">${esc(p.jp)}${p.kanji ? ` <small>${esc(p.kanji)}</small>` : ""}</span><span class="es">${esc(p.es)}</span></label>`;
+  // data-n = número del grupo, para saber qué casillas marcan sus botones
+  const bloque = (g, n) => `<fieldset>
+      <legend>${esc(g)}</legend>
+      <div class="fila"><button class="todos" data-n="${n}" data-marcar="1">Marcar todos</button>
+        <button class="todos secundario" data-n="${n}" data-marcar="">Desmarcar todos</button></div>
+      <div class="lista-adj" data-n="${n}">${todas.filter((p) => p.grupo === g).map(casilla).join("")}</div>
+    </fieldset>`;
+  app.innerHTML = `<h2>Elegir ${plural}</h2>
+    <p class="aviso">Todos los ${plural} de esta lista han salido en clase. Solo los marcados salen en los ejercicios de ${plural}
+      (Frases, Repaso y Uno de cuatro${tipo === "verbos" ? ", Forma -masu y Unir" : ""}) y en el grupo "Todos los ${plural}" de Test y Tarjetas.</p>
+    <p class="marcador"><b id="cuantos-pal"></b> <button id="marcar-todo">Marcar todos</button>
+      <button id="volver-config" class="secundario">Volver a Configuración</button></p>
+    ${grupos.map(bloque).join("")}`;
+
+  function guardar() {
+    const cajas = [...app.querySelectorAll(".lista-adj input")];
+    config[tipo].excluidos = cajas.filter((c) => !c.checked).map((c) => c.dataset.clave);
+    guardarConfig();
+    $("#cuantos-pal").textContent = `${cajas.filter((c) => c.checked).length} de ${cajas.length} ${plural} marcados`;
+  }
+  app.querySelectorAll(".lista-adj input").forEach((c) => { c.onchange = guardar; });
+  app.querySelectorAll(".todos").forEach((b) => {
+    b.onclick = () => {
+      app.querySelectorAll(`.lista-adj[data-n="${b.dataset.n}"] input`).forEach((c) => { c.checked = !!b.dataset.marcar; });
+      guardar();
+    };
+  });
+  $("#marcar-todo").onclick = () => { app.querySelectorAll(".lista-adj input").forEach((c) => { c.checked = true; }); guardar(); };
+  $("#volver-config").onclick = verConfiguracion;
+  app.scrollIntoView();
+  guardar();
+}
+
+// ----- Frases con nombres y Frases con verbos (huecos generados por palabras.js) -----
+const TIPOS_FRASES = {
+  nombres: [["mezcla", "Todo mezclado"], ["basicas", "Esto es..., profesiones, de quién es, gustos"],
+    ["existencia", "Hay... en... (あります / います)"], ["clase", "Frases de clase (todas)"]],
+  verbos: [["mezcla", "Todo mezclado"], ["accion", "Verbo con su complemento (を, に, で, へ)"],
+    ["hora", "A qué hora (に)"], ["existencia", "Hay / había (あります / います)"], ["clase", "Frases de clase (todas)"]]
+};
+// Resumen de reglas (de tus apuntes) que se puede abrir y cerrar encima de cada frase
+const RECORDATORIOS = {
+  nombres: `<p><b>は</b> marca el tema: わたし<b>は</b> がくせいです. <b>の</b> es "de": せんせい<b>の</b> ほん.</p>
+    <p><b>Hay ... en ...:</b> lugar + <b>に</b> + cosa + <b>が</b> + あります (cosas) / います (personas y animales).</p>
+    <p><b>と</b> une sustantivos ("y", lista cerrada); <b>や ... など</b>, lista abierta ("etc.").</p>
+    <p>Ser: です / でした; negativo: ではありません.</p>`,
+  verbos: `<table><tr><th></th><th>afirmativo</th><th>negativo</th></tr>
+      <tr><th>presente</th><td>ます</td><td>ません</td></tr>
+      <tr><th>pasado</th><td>ました</td><td>ませんでした</td></tr></table>
+    <p>La raíz es la forma ます sin ます: G1 "u" → "i" (かう → かい); G2 quita る (たべる → たべ); する → し, くる → き.</p>
+    <p><b>を</b> complemento directo (y "por" con caminar, pasear, cruzar); <b>へ / に</b> a dónde se va; <b>で</b> dónde se hace algo;
+      <b>に</b> a qué hora.</p>`
+};
+const cabeceraFrases = (tipo) => `<select id="tipo-frases" aria-label="Tipo de frase">${TIPOS_FRASES[tipo].map(([valor, texto]) =>
+    `<option value="${valor}" ${valor === config[tipo].tipo ? "selected" : ""}>${texto}</option>`).join("")}</select>
+  <details class="recordatorio"><summary>Recordatorio de reglas</summary>${RECORDATORIOS[tipo]}</details>`;
+
+// Genera frases nuevas del tipo elegido y empieza (al abrir la pestaña y al cambiar el tipo)
+function abrirFrases(tipo, sub = config[tipo].tipo) {
+  config[tipo].tipo = sub;
+  guardarConfig();
+  const permitidos = new Set(palabrasActivas(tipo).map((p) => (tipo === "verbos" ? p.clave : p.jp)));
+  const generar = tipo === "verbos" ? generarVerbos : generarNombres;
+  const clave = tipo === "verbos" ? "frasesVerbos" : "frasesNombres"; // nombre de la lista en "datos" y en la sesión
+  datos[clave] = generar(config.adjetivos.cantidad, sub, permitidos);
+  if (!datos[clave].length) return pocasPalabras(tipo, 1, `Ninguno de los ${PALABRAS[tipo].plural} marcados se usa en estas frases.`);
+  nuevaSesion(clave);
+  verHuecos(0, clave);
+}
+
+// Cabeceras de los huecos generados (las usa verHuecos): html de arriba, título y función para cambiar de tipo
+const CABECERAS_HUECOS = {
+  adjetivos: { html: cabeceraAdjetivos, titulo: "Completa la frase: elige cada palabra, también la terminación", abrir: abrirAdjetivos },
+  frasesNombres: { html: () => cabeceraFrases("nombres"), titulo: "Completa la frase: elige cada nombre y cada partícula",
+    abrir: (sub) => abrirFrases("nombres", sub) },
+  frasesVerbos: { html: () => cabeceraFrases("verbos"), titulo: "Completa la frase: elige la raíz del verbo y su terminación",
+    abrir: (sub) => abrirFrases("verbos", sub) }
+};
+
+// Repaso y Uno de cuatro de nombres y verbos: los mismos juegos que los de adjetivos
+function verRepasoPalabras(tipo) {
+  const todas = palabrasActivas(tipo);
+  if (todas.length < 4) return pocasPalabras(tipo, 4);
+  verRepaso(todas, PALABRAS[tipo].plural, () => verRepasoPalabras(tipo));
+}
+function verUnoDeCuatroPalabras(tipo) {
+  const todas = palabrasActivas(tipo);
+  if (todas.length < 4) return pocasPalabras(tipo, 4);
+  verUnoDeCuatro(todas, tipo, mayuscula(PALABRAS[tipo].plural));
+}
+
+// ----- Forma -masu: escribir la forma ます de un verbo -----
+// Sale un verbo en forma de diccionario (たべる) y una forma: presente o pasado, afirmativo o negativo.
+// Se escribe la respuesta en romaji (se convierte a hiragana mientras escribes) o con el teclado japonés.
+// Las falladas se repiten como en el test (mismos ajustes de Configuración → Test).
+function verFormaMasu() {
+  const verbos = palabrasActivas("verbos");
+  if (!verbos.length) return pocasPalabras("verbos", 1);
+  const { repetirFallos, minEspera, maxEspera } = config.test;
+  // Preguntas: verbos al azar (si se piden más preguntas que verbos, se repiten) y una forma al azar
+  const lista = [];
+  while (lista.length < config.verbos.masuCantidad) {
+    mezclar(verbos).forEach((v) => { if (lista.length < config.verbos.masuCantidad) lista.push({ v, forma: alAzar(FORMAS_MASU) }); });
+  }
+  const total = lista.length;
+  const vistas = new Set();
+  let i = 0, puntos = 0, repasos = 0;
+  // Las cuatro formas de un verbo, para enseñarlas al contestar
+  const tablaFormas = (v) => `<table class="tabla-masu"><tr><th></th><th>afirmativo</th><th>negativo</th></tr>
+      <tr><th>presente</th><td>${v.raiz}ます</td><td>${v.raiz}ません</td></tr>
+      <tr><th>pasado</th><td>${v.raiz}ました</td><td>${v.raiz}ませんでした</td></tr></table>`;
+  // Cómo se forma, según el grupo (de tus apuntes)
+  const regla = (v) => v.g === 1 ? `Grupo 1: la "u" final pasa a "i" (${v.jp} → ${v.raiz})`
+    : v.g === 2 ? `Grupo 2: se quita el る (${v.jp} → ${v.raiz})` : `Grupo 3: する → し, くる → き (${v.jp} → ${v.raiz})`;
+
+  function mostrar() {
+    if (i >= lista.length) {
+      app.innerHTML = `<h2>Forma -masu · Resultado</h2><p class="grande">${puntos} / ${total}</p>
+        <p class="aviso">Aciertos a la primera.${repetirFallos ? ` Veces que se ha repetido una pregunta por fallarla: ${repasos}.` : ""}</p>
+        <button id="rep">Otra ronda</button>`;
+      $("#rep").onclick = verFormaMasu;
+      return;
+    }
+    const p = lista[i], { v, forma } = p;
+    const esRepaso = vistas.has(p);
+    const correcta = v.raiz + forma[0];
+    app.innerHTML = `
+      <p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>
+      <p class="palabra-central" lang="ja">${esc(v.jp)}</p>
+      <p class="aviso centrado">${esc(v.es)}</p>
+      <h2>Escribe la forma ます en <b>${forma[1]}</b></h2>
+      <input id="resp" class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false"
+        placeholder="Escribe en romaji (o con el teclado japonés)" aria-label="Tu respuesta">
+      <p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>
+      <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button></div>
+      <p id="fb" class="fb"></p>`;
+    const entrada = $("#resp");
+    // Mientras escribes en romaji se ve cómo queda en hiragana (romajiAKana está en la sección 10)
+    entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, false) || "\u00a0"; };
+    let hecho = false;
+    function comprobar() {
+      const dada = romajiAKana(entrada.value, false);
+      if (!dada.trim()) return;
+      hecho = true;
+      const acierto = limpiar(dada) === limpiar(correcta);
+      if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
+      if (!acierto && repetirFallos) { lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p); repasos++; }
+      entrada.readOnly = true;
+      entrada.classList.add(acierto ? "ok" : "mal");
+      $("#fb").innerHTML = `${acierto ? "¡Correcto!" : `Incorrecto: es <b lang="ja">${esc(correcta)}</b>.
+        ${repetirFallos ? "Esta pregunta se repetirá." : ""}`}<br>${esc(regla(v))}${tablaFormas(v)}`;
+      $("#comp").hidden = true;
+      $("#sig").hidden = false;
+      $("#sig").focus();
+    }
+    const siguiente = () => { i++; mostrar(); };
+    $("#comp").onclick = comprobar;
+    $("#sig").onclick = siguiente;
+    // Intro comprueba (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
+    entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (!hecho) comprobar(); } };
+    entrada.focus();
+  }
+  mostrar();
+}
+
 // ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y ROMAJI =================
 // Usa la síntesis de voz del navegador (Web Speech API): speechSynthesis lee un texto en voz alta.
 // No hace falta instalar nada. La voz japonesa depende de tu dispositivo. (Se usa en las tarjetas.)
@@ -1440,9 +1695,10 @@ function rondaPractica(id) {
 
     if (parte.tipo === "opcion") {
       app.innerHTML = `${cabecera}${progreso}<h2>${esc(p.pregunta)}</h2>
-        <div class="opciones">${mezclar([p.correcta, ...p.incorrectas]).map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>
+        ${opcionesHtml(mezclar([p.correcta, ...p.incorrectas]))}
         <p id="fb" class="fb"></p><button id="sig" hidden>Siguiente</button>`;
       conectarPractica();
+      conectarVerOpciones(); // mismo ajuste que el test: "Mostrar respuestas"
       app.querySelectorAll(".op").forEach((boton) => {
         boton.onclick = () => {
           const acierto = boton.textContent === p.correcta;
@@ -1657,20 +1913,31 @@ function verConfiguracion() {
     </fieldset>`;
   };
 
-  // Ajuste solo del test: ocultar las respuestas hasta pulsar un botón
-  const extraTest = `<label class="ajuste"><span>Mostrar primero solo la pregunta (las respuestas aparecen al pulsar un botón)</span>
+  // Ocultar las respuestas hasta pulsar un botón. Está en el bloque del test, pero vale para todos los ejercicios
+  // de elegir respuesta (ver opcionesHtml)
+  const extraTest = `<label class="ajuste"><span>Mostrar primero solo la pregunta (las respuestas aparecen al pulsar un botón).
+    Vale para todos los ejercicios de elegir respuesta: Test, Kanji en frases, Repasos y Práctica</span>
     <input type="checkbox" id="test-ocultar" ${config.test.ocultarRespuestas ? "checked" : ""}></label>`;
 
   // Ajustes de los adjetivos: frases por ronda (Frases con adjetivos) y segundos por palabra (Uno de cuatro)
   const extraAdjetivos = `<fieldset>
       <legend>Adjetivos</legend>
-      <label class="ajuste"><span>Frases con adjetivos: número de frases por ronda</span>
+      <label class="ajuste"><span>Frases con adjetivos, con nombres y con verbos: número de frases por ronda</span>
         <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
       <label class="ajuste"><span>Uno de cuatro: segundos para contestar cada palabra (de 2 a 60)</span>
         <input type="number" id="uc-segundos-config" min="2" max="60" value="${config.unoDeCuatro.segundos}"></label>
       <div class="ajuste"><span>Adjetivos que salen en los ejercicios de adjetivos:
         <b>${adjetivosActivos().length} de ${listaAdjetivos().length}</b></span>
         <button id="elegir-adjetivos">Elegir adjetivos</button></div>
+    </fieldset>`;
+  // Nombres y verbos: cuántos están marcados y botón para elegirlos; preguntas de "Forma -masu"
+  const extraPalabras = `<fieldset>
+      <legend>Nombres y verbos</legend>
+      ${["nombres", "verbos"].map((tipo) => `<div class="ajuste"><span>${mayuscula(PALABRAS[tipo].plural)} que salen en los ejercicios:
+        <b>${palabrasActivas(tipo).length} de ${PALABRAS[tipo].lista().length}</b></span>
+        <button id="elegir-${tipo}">Elegir ${PALABRAS[tipo].plural}</button></div>`).join("")}
+      <label class="ajuste"><span>Forma -masu: preguntas por ronda</span>
+        <input type="number" id="masu-cantidad" min="1" max="100" value="${config.verbos.masuCantidad}"></label>
     </fieldset>`;
   // Ajuste de los kanji: hasta qué número de la lista se pregunta (test, tarjetas, kanji en frases y escribir kanji)
   const extraKanji = `<fieldset>
@@ -1690,6 +1957,7 @@ function verConfiguracion() {
     ${bloque("lecturas", "Kanji en frases", "frase", "frases", extraLecturas)}
     ${bloque("practica", "Práctica", "pregunta", "preguntas")}
     ${extraAdjetivos}
+    ${extraPalabras}
     <fieldset>
       <legend>Tarjetas</legend>
       <label class="ajuste"><span>Leer la palabra en voz alta al aparecer cada tarjeta</span>
@@ -1759,6 +2027,15 @@ function verConfiguracion() {
     $("#msg").textContent = "Guardado ✓";
   };
   $("#elegir-adjetivos").onclick = verElegirAdjetivos;
+  $("#elegir-nombres").onclick = () => verElegirPalabras("nombres");
+  $("#elegir-verbos").onclick = () => verElegirPalabras("verbos");
+  $("#masu-cantidad").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.verbos.masuCantidad = Number.isNaN(n) ? config.verbos.masuCantidad : Math.min(100, Math.max(1, n)); // se limita a 1-100
+    e.target.value = config.verbos.masuCantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
   $("#uc-segundos-config").onchange = (e) => {
     const n = parseInt(e.target.value, 10);
     config.unoDeCuatro.segundos = Number.isNaN(n) ? config.unoDeCuatro.segundos : Math.min(60, Math.max(2, n)); // se limita a 2-60
@@ -1991,8 +2268,8 @@ function iniciarFirebase() {
 }
 
 const secciones = { test: verTest, tarjetas: verTarjetas,
-  // En Unir se añade primero el ejercicio "Todos los adjetivos" (lo encuentras en el desplegable)
-  unir: () => { prepararUnirAdjetivos(); nuevaSesion("unir"); verUnir(0); },
+  // En Unir se añaden primero los ejercicios "Todos los adjetivos" y "Todos los verbos" (en el desplegable)
+  unir: () => { prepararUnirPalabras(); nuevaSesion("unir"); verUnir(0); },
   huecos: () => { nuevaSesion("huecos"); verHuecos(0); },
   ordenar: () => { nuevaSesion("ordenar"); verOrdenar(0); },
   // Cada vez que se abre la pestaña se generan frases nuevas (generador.js)
@@ -2004,6 +2281,14 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   repasoAdjetivos: () => verRepasoAdjetivos(),
   unoDeCuatroAdjetivos: () => (adjetivosActivos().length < 4 ? pocosAdjetivos(4) // solo los marcados en Configuración
     : verUnoDeCuatro(adjetivosActivos(), "adjetivos", "Adjetivos")),
+  // Grupos "Nombres" y "Verbos" (sección 9d)
+  frasesNombres: () => abrirFrases("nombres"),
+  repasoNombres: () => verRepasoPalabras("nombres"),
+  unoDeCuatroNombres: () => verUnoDeCuatroPalabras("nombres"),
+  frasesVerbos: () => abrirFrases("verbos"),
+  repasoVerbos: () => verRepasoPalabras("verbos"),
+  unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
+  formaMasu: () => verFormaMasu(),
   practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
 
 // ----- Menú -----

@@ -24,7 +24,9 @@ const CATEGORIAS_TEORIA = [
 
 // Temas: filtros que juntan bloques de distintas categorías (salen con ★ en la pestaña Teoría)
 const TEMAS_TEORIA = [
-  ["adjetivos", "Adjetivos"]
+  ["adjetivos", "Adjetivos"],
+  ["nombres", "Nombres"],
+  ["verbos", "Verbos"]
 ];
 const TEORIA = [
   { fecha: "2026-09-09", cat: "hiragana", titulo: "Escritura vertical y horizontal",
@@ -308,7 +310,7 @@ Ejemplos:
 - **わたし** se suele omitir.
 - **これ** → esto (pronombre). **この + nombre** → este... (adjetivo demostrativo).
 ` },
-  { fecha: "2026-09-21", cat: "ejercicios", titulo: "Ejercicio de transcripción 1 (21/9)",
+  { fecha: "2026-09-21", cat: "ejercicios", titulo: "Ejercicio de transcripción 1 (21/9)", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -527,7 +529,7 @@ Más frases:
 
 (Junto a すすき tienes anotado "Última tarjeta hecha".)
 ` },
-  { fecha: "2026-09-28", cat: "gramatica", titulo: "Preguntar qué es algo",
+  { fecha: "2026-09-28", cat: "gramatica", titulo: "Preguntar qué es algo", temas: ["nombres"],
     texto: `
 - これはなんですか。 ¿Qué es esto?
   - それはぎょうざです。 Eso es gyoza.
@@ -551,7 +553,7 @@ Más frases:
 | くつ | zapatos |
 | あなた | usted |
 ` },
-  { fecha: "2026-09-28", cat: "gramatica", titulo: "La partícula の (posesivo)",
+  { fecha: "2026-09-28", cat: "gramatica", titulo: "La partícula の (posesivo)", temas: ["nombres"],
     texto: `
 - このくつはくみこさんのです。 Estos zapatos son de Kumiko.
 - このほんはさちこさんのです。 Este libro es de Sachiko.
@@ -603,7 +605,7 @@ Más frases:
 | わかめ | alga wakame |
 | かわいい | ¡kawaii!, mono |
 ` },
-  { fecha: "2026-09-30", cat: "gramatica", titulo: "La partícula を",
+  { fecha: "2026-09-30", cat: "gramatica", titulo: "La partícula を", temas: ["verbos"],
     texto: `
 - を suena "o". No se usa en palabras "normales": siempre es una partícula.
 - 1. Marca el **complemento directo** (con verbos transitivos): わたしはみずをのみます。 Yo bebo agua. (わたし + は + みず (agua) + を + のみます (beber, en presente))
@@ -645,7 +647,7 @@ Más frases:
 - **えーと** → muletilla para ganar tiempo y pensar.
 - **あのう** → otra muletilla para pensar.
 ` },
-  { fecha: "2026-09-30", cat: "ejercicios", titulo: "Ejercicio de transcripción 2 (30/9)",
+  { fecha: "2026-09-30", cat: "ejercicios", titulo: "Ejercicio de transcripción 2 (30/9)", temas: ["nombres"],
     texto: `
 - 5分 (ごふん): 5 minutos. 分 = ふん / ぷん (minuto).
 - どうでしたか。 ¿Cómo ha ido? (どう = cómo)
@@ -675,7 +677,7 @@ Más frases:
 
 (También: さかな, にく, いぬ, ねこ, しお, たこ, うま, はな, つき, ほし, ひと, ともだち, くち, あし, て, かお, ひざ.)
 ` },
-  { fecha: "2026-10-05", cat: "vocabulario", titulo: "Profesiones",
+  { fecha: "2026-10-05", cat: "vocabulario", titulo: "Profesiones", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -692,7 +694,7 @@ Más frases:
     texto: `
 - Título de la canción: **さんぽ** (paseo), de **となりのトトロ** (Mi vecino Totoro). Tienes anotado el primer verso en el cuaderno.
 ` },
-  { fecha: "2026-10-05", cat: "gramatica", titulo: "Verbos ある / いる: tener, haber, estar",
+  { fecha: "2026-10-05", cat: "gramatica", titulo: "Verbos ある / いる: tener, haber, estar", temas: ["verbos"],
     texto: `
 - **ある** → cosas y plantas (inanimados).
 - **いる** → personas y animales (animados).
@@ -714,7 +716,7 @@ Más frases:
   - このひとはいぬがいません。 Esta persona no tiene perro.
   - かのじょはいつつのかばんがありました。 Ella tenía 5 mochilas. (いつつ = 5 cosas; cuando el contador va antes del nombre hay que poner の)
 ` },
-  { fecha: "2026-10-05", cat: "ejercicios", titulo: "Ejercicio de transcripción 3 (5/10)",
+  { fecha: "2026-10-05", cat: "ejercicios", titulo: "Ejercicio de transcripción 3 (5/10)", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -744,11 +746,11 @@ Más frases:
 
 - **いん**: terminación para algo que pertenece a un grupo (えきいん, かいしゃいん, てんいん).
 ` },
-  { fecha: "2026-10-07", cat: "vocabulario", titulo: "Notas",
+  { fecha: "2026-10-07", cat: "vocabulario", titulo: "Notas", temas: ["nombres"],
     texto: `
 - **はる** → primavera.
 ` },
-  { fecha: "2026-10-07", cat: "gramatica", titulo: "ある / いる con lugar: &quot;hay ... en ...&quot;",
+  { fecha: "2026-10-07", cat: "gramatica", titulo: "ある / いる con lugar: &quot;hay ... en ...&quot;", temas: ["nombres", "verbos"],
     texto: `
 - が es la partícula de sujeto para ある / いる.
 - Existencia en un sitio (haber): **lugar + に + nombre + が + あります / います**. (に = en)
@@ -808,7 +810,7 @@ Más frases:
 - FE → **フェ**
 - Nombre y apellido se separan con un punto medio: **セルヒオ・グレゴリオ**
 ` },
-  { fecha: "2026-10-19", cat: "gramatica", titulo: "Enumeración de sustantivos: と, や, など",
+  { fecha: "2026-10-19", cat: "gramatica", titulo: "Enumeración de sustantivos: と, や, など", temas: ["nombres"],
     texto: `
 - **と** → enumeración cerrada, = "y". N1 と N2 と N3.
 - **や** → enumeración abierta: N1 や N2 (entre otros...). Si son muchos, iríamos a や.
@@ -835,11 +837,11 @@ Unir frases:
 - **Frase 1. そして Frase 2.** (そして = y además, y entonces): がっこうにせんせいとがくせいがいます。そしてえんぴつがあります。
 - **Frase 1. N も あります / います。** (も = también)
 ` },
-  { fecha: "2026-10-19", cat: "gramatica", titulo: "や como sufijo: tiendas",
+  { fecha: "2026-10-19", cat: "gramatica", titulo: "や como sufijo: tiendas", temas: ["nombres"],
     texto: `
 - Nombre + **や** = el sitio donde venden eso: ほんや (librería), はなや (floristería), にくや (carnicería), さかなや (pescadería), くすりや (farmacia; くすり = medicina).
 ` },
-  { fecha: "2026-10-19", cat: "vocabulario", titulo: "Grupos de palabras",
+  { fecha: "2026-10-19", cat: "vocabulario", titulo: "Grupos de palabras", temas: ["nombres"],
     texto: `
 | ところ (lugares) | もの (cosas) | ひと (personas) | どうぶつ (animales) |
 |---|---|---|---|
@@ -1070,7 +1072,7 @@ Unir frases:
 - **〜ひき (びき, ぴき)** → animales pequeños (perros, insectos...).
 - **〜わ** → pájaros y conejos.
 ` },
-  { fecha: "2026-11-09", cat: "gramatica", titulo: "Categorías de verbos",
+  { fecha: "2026-11-09", cat: "gramatica", titulo: "Categorías de verbos", temas: ["verbos"],
     texto: `
 - **Forma 〜ます**: cortesía estándar. Si se termina así, es el lenguaje normal con personas que no conocemos. Para el verbo ser, **です** es la forma de cortesía estándar, igual que ます para el resto de verbos.
 - Hay 3 grupos:
@@ -1078,7 +1080,7 @@ Unir frases:
   - **G2**: acaban en "eru" / "iru". Por ejemplo, いる.
   - **G3**: irregulares. **する** (hacer) y **くる** (venir). Muchos verbos se construyen así: **N + する**.
 ` },
-  { fecha: "2026-11-09", cat: "gramatica", titulo: "Forma ます por grupos",
+  { fecha: "2026-11-09", cat: "gramatica", titulo: "Forma ます por grupos", temas: ["verbos"],
     texto: `
 - **G1**: la "u" pasa a "i" + ます.
 
@@ -1105,11 +1107,11 @@ Unir frases:
 
 - **G3**: する → します; くる → きます.
 ` },
-  { fecha: "2026-11-09", cat: "gramatica", titulo: "El radical del verbo",
+  { fecha: "2026-11-09", cat: "gramatica", titulo: "El radical del verbo", temas: ["verbos"],
     texto: `
 - El radical es la forma ます sin el ます: いきます → いき, よみます → よみ, します → し, きます → き.
 ` },
-  { fecha: "2026-11-09", cat: "gramatica", titulo: "Excepciones: parecen G2 pero son G1",
+  { fecha: "2026-11-09", cat: "gramatica", titulo: "Excepciones: parecen G2 pero son G1", temas: ["verbos"],
     texto: `
 - Se hace para deshacer ambigüedades.
 - **きる**:
@@ -1162,7 +1164,7 @@ Unir frases:
 - にじじゅっぷん → 2:10
 - ろくじさんじゅうごふん → 6:35
 ` },
-  { fecha: "2026-11-16", cat: "vocabulario", titulo: "Partes del día",
+  { fecha: "2026-11-16", cat: "vocabulario", titulo: "Partes del día", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -1178,7 +1180,7 @@ Unir frases:
 - 7:30 → あさしちじさんじゅっぷん, o あさしちじ**はん** (はん = y media)
 - 7:55 → はちじごふん**まえ** (まえ = antes) → las 8 menos 5
 ` },
-  { fecha: "2026-11-16", cat: "gramatica", titulo: "A qué hora: に",
+  { fecha: "2026-11-16", cat: "gramatica", titulo: "A qué hora: に", temas: ["verbos"],
     texto: `
 - わたしは7じ**に**おきます。 Me levanto a las 7. **に** indica un momento del tiempo ("a las 7"). (おきる = despertarse, levantarse)
 - わたしは11じにねます。 Me duermo a las 11.
@@ -1316,7 +1318,7 @@ Unir frases:
 | とても | muy |
 | 〜じかん | horas de duración |
 ` },
-  { fecha: "2026-11-25", cat: "vocabulario", titulo: "En un restaurante de comida rápida",
+  { fecha: "2026-11-25", cat: "vocabulario", titulo: "En un restaurante de comida rápida", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -1336,7 +1338,7 @@ Unir frases:
 - **[producto] セット / たんぴん で いくらですか。** ¿Cuánto cuesta el menú / el producto solo?
 - 三つのサイズ: hay 3 tamaños.
 ` },
-  { fecha: "2026-11-25", cat: "vocabulario", titulo: "Direcciones",
+  { fecha: "2026-11-25", cat: "vocabulario", titulo: "Direcciones", temas: ["nombres"],
     texto: `
 | Japonés | Kanji | Español |
 |---|---|---|
@@ -1387,7 +1389,7 @@ Unir frases:
 - この土地(とち)にいえを立ちました。 Edifiqué una casa en este terreno. (土地 = terreno, parcela; 立 = estar de pie o levantarse, también edificar o construir. Para construir hay otro kanji más complicado, 建, que no entra en este nivel.)
 - どようびが休みの日です。 El sábado es día de fiesta / descanso.
 ` },
-  { fecha: "2026-11-25", cat: "vocabulario", titulo: "Días y días de la semana",
+  { fecha: "2026-11-25", cat: "vocabulario", titulo: "Días y días de la semana", temas: ["nombres"],
     texto: `
 - おととい (anteayer) ← きのう (ayer) ← 今日 きょう (hoy) → あした (mañana) → あさって (pasado mañana).
 - 今日はなんようびですか。 ¿Qué día de la semana es hoy?
@@ -1669,7 +1671,7 @@ Unir frases:
 - 上手 (じょうず) → hábil. 下手 (へた) → torpe.
 - **N が上手です(ね！)**: ¡Qué bien se te da N! / N が下手です: se me da mal N.
 ` },
-  { fecha: "2026-12-14", cat: "vocabulario", titulo: "Aficiones (para hablar de gustos y habilidades)",
+  { fecha: "2026-12-14", cat: "vocabulario", titulo: "Aficiones (para hablar de gustos y habilidades)", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -1746,7 +1748,7 @@ Unir frases:
 
 - **どんなへやですか。** ¿Qué tipo de habitación tienes? ¿Cómo es? (どんな = qué tipo de, cómo es)
 ` },
-  { fecha: "2026-12-16", cat: "vocabulario", titulo: "Vocabulario: mi ciudad",
+  { fecha: "2026-12-16", cat: "vocabulario", titulo: "Vocabulario: mi ciudad", temas: ["nombres"],
     texto: `
 | Japonés | Español |
 |---|---|
@@ -1812,7 +1814,7 @@ Unir frases:
 - 出口 (でぐち) → salida.
 - 人口 (じんこう) → población (cantidad).
 ` },
-  { fecha: "", cat: "ejercicios", titulo: "Ejercicio: きょうしつ (aula) y へや (habitación)",
+  { fecha: "", cat: "ejercicios", titulo: "Ejercicio: きょうしつ (aula) y へや (habitación)", temas: ["nombres"],
     texto: `
 - つくえになにがありますか。 ¿Qué hay en el escritorio? → ほんとコンピュータがあります。 Hay un libro y un ordenador.
 - いすになにがありますか。 ¿Qué hay en la silla? → かばんがあります。
@@ -1847,7 +1849,7 @@ Unir frases:
 | やすみ | descanso, fiesta, vacación |
 | わたし | yo |
 ` },
-  { fecha: "", cat: "vocabulario", titulo: "Resumen: palabras de clase por tipo (hasta el 16/12)",
+  { fecha: "", cat: "vocabulario", titulo: "Resumen: palabras de clase por tipo (hasta el 16/12)", temas: ["nombres", "verbos"],
     texto: `
 ### Adjetivos en い
 あおい (azul), あかい (rojo), くろい (negro), おおきい (grande), ちいさい (pequeño), あたらしい (nuevo), いそがしい (ocupado), おかしい (extraño), かしこい (inteligente), いい (bueno), たのしい (divertido), おもしろい (interesante, divertido), いたい (doloroso), くるしい (doloroso psicológicamente), かわいい (mono), おいしい (delicioso), あまい (dulce), からい (picante), さむい (frío), おおい (abundante), あたたかい (calentito), あつい (caliente, quema), たかい (alto, caro), ふるい (viejo, de cosas), ながい (largo), やすい (barato), あかるい (luminoso), ひろい (amplio), つまらない (aburrido), しろい (blanco), すずしい (fresco, agradable), うるさい (ruidoso, molesto), まるい (redondo)

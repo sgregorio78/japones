@@ -32,6 +32,19 @@
         <button data-sec="repasoAdjetivos">Repaso de adjetivos</button>
         <button data-sec="unoDeCuatroAdjetivos">Uno de cuatro</button>
       </div>
+      <button class="grupo" data-grupo="nombres" aria-expanded="false" aria-controls="sub-nombres">Nombres</button>
+      <div class="submenu" id="sub-nombres" hidden>
+        <button data-sec="frasesNombres">Frases con nombres</button>
+        <button data-sec="repasoNombres">Repaso de nombres</button>
+        <button data-sec="unoDeCuatroNombres">Uno de cuatro</button>
+      </div>
+      <button class="grupo" data-grupo="verbos" aria-expanded="false" aria-controls="sub-verbos">Verbos</button>
+      <div class="submenu" id="sub-verbos" hidden>
+        <button data-sec="frasesVerbos">Frases con verbos</button>
+        <button data-sec="repasoVerbos">Repaso de verbos</button>
+        <button data-sec="unoDeCuatroVerbos">Uno de cuatro</button>
+        <button data-sec="formaMasu">Forma -masu</button>
+      </div>
       <button data-sec="practica">Práctica</button>
       <button data-sec="teoria">Teoría</button> <!-- apuntes de clase (teoria.js) -->
       <button data-sec="configuracion">Configuración</button>
@@ -57,6 +70,7 @@
   <script src="ejemplos.js" defer></script>
   <script src="generador.js" defer></script>
   <script src="adjetivos.js" defer></script>
+  <script src="palabras.js" defer></script> <!-- nombres y verbos de clase, y sus frases -->
   <script src="kanjis.js" defer></script>
   <script src="iconos.js" defer></script> <!-- dibujos del vocabulario (OpenMoji) -->
   <!-- Escritura a mano: la librería KanjiCanvas y nuestro componente (escritura.js).

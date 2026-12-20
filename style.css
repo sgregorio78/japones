@@ -332,3 +332,11 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 .cat-hiragana { background: #fde2ea; } .cat-katakana { background: #e2f0fd; } .cat-kanji { background: #fff0c2; }
 .cat-gramatica { background: #e0f3e7; } .cat-vocabulario { background: #ece3fa; } .cat-expresiones { background: #fde9d9; }
 .cat-curiosidades { background: #dff5f5; } .cat-ejercicios { background: #eceff3; }
+
+/* ---------- Nombres y verbos (sección 9d de app.js) ---------- */
+/* Botón "Mostrar respuestas" (todos los ejercicios de elegir respuesta) */
+.ver-opciones { display: block; width: 100%; margin: 8px 0; }
+.centrado { text-align: center; }
+/* Tabla con las cuatro formas ます que sale al contestar en "Forma -masu" */
+.tabla-masu { margin-top: 8px; border-collapse: collapse; }
+.tabla-masu th, .tabla-masu td { border: 1px solid var(--borde); padding: 4px 8px; text-align: left; }
