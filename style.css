@@ -340,3 +340,5 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 /* Tabla con las cuatro formas ます que sale al contestar en "Forma -masu" */
 .tabla-masu { margin-top: 8px; border-collapse: collapse; }
 .tabla-masu th, .tabla-masu td { border: 1px solid var(--borde); padding: 4px 8px; text-align: left; }
+/* Botón "No lo sé" (al final de las opciones): más discreto que las respuestas */
+.op.no-lo-se { font-style: italic; color: var(--suave); border-style: dashed; }

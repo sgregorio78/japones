@@ -20,7 +20,7 @@
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, practica, teoria, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v11`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v12`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
@@ -82,7 +82,7 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 
 ## Mostrar respuestas (un solo ajuste)
 
-- `config.test.ocultarRespuestas` vale para todos los ejercicios de elegir respuesta: Test, Kanji en frases, los Repasos (adjetivos, nombres, verbos) y las partes de opción de la Práctica. Se usa con `opcionesHtml(opciones)` + `conectarVerOpciones()` (sección 2). Uno de cuatro no lo usa: es un juego contra reloj y las opciones tienen que verse.
+- `config.test.ocultarRespuestas` vale para todos los ejercicios de elegir respuesta: Test, Kanji en frases, los Repasos (adjetivos, nombres, verbos) y las partes de opción de la Práctica. Se usa con `opcionesHtml(opciones)` + `conectarVerOpciones()` (sección 2). `opcionesHtml` añade siempre al final un botón "No lo sé" (`NO_LO_SE`), que cuenta como fallo en todos esos ejercicios. Uno de cuatro no lo usa: es un juego contra reloj y las opciones tienen que verse.
 
 ## Histórico de partidas
 

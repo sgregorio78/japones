@@ -175,10 +175,15 @@ function aleatorio(min, max) {
 // Todos usan el mismo ajuste: config.test.ocultarRespuestas. Si está activado, primero solo se ve la
 // pregunta y un botón "Mostrar respuestas"; así te obligas a pensar la respuesta antes de verlas.
 // Devuelve el HTML del botón (si hace falta) y de los botones de respuesta (clase "op").
+// Al final siempre hay un botón "No lo sé": como su texto nunca es la respuesta correcta, cada ejercicio
+// lo trata como un fallo (se marca, se enseña la solución y la pregunta se repite si toca), sin tener que
+// cambiar nada en ellos. Sirve para no contestar al azar cuando no lo sabes.
+const NO_LO_SE = "No lo sé";
 function opcionesHtml(opciones) {
   const ocultar = config.test.ocultarRespuestas;
   return `${ocultar ? `<button id="ver" class="ver-opciones">Mostrar respuestas</button>` : ""}
-    <div class="opciones" ${ocultar ? "hidden" : ""}>${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}</div>`;
+    <div class="opciones" ${ocultar ? "hidden" : ""}>${opciones.map((o) => `<button class="op">${esc(o)}</button>`).join("")}
+      <button class="op no-lo-se">${NO_LO_SE}</button></div>`;
 }
 // Conecta el botón "Mostrar respuestas" (si lo hay): lo esconde y enseña las opciones
 function conectarVerOpciones() {
