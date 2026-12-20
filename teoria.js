@@ -3,6 +3,7 @@
 // Cada bloque es una parte de una clase: { fecha, titulo, cat, texto }
 //   fecha:  "AAAA-MM-DD" (año-mes-día, así se ordenan solas). "" = sin fecha (van al final).
 //   cat:    la categoría, para poder repasar por separado (ver CATEGORIAS_TEORIA).
+//   temas:  (opcional) temas que trata, aunque sean de otra categoría (ver TEMAS_TEORIA). Ej.: temas: ["adjetivos"]
 //   texto:  el contenido en formato Markdown sencillo, el mismo que apuntes/apuntes-clase.md:
 //             - punto de una lista          (con 2 espacios delante, un punto dentro de otro)
 //             **negrita**   *cursiva*
@@ -21,6 +22,10 @@ const CATEGORIAS_TEORIA = [
   ["ejercicios", "Ejercicios"]
 ];
 
+// Temas: filtros que juntan bloques de distintas categorías (salen con ★ en la pestaña Teoría)
+const TEMAS_TEORIA = [
+  ["adjetivos", "Adjetivos"]
+];
 const TEORIA = [
   { fecha: "2026-09-09", cat: "hiragana", titulo: "Escritura vertical y horizontal",
     texto: `
@@ -1012,7 +1017,7 @@ Unir frases:
 | めいし | tarjeta de presentación (de visita) |
 | カメラ | cámara de fotos |
 ` },
-  { fecha: "2026-10-28", cat: "gramatica", titulo: "Expresar gustos: すき",
+  { fecha: "2026-10-28", cat: "gramatica", titulo: "Expresar gustos: すき", temas: ["adjetivos"],
     texto: `
 - **N + がすきです。** Me gusta N.
 - **N + はすきではありません。** No me gusta N.
@@ -1260,7 +1265,7 @@ Unir frases:
 - 15000 → 一万五千. 百万円 → 1 millón de yenes.
 - **ぶしゅ (部首)** = radical de un kanji, que suele dar sentido al kanji (no en el caso de 億). 億 = 亻 (人, persona) + 立 (levantarse, estar de pie) + 日 (día, sol) + 心 (corazón, metafórico).
 ` },
-  { fecha: "2026-11-23", cat: "gramatica", titulo: "ほしい: desear",
+  { fecha: "2026-11-23", cat: "gramatica", titulo: "ほしい: desear", temas: ["adjetivos"],
     texto: `
 - **N がほしいです。** Desearía tener N. Misma estructura que con すき.
 - 一億がほしいです。 Querría tener 100 millones de yenes.
@@ -1460,7 +1465,7 @@ Unir frases:
 - 河川(かせん)の本を買いました。 Compré un libro de ríos.
 - アマゾン川はとてもながい川です。 El río Amazonas es un río muy largo.
 ` },
-  { fecha: "2026-11-30", cat: "gramatica", titulo: "Adjetivos: けいようし",
+  { fecha: "2026-11-30", cat: "gramatica", titulo: "Adjetivos: けいようし", temas: ["adjetivos"],
     texto: `
 - Hay 2 tipos de adjetivos.
 - **1. En い**: terminan en い. La い es la desinencia que indica presente afirmativo. Siempre va el ideograma (kanji) y luego い: 赤い (あかい) = rojo.
@@ -1508,7 +1513,7 @@ Unir frases:
   - [año] ねんにうまれました。 Nací en [año].
 - 何年 se lee **なんねん** para el resto de preguntas de "en qué año".
 ` },
-  { fecha: "2026-12-02", cat: "gramatica", titulo: "Adjetivos: い y な",
+  { fecha: "2026-12-02", cat: "gramatica", titulo: "Adjetivos: い y な", temas: ["adjetivos"],
     texto: `
 **1. En い**
 
@@ -1539,7 +1544,7 @@ Unir frases:
 - Pero sin sustantivo detrás no lleva な: パーティーはにぎやかです。 La fiesta es animada.
 - しずかなまちでした。 Era una ciudad tranquila.
 ` },
-  { fecha: "2026-12-02", cat: "gramatica", titulo: "Unión de adjetivos",
+  { fecha: "2026-12-02", cat: "gramatica", titulo: "Unión de adjetivos", temas: ["adjetivos"],
     texto: `
 - Miro el primer adjetivo:
   - Si es en **い** → se quita la い y se une con **くて**.
@@ -1567,19 +1572,19 @@ Unir frases:
 - En pasado solo cambia el último adjetivo, y afecta a todos: えいがはながくてつまらなかったです。 La película era (fue) larga y aburrida.
 - Con な en pasado se cambia です por **でした**.
 ` },
-  { fecha: "2026-12-02", cat: "gramatica", titulo: "Unir dos adjetivos en negativo: くも",
+  { fecha: "2026-12-02", cat: "gramatica", titulo: "Unir dos adjetivos en negativo: くも", temas: ["adjetivos"],
     texto: `
 - ラーメンはやすくもおいしくないです。 El ramen no es ni barato ni rico. (**くも** = unión negativa)
 - Pero se suele repetir el くも: ラーメンはやすくもおいしくもありません。
 ` },
-  { fecha: "2026-12-02", cat: "gramatica", titulo: "Más ejemplos",
+  { fecha: "2026-12-02", cat: "gramatica", titulo: "Más ejemplos", temas: ["adjetivos"],
     texto: `
 - さやかさんはかしこくてまじめです。 Sayaka es inteligente y seria.
 - ○○な人です。 Es una persona inteligente y responsable.
 - さやかさんはまじめでかしこい人です。 Sayaka es una persona responsable e inteligente.
 - **あたまがいい** → inteligente también, porque es "buena de cabeza" (あたま = cabeza, いい = bueno).
 ` },
-  { fecha: "2026-12-02", cat: "gramatica", titulo: "El adjetivo いい",
+  { fecha: "2026-12-02", cat: "gramatica", titulo: "El adjetivo いい", temas: ["adjetivos"],
     texto: `
 - **いい** → solo para el presente afirmativo.
 - En las demás formas, la primera い se transforma en **よ**: **よくない**, **よかった**, **よくなかった**.
@@ -1641,7 +1646,7 @@ Unir frases:
 - 田中さんは友人(ゆうじん)です。 Tanaka es un amigo. (友人 = amigo, un pelín más formal)
 - 親友 (しんゆう) → muy buen amigo.
 ` },
-  { fecha: "2026-12-09", cat: "gramatica", titulo: "Gustos: すき y きらい",
+  { fecha: "2026-12-09", cat: "gramatica", titulo: "Gustos: すき y きらい", temas: ["adjetivos"],
     texto: `
 - **すき** sería un adjetivo en な.
 - **N がすきです。** Me gusta N.
@@ -1695,7 +1700,7 @@ Unir frases:
 - 1足す1は2です。 1 + 1 son 2.
 - 水が足りません。 No hay suficiente agua. En negativo, たりる se suele usar para decir "no hay suficiente".
 ` },
-  { fecha: "2026-12-14", cat: "gramatica", titulo: "Adjetivos: repaso y forma adverbial",
+  { fecha: "2026-12-14", cat: "gramatica", titulo: "Adjetivos: repaso y forma adverbial", temas: ["adjetivos"],
     texto: `
 - **あかるい** → luminoso (espacios); de una persona, extrovertida.
 - **げんき** → vital, alegre.
@@ -1711,7 +1716,7 @@ Unir frases:
 - Adjetivo en **な**: se añade **に**: しずか → **しずかになる**.
   - みちがしずかになる。 La calle se vuelve silenciosa.
 ` },
-  { fecha: "2026-12-16", cat: "vocabulario", titulo: "Repaso de adjetivos",
+  { fecha: "2026-12-16", cat: "vocabulario", titulo: "Repaso de adjetivos", temas: ["adjetivos"],
     texto: `
 | En な | Español |
 |---|---|
@@ -1790,7 +1795,7 @@ Unir frases:
 - 耳が大(おお)きいです。 Tengo las orejas grandes.
 - Estructura: **Persona は parte del cuerpo が adjetivo です。**
 ` },
-  { fecha: "2026-12-16", cat: "gramatica", titulo: "が y は con adjetivos",
+  { fecha: "2026-12-16", cat: "gramatica", titulo: "が y は con adjetivos", temas: ["adjetivos"],
     texto: `
 - Para adjetivos también se puede usar が: 月が丸(まる)いです / 月は丸いです。 La luna es redonda.
   - Con **が** el matiz es que ahora está llena, pero la luna no siempre está llena.

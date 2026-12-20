@@ -76,7 +76,7 @@ const CONFIG_INICIAL = {
     leerAlAparecer: false // ¿se lee la palabra en voz alta al aparecer cada tarjeta?
   },
   adjetivos: {            // "Frases con adjetivos"
-    tipo: "mezcla",       // último tipo elegido: mezcla, simples, union o sustantivo
+    tipo: "mezcla",       // último tipo elegido: mezcla, simples, union, sustantivo o clase
     cantidad: 10,         // frases por ronda
     // Adjetivos DESMARCADOS en la lista de Configuración (no salen en los ejercicios).
     // Se guardan los quitados, no los elegidos: así un adjetivo nuevo de ejemplos.js entra solo.
@@ -245,6 +245,41 @@ function preguntasKanji() {
   });
   return lista;
 }
+// ----- Todos los adjetivos juntos (grupo "Adjetivos" del test, las tarjetas y unir) -----
+// Se usan los adjetivos marcados en Configuración → "Elegir adjetivos" (al principio, los vistos en clase).
+// Las funciones listaAdjetivos y adjetivosActivos están en la sección 9b.
+const NOMBRE_GRUPO_ADJ = "Todos los adjetivos";
+// Preguntas de test: "¿Qué significa あおい?" y "¿Cómo se dice «Azul»?" de cada adjetivo
+function preguntasAdjetivos() {
+  const activos = adjetivosActivos();
+  const todos = listaAdjetivos(); // los distractores pueden salir de toda la lista
+  const lista = [];
+  activos.forEach((a) => {
+    // Las respuestas erróneas no pueden ser válidas también (misma palabra o significado parecido)
+    const propias = palabrasDe(a.es);
+    const otros = todos.filter((o) => o.jp !== a.jp && o.es !== a.es && !palabrasDe(o.es).some((w) => propias.includes(w)));
+    lista.push({ pregunta: `¿Qué significa ${a.jp}?`, correcta: a.es,
+      incorrectas: distractores(otros.map((o) => o.es), [a.es]), tema: NOMBRE_GRUPO_ADJ });
+    lista.push({ pregunta: `¿Cómo se dice «${a.es}»?`, correcta: a.jp,
+      incorrectas: distractores(otros.map((o) => o.jp), [a.jp]), tema: NOMBRE_GRUPO_ADJ });
+  });
+  return lista;
+}
+// Tarjetas: si el adjetivo ya tiene tarjeta en ejemplos.js se usa esa (así conserva su ★); si no, se crea una
+function tarjetasAdjetivos() {
+  return adjetivosActivos().map((a) => datos.tarjetas.find((t) => t.anverso === a.jp && t.reverso.startsWith(a.es))
+    || { anverso: a.jp, reverso: `${a.es} · ${NOMBRE_TIPO_ADJ[a.tipo].toLowerCase()}`, kanji: a.kanji, tema: NOMBRE_GRUPO_ADJ });
+}
+// Unir: un ejercicio más, al final de la lista, con todos los adjetivos. Se rehace cada vez que se abre Unir,
+// por si has cambiado los adjetivos marcados.
+function prepararUnirAdjetivos() {
+  const sinViejo = datos.unir.filter((u) => !u.deAdjetivos);
+  datos.unir.length = 0;
+  datos.unir.push(...sinViejo);
+  const pares = adjetivosActivos().map((a) => [a.jp, a.es, a.kanji]);
+  if (pares.length >= 2) datos.unir.push({ titulo: `${NOMBRE_GRUPO_ADJ} (${pares.length})`, pares, deAdjetivos: true });
+}
+
 // Una tarjeta por kanji: delante el kanji; detrás el significado y las lecturas
 const tarjetasKanji = () => kanjiActivos().map((x) => ({
   anverso: x.k,
@@ -260,12 +295,13 @@ function verTest(grupo = "todo") {
   if (!datos.test.length) return vacio();
   const { repetirFallos, minEspera, maxEspera, ocultarRespuestas } = config.test; // ajustes de la sección Configuración
   const temas = listaDeTemas(datos.test);
-  if (!["todo", "50", "100", "kanji"].includes(grupo) && !temas.includes(grupo)) grupo = "todo";
+  if (!["todo", "50", "100", "kanji", "adjetivos"].includes(grupo) && !temas.includes(grupo)) grupo = "todo";
   const delTema = (q) => q.tema || "Sin tema";
   const baraja = mezclar(datos.test); // todas las preguntas, en orden aleatorio
   // Cola de preguntas del grupo elegido: aquí se van metiendo las falladas
   const deKanji = preguntasKanji(); // preguntas de kanji (hasta el número elegido en Configuración)
-  const lista = grupo === "kanji" ? mezclar(deKanji) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
+  const deAdjetivos = preguntasAdjetivos(); // todos los adjetivos marcados, juntos
+  const lista = grupo === "kanji" ? mezclar(deKanji) : grupo === "adjetivos" ? mezclar(deAdjetivos) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
     : grupo === "todo" ? baraja : baraja.filter((q) => delTema(q) === grupo);
   const total = lista.length; // se calcula ahora, antes de añadir repeticiones
 
@@ -276,6 +312,7 @@ function verTest(grupo = "todo") {
     ${datos.test.length > 50 ? opcion("50", "50 preguntas al azar") : ""}
     ${datos.test.length > 100 ? opcion("100", "100 preguntas al azar") : ""}
     ${opcion("kanji", `Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}`)}
+    ${opcion("adjetivos", `${NOMBRE_GRUPO_ADJ} · ${deAdjetivos.length}`)}
     ${temas.map((t) => opcion(t, `${t} (${datos.test.filter((q) => delTema(q) === t).length})`)).join("")}</select>`;
   const conectarGrupo = () => { $("#grupo").onchange = (e) => verTest(e.target.value); }; // cambia de grupo y empieza de nuevo
   const vistas = new Set();          // preguntas que ya has contestado al menos una vez
@@ -366,11 +403,12 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
   // Las marcas se guardan en Firebase: sin usuario o sin conexión no hay marcas ni grupo "Para repasar"
   const hayMarcas = puedeGuardar();
   if (tema === "marcadas" && !hayMarcas) tema = "todo";
-  if (!["todo", "marcadas", "kanji"].includes(tema) && !temas.includes(tema)) tema = "todo";
+  if (!["todo", "marcadas", "kanji", "adjetivos"].includes(tema) && !temas.includes(tema)) tema = "todo";
   const delTema = (t) => (t.tema || "Sin tema");
   const elegida = (t) => tema === "todo" || (tema === "marcadas" ? estaMarcada(t) : delTema(t) === tema);
   const deKanji = tarjetasKanji(); // una tarjeta por kanji, hasta el número elegido en Configuración
-  const lista = tema === "kanji" ? mezclar(deKanji)
+  const deAdjetivos = tarjetasAdjetivos(); // todos los adjetivos marcados, juntos
+  const lista = tema === "kanji" ? mezclar(deKanji) : tema === "adjetivos" ? mezclar(deAdjetivos)
     : tema === "marcadas" ? mezclar([...datos.tarjetas, ...deKanji].filter(estaMarcada)) : mezclar(datos.tarjetas.filter(elegida));
   let i = 0, girada = false;
 
@@ -385,6 +423,7 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
       <option value="todo" ${tema === "todo" ? "selected" : ""}>Todo (${datos.tarjetas.length})</option>
       ${hayMarcas ? `<option value="marcadas" ${tema === "marcadas" ? "selected" : ""}>★ Para repasar (${nMarcadas})</option>` : ""}
       <option value="kanji" ${tema === "kanji" ? "selected" : ""}>Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}</option>
+      <option value="adjetivos" ${tema === "adjetivos" ? "selected" : ""}>${NOMBRE_GRUPO_ADJ} · ${deAdjetivos.length}</option>
       ${opciones}</select>`;
   };
   if (!lista.length) { // por ejemplo, "Para repasar" cuando todavía no has marcado ninguna
@@ -865,7 +904,8 @@ function verEscribirKanji() {
 // Las frases se generan en adjetivos.js, con el mismo formato que los huecos, y se muestran con verHuecos.
 // Hay que elegir el sustantivo, la raíz del adjetivo, su terminación (い, くない, かった...), la partícula y el verbo.
 const TIPOS_ADJETIVO = [["mezcla", "Todo mezclado"], ["simples", "Frases sencillas (tiempo y negación)"],
-  ["union", "Unir adjetivos (くて / で)"], ["sustantivo", "Antes de un sustantivo (い / な)"]];
+  ["union", "Unir adjetivos (くて / で)"], ["sustantivo", "Antes de un sustantivo (い / な)"],
+  ["clase", "Frases de clase (todas)"]];
 
 // Desplegable de tipo + resumen de las reglas (de tus apuntes) que se puede abrir y cerrar
 function cabeceraAdjetivos() {
@@ -1539,6 +1579,8 @@ function verTeoria() {
     <div class="filtros-teoria">
       ${boton("todas", "Todo", TEORIA.length)}
       ${CATEGORIAS_TEORIA.map(([c, nombre]) => boton(c, nombre, TEORIA.filter((b) => b.cat === c).length)).join("")}
+      ${(typeof TEMAS_TEORIA === "undefined" ? [] : TEMAS_TEORIA).map(([c, nombre]) =>
+        boton(c, "★ " + nombre, TEORIA.filter((b) => b.temas && b.temas.includes(c)).length)).join("")}
     </div>
     <div class="fila">
       <select id="teoria-clase" aria-label="Clase">
@@ -1554,7 +1596,10 @@ function verTeoria() {
   // Dibuja los bloques que cumplen los filtros, agrupados por clase (con un título por cada clase)
   function dibujar() {
     const termino = buscar.trim().toLowerCase();
-    const bloques = TEORIA.filter((b) => (config.teoria.cat === "todas" || b.cat === config.teoria.cat)
+    // Un bloque pasa el filtro si es de esa categoría o si trata ese tema (los temas, como "Adjetivos",
+    // reúnen bloques de varias categorías)
+    const deFiltro = (b) => config.teoria.cat === "todas" || b.cat === config.teoria.cat || (b.temas || []).includes(config.teoria.cat);
+    const bloques = TEORIA.filter((b) => deFiltro(b)
       && (config.teoria.fecha === "todas" || b.fecha === config.teoria.fecha)
       && (!termino || (b.titulo + " " + b.texto).toLowerCase().includes(termino)));
     // Se abren solos si hay pocos (una clase, una búsqueda...); si hay muchos, se ven solo los títulos
@@ -1945,7 +1990,9 @@ function iniciarFirebase() {
   document.querySelector("#salir").onclick = () => auth.signOut(); // "Cambiar de usuario"
 }
 
-const secciones = { test: verTest, tarjetas: verTarjetas, unir: () => { nuevaSesion("unir"); verUnir(0); },
+const secciones = { test: verTest, tarjetas: verTarjetas,
+  // En Unir se añade primero el ejercicio "Todos los adjetivos" (lo encuentras en el desplegable)
+  unir: () => { prepararUnirAdjetivos(); nuevaSesion("unir"); verUnir(0); },
   huecos: () => { nuevaSesion("huecos"); verHuecos(0); },
   ordenar: () => { nuevaSesion("ordenar"); verOrdenar(0); },
   // Cada vez que se abre la pestaña se generan frases nuevas (generador.js)

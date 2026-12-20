@@ -65,6 +65,10 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - La primera vez que se abre un ejercicio de adjetivos (o "Elegir adjetivos"), se dejan marcados solo esos (`config.adjetivos.claseAplicada`). El botón "Solo los de clase" de "Elegir adjetivos" vuelve a hacerlo.
 - Los de clase que no tienen tarjeta ni están en adjetivos.js se añaden a la lista (salen en Repaso y Uno de cuatro, no en Frases con adjetivos, que solo usa los de adjetivos.js).
 - あつい: en clase solo cuenta "caliente" (`PISTA_CLASE`), no "grueso".
+- "Todos los adjetivos" (marcados) en Test (grupo, 2 preguntas por adjetivo: significado y cómo se dice), Tarjetas (tema) y Unir (`prepararUnirAdjetivos()` crea o rehace la lista cada vez).
+- Teoría tiene además temas transversales (`TEMAS_TEORIA` en teoria.js, chip "★ Adjetivos"): los bloques con `temas: ["adjetivos"]` salen en ese filtro aunque su categoría sea otra.
+- Frases con adjetivos (adjetivos.js) usa solo sustantivos y adjetivos de clase. Cada uno tiene clases (`k`: c=cosa, l=lugar, p=persona/animal, f=comida, e=obra/evento) para que la frase tenga sentido, y `CONTRARIOS` evita unir "grande y pequeño".
+- `FRASES_CLASE` (adjetivos.js): las 59 frases con adjetivos que salieron en clase. Tipo "Frases de clase (todas)" las da todas; "Todo mezclado" mete alguna.
 
 ## Histórico de partidas
 
