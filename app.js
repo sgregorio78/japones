@@ -1,6 +1,7 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   12. Configuración   13. Arranque, usuarios y menú */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   12. Configuración   13. Arranque, usuarios y menú
+   La sección "Noticias" (NHK Easy) está en su propio archivo: noticias.js */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -108,6 +109,10 @@ const CONFIG_INICIAL = {
   teoria: {               // pestaña "Teoría": últimos filtros elegidos
     cat: "todas",         // categoría (ver CATEGORIAS_TEORIA en teoria.js) o "todas"
     fecha: "todas"        // fecha de una clase ("2026-09-09") o "todas"
+  },
+  noticias: {             // sección "Noticias" (noticias.js)
+    maximo: 10,           // noticias guardadas como mucho, CONTANDO las favoritas (de 1 a 20)
+    furigana: true        // ¿se ve la lectura encima de los kanji?
   },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
@@ -2288,6 +2293,12 @@ function verConfiguracion() {
         </ul>Después de instalar una voz, cierra y vuelve a abrir el navegador.</details>
     </fieldset>
     <fieldset>
+      <legend>Noticias (NHK Easy)</legend>
+      <label class="ajuste"><span>Número máximo de noticias guardadas, contando las favoritas (de 1 a 20)</span>
+        <input type="number" id="noticias-maximo" min="1" max="20" value="${config.noticias.maximo}"></label>
+      <p class="aviso">NHK solo ofrece las 20 más recientes. Si bajas el número, se borran las más antiguas que no son favoritas.</p>
+    </fieldset>
+    <fieldset>
       <legend>Hablar</legend>
       <label class="ajuste"><span>Número de frases por ronda</span>
         <input type="number" id="hablar-cantidad" min="1" max="50" value="${config.hablar.cantidad}"></label>
@@ -2376,6 +2387,13 @@ function verConfiguracion() {
     const n = parseInt(e.target.value, 10);
     config.lecturas.cantidad = Number.isNaN(n) ? config.lecturas.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
     e.target.value = config.lecturas.cantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#noticias-maximo").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.noticias.maximo = Number.isNaN(n) ? config.noticias.maximo : Math.min(20, Math.max(1, n)); // se limita a 1-20
+    e.target.value = config.noticias.maximo;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -2585,8 +2603,7 @@ function entrarSinConexion() {
   document.querySelector("#salir").hidden = true; // no hay sesión que cerrar
   document.querySelector("#usuario").hidden = false;
   actualizarRed();
-  marcarMenu("test");
-  verTest();
+  abrirSeccionInicial();
 }
 
 async function mostrarApp() {
@@ -2597,8 +2614,7 @@ async function mostrarApp() {
   document.body.classList.remove("sin-sesion");
   document.querySelector("#nombre-usuario").textContent = "Usuario: " + nombreUsuario();
   document.querySelector("#usuario").hidden = false;
-  marcarMenu("test");
-  verTest(); // sección inicial
+  abrirSeccionInicial();
 }
 
 function iniciarFirebase() {
@@ -2653,7 +2669,14 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
   formaMasu: () => verFormaMasu(),
   hablar: () => verHablar(), // sección 10b
+  noticias: () => verNoticias(), // noticias.js
   practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
+// Al entrar se abre el Test, salvo si se llega desde el marcador de NHK con noticias (ver seccionInicial en noticias.js)
+function abrirSeccionInicial() {
+  const sec = typeof seccionInicial === "function" ? seccionInicial() : "test";
+  marcarMenu(sec);
+  secciones[sec]();
+}
 
 // ----- Menú -----
 // Los botones con data-sec abren una sección. Los botones con data-grupo (como "Adjetivos")

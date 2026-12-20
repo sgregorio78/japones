@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 20-12-2026)
+(Estado a 20-12-2026, con Noticias)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -17,10 +17,10 @@
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, practica, teoria, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, practica, teoria, noticias, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v13`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v14`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
@@ -30,6 +30,7 @@
 | `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
 | `teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
 | `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 16/12), con las palabras de clase por tipo al final. No se sube a la web |
+| `noticias.js` | Sección Noticias (NHK Easy): guardar, marcador, importar y pantallas |
 | `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
 | `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
@@ -39,7 +40,7 @@
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Teoría, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Noticias, Teoría, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Grupos del menú: en `index.html`, un botón con `data-grupo="x"` seguido de `<div class="submenu" id="sub-x">` con los botones de sus secciones. `app.js` (`marcarMenu`) abre el grupo de la sección activa.
@@ -125,6 +126,15 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Configuración → "Voz japonesa": elegir voz (`config.voz.nombre`, "" = automática), velocidad (`config.voz.velocidad`), botón "Probar la voz" y ayuda para instalar voces gratis.
 - Hablar (`verHablar`): sale una frase de clase en español (las de adjetivos.js y palabras.js, sin repetir) y se dice en japonés con el micrófono (SpeechRecognition: Chrome, Edge y Safari; en Chrome necesita internet). Lo reconocido se pasa a kana (`normalizarDicho`: diccionario de tarjetas, Unir, kanjis.js y una lista de palabras frecuentes; cifras como 100人 y 11時) y se compara con la frase (`parecido`, Levenshtein). Desde el 80 % (`UMBRAL_HABLAR`) cuenta como bien. "La he dicho bien" corrige un fallo del reconocedor. Solo puntúa el primer intento. Tipos: todas, adjetivos, nombres, verbos (`config.hablar.tipo`); frases por ronda en Configuración (`config.hablar.cantidad`).
 - Al cambiar de sección se apaga el micrófono (`pararMicro`).
+
+## Noticias (noticias.js)
+
+- Lee NHK やさしいことばニュース (news.web.nhk/news/easy/). Desde 2025 NHK pide pulsar 確認して進む (cookies del navegador) y no deja que otras webs lean sus datos (CORS), así que no hay un servicio público que la app pueda llamar.
+- Solución: un **marcador** (bookmarklet, `recogerNoticiasNHK`). Se pulsa estando en NHK Easy: lee `top-list.json` (las 20 últimas) y la página de cada noticia (`#js-article-body`, con `<ruby>`), lo comprime (gzip + base64) y abre la app con `#nhk=...` en la dirección. La app lo lee al cargar (`noticiasRecibidas`), quita el `#` y abre Noticias (`seccionInicial`).
+- Se guardan en localStorage (`japones-noticias`): `{ id, titulo, fecha, cuerpo, favorita }`. El HTML se limpia (`limpiarHtmlNoticia`: solo p, ruby, rt, br y los colores de nombres colorN/L/C; sin imágenes).
+- Máximo `config.noticias.maximo` (10 por defecto, de 1 a 20; en Configuración), contando las favoritas. Al descargar, las favoritas se quedan y el resto de huecos se llena con las más recientes; si ya hay tantas favoritas como el máximo, avisa y no descarga nada. Las borradas a mano se recuerdan (`japones-noticias-borradas`) para no volver a bajarlas.
+- Lectura: furigana sí/no (`config.noticias.furigana`; sin furigana, tocar una palabra enseña su lectura), escuchar párrafo a párrafo con `hablar` y enlace a la noticia en NHK.
+- Si NHK cambia su web, lo que habría que tocar es `recogerNoticiasNHK` (direcciones y `#js-article-body`) y volver a guardar el marcador.
 
 ## Cómo publicar un cambio
 
