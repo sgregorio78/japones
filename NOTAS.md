@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 19-12-2026)
+(Estado a 20-12-2026)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -20,7 +20,7 @@
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, practica, teoria, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v12`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v13`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
@@ -39,7 +39,7 @@
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Práctica, Teoría, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Teoría, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Grupos del menú: en `index.html`, un botón con `data-grupo="x"` seguido de `<div class="submenu" id="sub-x">` con los botones de sus secciones. `app.js` (`marcarMenu`) abre el grupo de la sección activa.
@@ -118,6 +118,13 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Si al comprobar queda un carácter dibujado sin tocar, se añade la primera sugerencia.
 - Escribir kanji (sección 8b de `app.js`): sale el significado y las lecturas de un kanji y hay que escribirlo a mano. Pregunta todos los kanji hasta `hasta`, en orden aleatorio y sin repetir; no deja pasar hasta escribirlo bien ("Ver el kanji" da una pista). Puntúa los aciertos al primer intento.
 - Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()` (también `bloquear()`, `marcar("ok"|"mal")` y `reiniciar()`).
+
+## Voz y Hablar (secciones 10 y 10b de app.js)
+
+- Voz (`hablar(texto, lento)`): elige la mejor voz japonesa del dispositivo (`puntosVoz`: primero las "Natural" de Edge, luego "Google 日本語", luego Kyoko/O-ren de Apple; las antiguas de Windows, al final). Si una voz en línea falla (sin internet), repite con una del dispositivo. Si no hay ninguna voz japonesa, avisa una vez.
+- Configuración → "Voz japonesa": elegir voz (`config.voz.nombre`, "" = automática), velocidad (`config.voz.velocidad`), botón "Probar la voz" y ayuda para instalar voces gratis.
+- Hablar (`verHablar`): sale una frase de clase en español (las de adjetivos.js y palabras.js, sin repetir) y se dice en japonés con el micrófono (SpeechRecognition: Chrome, Edge y Safari; en Chrome necesita internet). Lo reconocido se pasa a kana (`normalizarDicho`: diccionario de tarjetas, Unir, kanjis.js y una lista de palabras frecuentes; cifras como 100人 y 11時) y se compara con la frase (`parecido`, Levenshtein). Desde el 80 % (`UMBRAL_HABLAR`) cuenta como bien. "La he dicho bien" corrige un fallo del reconocedor. Solo puntúa el primer intento. Tipos: todas, adjetivos, nombres, verbos (`config.hablar.tipo`); frases por ronda en Configuración (`config.hablar.cantidad`).
+- Al cambiar de sección se apaga el micrófono (`pararMicro`).
 
 ## Cómo publicar un cambio
 

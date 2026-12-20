@@ -1,6 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   12. Configuración   13. Arranque, usuarios y menú */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -76,6 +76,14 @@ const CONFIG_INICIAL = {
   },
   tarjetas: {
     leerAlAparecer: false // ¿se lee la palabra en voz alta al aparecer cada tarjeta?
+  },
+  voz: {                  // voz japonesa que lee en voz alta (sección 10)
+    nombre: "",           // nombre de la voz elegida; "" = la mejor que haya en el dispositivo
+    velocidad: 0.9        // 1 = velocidad normal
+  },
+  hablar: {               // ejercicio "Hablar" (sección 10b)
+    tipo: "todas",        // frases de clase: todas, adjetivos, nombres o verbos
+    cantidad: 10          // frases por ronda
   },
   adjetivos: {            // "Frases con adjetivos"
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union, sustantivo o clase
@@ -1584,15 +1592,74 @@ function verFormaMasu() {
 }
 
 // ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y ROMAJI =================
+// ----- VOZ: leer en japonés (síntesis de voz) -----
 // Usa la síntesis de voz del navegador (Web Speech API): speechSynthesis lee un texto en voz alta.
-// No hace falta instalar nada. La voz japonesa depende de tu dispositivo. (Se usa en las tarjetas.)
-function hablar(texto, lento) {
+// No hace falta instalar nada, pero cada dispositivo trae voces distintas, y algunas suenan raras
+// (o ni siquiera son japonesas: si no hay voz japonesa, el navegador lee con la voz en español).
+// Por eso la app busca la MEJOR voz japonesa que haya y la usa siempre. Las mejores son gratis:
+//   - Microsoft Edge (Windows, Mac, Android): voces "Natural" en línea (Nanami, Keita...), muy naturales.
+//   - Chrome: "Google 日本語".   - iPhone/Mac: Kyoko u O-ren (mejor si están en versión "mejorada").
+// En Configuración → "Voz japonesa" puedes elegir otra voz y la velocidad, y probarla.
+let vozJapones = null;           // la voz que se usará (un objeto SpeechSynthesisVoice) o null si no hay
+let avisoSinVozDado = false;     // el aviso de "no hay voz japonesa" solo se da una vez
+let rellenarVoces = null;        // Configuración pone aquí la función que rellena su lista de voces
+// Todas las voces japonesas del dispositivo
+const vocesJaponesas = () => ("speechSynthesis" in window ? speechSynthesis.getVoices() : [])
+  .filter((v) => /^ja([-_]|$)/i.test(v.lang));
+// Da puntos a una voz según su nombre: más puntos = suena más natural
+function puntosVoz(v) {
+  const n = v.name;
+  let p = 0;
+  if (/natural|neural/i.test(n)) p += 50;          // voces neuronales de Edge: las mejores
+  if (/online/i.test(n)) p += 10;
+  if (/google/i.test(n)) p += 40;                  // la de Chrome, también muy buena
+  if (/premium|enhanced|mejorada|siri/i.test(n)) p += 35; // versiones de calidad de Apple
+  if (/kyoko|o-ren|otoya|hattori/i.test(n)) p += 20;      // voces de Apple
+  if (/nanami|keita|aoi|daichi|mayu|naoki|shiori/i.test(n)) p += 15; // voces "Natural" de Microsoft
+  if (/haruka|ayumi|ichiro|sayaka/i.test(n)) p -= 10;     // voces antiguas de Windows (más robóticas)
+  return p;
+}
+// Elige la voz: la que hayas escogido en Configuración o, si no, la que más puntos tenga
+function elegirVoz() {
+  const voces = vocesJaponesas();
+  const escogida = voces.find((v) => v.name === config.voz.nombre);
+  vozJapones = escogida || voces.sort((a, b) => puntosVoz(b) - puntosVoz(a))[0] || null;
+  return vozJapones;
+}
+// Las voces se cargan poco a poco (sobre todo en Chrome): cuando llegan, se vuelve a elegir
+if ("speechSynthesis" in window) {
+  elegirVoz();
+  speechSynthesis.addEventListener("voiceschanged", () => {
+    elegirVoz();
+    if (rellenarVoces) rellenarVoces(); // si Configuración está abierta, actualiza la lista
+  });
+}
+// Lee un texto en japonés. lento = true lee más despacio (para repetir con calma).
+// alTerminar (opcional) se ejecuta cuando acaba de hablar.
+function hablar(texto, lento, alTerminar) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel(); // corta lo que estuviera sonando
-  const voz = new SpeechSynthesisUtterance(texto);
-  voz.lang = "ja-JP";
-  voz.rate = lento ? 0.6 : 0.9; // 1 = velocidad normal
-  speechSynthesis.speak(voz);
+  // Los corchetes de los ejercicios ([ねこ]) no se leen
+  const limpio = String(texto).replace(/[\[\]{}]/g, "");
+  if (!vozJapones) elegirVoz();
+  if (!vozJapones && !avisoSinVozDado) {
+    avisoSinVozDado = true;
+    avisar("Tu dispositivo no tiene una voz japonesa instalada y puede sonar rara. Mira Configuración → Voz japonesa.");
+  }
+  const decir = (voz) => {
+    const frase = new SpeechSynthesisUtterance(limpio);
+    frase.lang = "ja-JP";
+    if (voz) frase.voice = voz;
+    frase.rate = config.voz.velocidad * (lento ? 0.7 : 1); // 1 = velocidad normal
+    frase.onend = () => { if (alTerminar) alTerminar(); };
+    // Las voces "en línea" (Natural, Google) necesitan internet: si fallan, se repite con una voz del dispositivo
+    frase.onerror = (e) => {
+      const local = vocesJaponesas().filter((v) => v.localService).sort((a, b) => puntosVoz(b) - puntosVoz(a))[0];
+      if (voz && !voz.localService && e.error !== "interrupted" && e.error !== "canceled") decir(local || null);
+    };
+    speechSynthesis.speak(frase);
+  };
+  decir(vozJapones);
 }
 // Para comparar solo las letras: quita espacios y signos y unifica caracteres parecidos
 const limpiar = (t) => t.normalize("NFKC").replace(/[\s、。,.!?！？・「」]/g, "");
@@ -1767,6 +1834,240 @@ function rondaPractica(id) {
     // Intro comprueba o pasa a la siguiente (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
     entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hecho ? siguiente() : comprobar(); } };
     entrada.focus();
+  }
+  mostrar();
+}
+
+// ================= 10b. HABLAR (dices en japonés una frase que sale en español) =================
+// Sale una frase de clase en español y tienes que decirla en voz alta en japonés.
+// Usa el reconocimiento de voz del navegador (Web Speech API, SpeechRecognition): escucha por el
+// micrófono y devuelve lo que ha entendido como texto. Es gratis, pero:
+//   - Funciona en Chrome y Edge (ordenador y Android) y en Safari (iPhone, Mac). En Firefox no.
+//   - En Chrome el audio se procesa en internet: sin conexión no funciona.
+//   - El navegador pide permiso para usar el micrófono la primera vez.
+// El reconocedor escribe con kanji (私は水を飲みます) y la frase de clase está en kana
+// (わたしは みずを のみます), así que antes de comparar se pasan a kana los kanji que conocemos
+// (vocabulario de ejemplos.js y lecturas de kanjis.js). Si aun así no coincide, puedes marcarla tú como bien.
+const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition; // undefined si no hay
+let microActivo = null; // el reconocimiento en marcha (para poder pararlo al cambiar de sección)
+function pararMicro() {
+  if (microActivo) { try { microActivo.abort(); } catch (e) { /* ya estaba parado */ } microActivo = null; }
+}
+
+// --- Frases: todas las frases de clase de adjetivos.js y palabras.js, con su traducción ---
+const TIPOS_HABLAR = { todas: "Todas las frases de clase", adjetivos: "Con adjetivos", nombres: "Con nombres", verbos: "Con verbos" };
+function frasesHablar(tipo) {
+  const de = {
+    adjetivos: () => generarAdjetivos(999, "clase"),
+    nombres: () => generarNombres(999, "clase"),
+    verbos: () => generarVerbos(999, "clase")
+  };
+  const tipos = tipo === "todas" ? Object.keys(de) : [tipo];
+  const vistas = new Set(); // la misma frase puede estar en dos listas ("Me encanta el pescado")
+  return tipos.flatMap((t) => de[t]())
+    .map((e) => ({ es: e.traduccion, jp: e.frase.replace(/[\[\]]/g, "") })) // sin los corchetes de los huecos
+    .filter((f) => !vistas.has(f.jp) && vistas.add(f.jp));
+}
+
+// --- Comparar lo que has dicho con la frase correcta ---
+// Katakana → hiragana (en Unicode están a 96 posiciones de distancia): así ラーメン = らーめん
+const aHiragana = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+// Números escritos con cifras (100人) → en kana (ひゃく). Solo hasta 9999, que es lo que sale en clase.
+function numeroAKana(n) {
+  const uno = ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+  const especiales = { 100: { 3: "さんびゃく", 6: "ろっぴゃく", 8: "はっぴゃく" }, 1000: { 3: "さんぜん", 8: "はっせん" } };
+  if (n === 0) return "ゼロ";
+  let texto = "";
+  for (const [valor, nombre] of [[1000, "せん"], [100, "ひゃく"], [10, "じゅう"]]) {
+    const d = Math.floor(n / valor) % 10;
+    if (d) texto += (especiales[valor] && especiales[valor][d]) || (d === 1 ? "" : uno[d]) + nombre;
+  }
+  return texto + uno[n % 10];
+}
+// Diccionario "kanji → kana" sacado de los datos de la app. Se prepara la primera vez que hace falta.
+let diccionarioKana = null;
+function prepararDiccionario() {
+  const d = new Map();
+  const tieneKanji = (t) => /[\u4e00-\u9fff々]/.test(t);
+  const anadir = (kanji, kana) => {
+    if (!kanji || !kana || !tieneKanji(kanji)) return;
+    String(kanji).split(/[、,／/・\s]+/).forEach((k) => {
+      if (!tieneKanji(k)) return;
+      if (!d.has(k)) d.set(k, aHiragana(kana));
+      // Si acaba en kana igual que la lectura (食べる / たべる), se guarda también la raíz (食 = た):
+      // así se entiende 食べます aunque en la tarjeta esté 食べる
+      let a = k, b = aHiragana(kana);
+      while (a.length && b.length && a.at(-1) === b.at(-1) && !tieneKanji(a.at(-1))) { a = a.slice(0, -1); b = b.slice(0, -1); }
+      if (a !== k && b && /^[\u4e00-\u9fff々]+$/.test(a) && !d.has(a)) d.set(a, b);
+    });
+  };
+  // Palabras frecuentes en las frases de clase que el reconocedor suele escribir con kanji
+  const frecuentes = { 私: "わたし", 私たち: "わたしたち", 彼: "かれ", 彼女: "かのじょ", 何: "なに", 沢山: "たくさん",
+    美味しい: "おいしい", 可愛い: "かわいい", 綺麗: "きれい", 大好き: "だいすき", 好き: "すき", 今日: "きょう",
+    友達: "ともだち", 子猫: "こねこ", 金魚: "きんぎょ", 富士山: "ふじさん", 部屋: "へや", 山田: "やまだ", 田中: "たなか",
+    上田: "うえだ", 鉛筆: "えんぴつ", 鞄: "かばん", お父さん: "おとうさん", お母さん: "おかあさん", お金: "おかね",
+    来ました: "きました", 来ます: "きます", 居ます: "います", 有ります: "あります", 匹: "ひき", 一人: "ひとり", 二人: "ふたり",
+    学生: "がくせい", 先生: "せんせい", 医者: "いしゃ", 弁護士: "べんごし", 公園: "こうえん", 魚: "さかな", 猫: "ねこ", 犬: "いぬ",
+    茶色: "ちゃいろ", 九月: "くがつ", 火曜日: "かようび", 朝: "あさ", 池: "いけ", 雪: "ゆき", 冬: "ふゆ", 顔: "かお",
+    道: "みち", 空: "そら", 背: "せ", 耳: "みみ", 足: "あし", 花: "はな", 人: "ひと",
+    蛇: "へび", 家: "いえ", 本: "ほん", 歌手: "かしゅ", 友人: "ゆうじん", 火山: "かざん", 貝: "かい", 昔: "むかし", 休み: "やすみ" };
+  Object.entries(frecuentes).forEach(([k, v]) => anadir(k, v));
+  // Tarjetas (anverso en kana, campo kanji) y parejas de Unir ([japonés, español, kanji, ...]) de ejemplos.js
+  datos.tarjetas.forEach((t) => anadir(t.kanji, t.anverso.replace(/\s*\(.*\)\s*$/, "")));
+  datos.unir.forEach((u) => u.pares.forEach((p) => anadir(p[2], p[0])));
+  // Lecturas kun de kanjis.js: "あか・い" → 赤い = あかい, y 赤 = あか
+  KANJIS.forEach((x) => x.kun.forEach((lectura) => {
+    const [raiz, okuri = ""] = lectura.split("・");
+    if (okuri) anadir(x.k + okuri, raiz + okuri);
+  }));
+  KANJIS.forEach((x) => { if (x.kun[0]) anadir(x.k, x.kun[0].split("・")[0]); });
+  // Se reemplazan primero las palabras más largas (今日 antes que 日)
+  diccionarioKana = [...d.entries()].sort((a, b) => b[0].length - a[0].length);
+}
+// Deja un texto solo con hiragana (y lo que no se haya podido pasar), sin espacios ni signos
+function normalizarDicho(texto) {
+  if (!diccionarioKana) prepararDiccionario();
+  let t = limpiar(texto)
+    .replace(/(\d+)人/g, (_, n) => ({ 1: "ひとり", 2: "ふたり" }[n] || numeroAKana(parseInt(n, 10)) + "にん")) // 100人 = ひゃくにん
+    .replace(/(\d+)時/g, (_, n) => ({ 4: "よ", 7: "しち", 9: "く" }[n] || numeroAKana(parseInt(n, 10))) + "じ") // 11時 = じゅういちじ
+    .replace(/(\d+)じ/g, (_, n) => ({ 4: "よ", 7: "しち", 9: "く" }[n] || numeroAKana(parseInt(n, 10))) + "じ") // (también en las frases)
+    .replace(/\d+/g, (n) => numeroAKana(parseInt(n, 10)));
+  for (const [kanji, kana] of diccionarioKana) if (t.includes(kanji)) t = t.split(kanji).join(kana);
+  return aHiragana(t);
+}
+// Parecido entre dos textos, de 0 a 1 (distancia de Levenshtein: cuántas letras hay que cambiar,
+// añadir o quitar para pasar de uno a otro)
+function parecido(a, b) {
+  if (!a.length || !b.length) return 0;
+  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) {
+      nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    fila = nueva;
+  }
+  return 1 - fila[b.length] / Math.max(a.length, b.length);
+}
+const UMBRAL_HABLAR = 0.8; // 80 % de parecido o más cuenta como bien (el reconocedor no es perfecto)
+
+// --- La pantalla del ejercicio ---
+function verHablar() {
+  pararMicro();
+  const frases = frasesHablar(config.hablar.tipo);
+  const lista = mezclar(frases).slice(0, config.hablar.cantidad);
+  const total = lista.length;
+  let i = 0, puntos = 0;
+  const cabecera = `<div class="fila">
+      <label>Frases: <select id="hablar-tipo">${Object.entries(TIPOS_HABLAR).map(([k, v]) =>
+        `<option value="${k}" ${k === config.hablar.tipo ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+    </div>`;
+  const avisoSinMicro = Reconocedor ? "" : `<p class="aviso">Este navegador no reconoce la voz (funciona en Chrome, Edge o Safari).
+    Puedes practicar igual: di la frase en voz alta, toca "Ver la respuesta" y puntúate tú.</p>`;
+
+  function mostrar() {
+    if (i >= total) {
+      app.innerHTML = `<h2>Hablar · Resultado</h2><p class="grande">${puntos} / ${total}</p>
+        <p class="aviso">Frases dichas bien al primer intento.</p><button id="rep">Otra ronda</button>`;
+      $("#rep").onclick = verHablar;
+      return;
+    }
+    const f = lista[i];
+    let contestada = false, primera = true; // solo puntúa el primer intento
+    app.innerHTML = `<h2>Hablar</h2>${cabecera}${avisoSinMicro}
+      <p class="prog">Frase ${i + 1} de ${total}</p>
+      <p class="hablar-es">${esc(f.es)}</p>
+      <p class="aviso centrado">Dila en japonés</p>
+      <div class="fila centrada">
+        ${Reconocedor ? `<button id="micro" class="boton-micro" aria-label="Hablar">🎤 Hablar</button>` : ""}
+        <button id="ver">Ver la respuesta</button>
+      </div>
+      <p id="estado" class="aviso centrado" aria-live="polite"></p>
+      <div id="resultado" hidden>
+        <p>Has dicho: <span id="dicho" class="jp" lang="ja">—</span></p>
+        <p>Se dice: <b class="jp" lang="ja">${esc(f.jp)}</b>
+          <button id="oir" aria-label="Escuchar la frase" title="Escuchar">🔊</button>
+          <button id="oir-lento" aria-label="Escuchar despacio" title="Escuchar despacio">🐢</button></p>
+        <p id="fb" class="fb"></p>
+        <div class="fila">
+          ${Reconocedor ? `<button id="otra-vez">Intentar otra vez</button>` : ""}
+          <button id="bien" hidden>La he dicho bien</button>
+          <button id="sig">Siguiente</button>
+        </div>
+      </div>`;
+    $("#hablar-tipo").onchange = (e) => { config.hablar.tipo = e.target.value; guardarConfig(); verHablar(); };
+    $("#oir").onclick = () => hablar(f.jp, false);
+    $("#oir-lento").onclick = () => hablar(f.jp, true);
+    $("#sig").onclick = () => { pararMicro(); i++; mostrar(); };
+
+    // Apunta el resultado (solo cuenta el primer intento) y enseña la corrección
+    function corregir(acierto, dicho, porcentaje) {
+      $("#resultado").hidden = false;
+      $("#dicho").textContent = dicho || "—";
+      if (primera) { if (acierto) puntos++; primera = false; contestada = acierto; }
+      $("#fb").textContent = acierto ? `¡Bien!${porcentaje ? ` (${porcentaje} % de parecido)` : ""}`
+        : porcentaje !== undefined ? `No coincide del todo (${porcentaje} % de parecido). Escúchala y vuelve a intentarlo.` : "Escúchala y repítela en voz alta.";
+      $("#fb").className = "fb " + (acierto ? "texto-ok" : "texto-mal");
+      // Si el reconocedor no te ha entendido bien pero sabes que la has dicho bien, puedes corregirlo
+      // (solo si era el primer intento, que es el que puntúa)
+      $("#bien").hidden = acierto || contestada || porcentaje === undefined;
+      $("#sig").focus();
+    }
+    $("#bien").onclick = () => { if (!contestada) { puntos++; contestada = true; } $("#bien").hidden = true; $("#fb").textContent = "Vale, cuenta como bien."; $("#fb").className = "fb texto-ok"; };
+    $("#ver").onclick = () => { pararMicro(); corregir(false, ""); hablar(f.jp, false); };
+
+    if (!Reconocedor) return;
+    function escuchar() {
+      pararMicro();
+      if ("speechSynthesis" in window) speechSynthesis.cancel(); // que el micrófono no oiga a la propia app
+      const r = new Reconocedor();
+      microActivo = r;
+      r.lang = "ja-JP";
+      r.interimResults = true; // va enseñando lo que entiende mientras hablas
+      r.maxAlternatives = 5;   // varias interpretaciones: nos quedamos con la que más se parezca
+      const estado = $("#estado"), boton = $("#micro");
+      let final = false;
+      boton.classList.add("escuchando");
+      boton.textContent = "🎤 Escuchando…";
+      estado.textContent = "Habla ahora.";
+      r.onresult = (e) => {
+        if (!app.contains(estado)) return; // has cambiado de pantalla
+        const res = e.results[e.results.length - 1];
+        if (!res.isFinal) { estado.textContent = res[0].transcript; return; }
+        final = true;
+        const objetivo = normalizarDicho(f.jp);
+        // De todas las interpretaciones, la que más se parece a la frase correcta
+        let mejor = { texto: res[0].transcript, nota: -1 };
+        for (let k = 0; k < res.length; k++) {
+          const nota = parecido(normalizarDicho(res[k].transcript), objetivo);
+          if (nota > mejor.nota) mejor = { texto: res[k].transcript, nota };
+        }
+        estado.textContent = "";
+        corregir(mejor.nota >= UMBRAL_HABLAR, mejor.texto, Math.round(mejor.nota * 100));
+      };
+      r.onerror = (e) => {
+        if (!app.contains(estado)) return;
+        final = true;
+        estado.textContent = {
+          "not-allowed": "No hay permiso para usar el micrófono. Permítelo en el candado de la barra de direcciones.",
+          "service-not-allowed": "El navegador no deja usar el reconocimiento de voz aquí.",
+          "network": "El reconocimiento de voz necesita internet y no hay conexión.",
+          "no-speech": "No se ha oído nada. Toca 🎤 y habla cerca del micrófono.",
+          "audio-capture": "No se encuentra ningún micrófono.",
+          "aborted": ""
+        }[e.error] ?? `Error del reconocimiento de voz (${e.error}).`;
+      };
+      r.onend = () => {
+        if (microActivo === r) microActivo = null;
+        if (!app.contains(boton)) return;
+        boton.classList.remove("escuchando");
+        boton.textContent = "🎤 Hablar";
+        if (!final) estado.textContent = "No se ha oído nada. Toca 🎤 y vuelve a intentarlo.";
+      };
+      try { r.start(); } catch (err) { estado.textContent = "No se ha podido usar el micrófono."; }
+    }
+    $("#micro").onclick = escuchar;
+    $("#otra-vez").onclick = escuchar;
   }
   mostrar();
 }
@@ -1969,6 +2270,29 @@ function verConfiguracion() {
         <input type="checkbox" id="tarjetas-leer" ${config.tarjetas.leerAlAparecer ? "checked" : ""}></label>
     </fieldset>
     <fieldset>
+      <legend>Voz japonesa</legend>
+      <label class="ajuste"><span>Voz que lee en japonés (Tarjetas y Hablar)</span>
+        <select id="voz-nombre"></select></label>
+      <label class="ajuste"><span>Velocidad: <b id="voz-vel-num">${config.voz.velocidad}</b></span>
+        <input type="range" id="voz-velocidad" min="0.5" max="1.3" step="0.1" value="${config.voz.velocidad}"></label>
+      <div class="fila"><button id="voz-probar">🔊 Probar la voz</button></div>
+      <p class="aviso" id="voz-info"></p>
+      <details class="aviso"><summary>¿Suena rara o no suena en japonés? Cómo conseguir una voz mejor (gratis)</summary>
+        <ul>
+          <li><b>La más natural:</b> abre la app en <b>Microsoft Edge</b> (ordenador o Android) y elige una voz
+            "Natural", como Nanami. Necesita internet; sin conexión se usa una voz del dispositivo.</li>
+          <li><b>Chrome:</b> elige "Google 日本語".</li>
+          <li><b>Windows:</b> Configuración → Hora e idioma → Voz → Agregar voces → Japonés.</li>
+          <li><b>Android:</b> Ajustes → Accesibilidad → Texto a voz → Motor de Google → instala Japonés.</li>
+          <li><b>iPhone:</b> Ajustes → Accesibilidad → Contenido leído → Voces → Japonés → descarga Kyoko u O-ren "mejorada".</li>
+        </ul>Después de instalar una voz, cierra y vuelve a abrir el navegador.</details>
+    </fieldset>
+    <fieldset>
+      <legend>Hablar</legend>
+      <label class="ajuste"><span>Número de frases por ronda</span>
+        <input type="number" id="hablar-cantidad" min="1" max="50" value="${config.hablar.cantidad}"></label>
+    </fieldset>
+    <fieldset>
       <legend>Ordenar aleatorio</legend>
       <label class="ajuste"><span>Número de frases que se generan cada vez</span>
         <input type="number" id="aleatorio-cantidad" min="1" max="100" value="${config.ordenarAleatorio.cantidad}"></label>
@@ -2065,6 +2389,40 @@ function verConfiguracion() {
   };
   $("#tarjetas-leer").onchange = (e) => {
     config.tarjetas.leerAlAparecer = e.target.checked;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  // ----- Voz japonesa -----
+  // Rellena la lista con las voces japonesas del dispositivo (se vuelve a llamar si el navegador carga más voces)
+  rellenarVoces = () => {
+    const lista = $("#voz-nombre");
+    if (!lista) return; // Configuración ya no está abierta
+    const voces = vocesJaponesas().sort((a, b) => puntosVoz(b) - puntosVoz(a));
+    const auto = elegirVoz();
+    lista.innerHTML = `<option value="">Automática</option>` +
+      voces.map((v) => `<option value="${esc(v.name)}" ${v.name === config.voz.nombre ? "selected" : ""}>${esc(v.name)}${v.localService ? "" : " · en línea"}</option>`).join("");
+    $("#voz-info").textContent = !("speechSynthesis" in window) ? "Este navegador no puede leer en voz alta."
+      : !voces.length ? "No hay ninguna voz japonesa en este dispositivo: se leerá con otra voz y sonará rara. Mira abajo cómo instalar una."
+      : `Se está usando: ${auto.name}.`;
+  };
+  rellenarVoces();
+  $("#voz-nombre").onchange = (e) => {
+    config.voz.nombre = e.target.value; // "" = automática
+    guardarConfig();
+    rellenarVoces();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#voz-velocidad").oninput = (e) => { $("#voz-vel-num").textContent = e.target.value; };
+  $("#voz-velocidad").onchange = (e) => {
+    config.voz.velocidad = parseFloat(e.target.value) || 0.9;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#voz-probar").onclick = () => hablar("こんにちは。クロードです。はじめまして、よろしくおねがいします。", false);
+  $("#hablar-cantidad").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.hablar.cantidad = Number.isNaN(n) ? config.hablar.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
+    e.target.value = config.hablar.cantidad;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -2294,6 +2652,7 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   repasoVerbos: () => verRepasoPalabras("verbos"),
   unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
   formaMasu: () => verFormaMasu(),
+  hablar: () => verHablar(), // sección 10b
   practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
 
 // ----- Menú -----
@@ -2320,6 +2679,7 @@ document.querySelectorAll("nav [data-grupo]").forEach((g) => {
 document.querySelectorAll("nav [data-sec]").forEach((b) => {
   b.onclick = () => {
     marcarMenu(b.dataset.sec);
+    pararMicro(); // si el micrófono de "Hablar" estaba escuchando, se apaga
     try {
       secciones[b.dataset.sec](); // ejecuta la función de la sección pulsada
     } catch (e) {

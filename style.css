@@ -342,3 +342,13 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 .tabla-masu th, .tabla-masu td { border: 1px solid var(--borde); padding: 4px 8px; text-align: left; }
 /* Botón "No lo sé" (al final de las opciones): más discreto que las respuestas */
 .op.no-lo-se { font-style: italic; color: var(--suave); border-style: dashed; }
+
+/* ----- Hablar (sección 10b de app.js) ----- */
+.hablar-es { font-size: clamp(1.3rem, 5vw, 1.7rem); text-align: center; margin: 12px 0 4px; }
+.fila.centrada { justify-content: center; }
+.boton-micro { font-size: 1.2rem; padding: 12px 22px; }
+/* Mientras escucha, el botón del micrófono "late" en rojo */
+.boton-micro.escuchando { background: var(--mal); color: #fff; animation: latido 1s ease-in-out infinite; }
+@keyframes latido { 50% { transform: scale(1.06); } }
+.texto-ok { color: var(--ok); font-weight: bold; }
+.texto-mal { color: var(--mal); font-weight: bold; }
