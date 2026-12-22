@@ -258,6 +258,8 @@ async function verNoticias() {
     ${lista.length ? "" : `<p class="aviso">Todavía no hay noticias. Sigue los pasos de abajo para descargarlas.</p>`}
     <details class="noticias-ayuda" ${lista.length ? "" : "open"}>
       <summary>Cómo descargar las últimas noticias</summary>
+      <p class="aviso">Hazlo en tu navegador de siempre (Chrome, Edge, Safari...) con la app abierta desde GitHub Pages.
+        El navegador que va dentro de la app de Claude no tiene marcadores, así que ahí no funciona.</p>
       <ol>
         <li>Guarda este botón como marcador (solo hace falta una vez):
           <p class="fila"><a class="marcador-nhk" id="marcador-nhk" href="#">📰 Noticias → 日本語ノート</a>
