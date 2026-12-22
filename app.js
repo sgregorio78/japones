@@ -1,7 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   12. Configuración   13. Arranque, usuarios y menú
-   La sección "Noticias" (NHK Easy) está en su propio archivo: noticias.js */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   11. Teoría   11b. Enlaces de interés   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -109,10 +108,6 @@ const CONFIG_INICIAL = {
   teoria: {               // pestaña "Teoría": últimos filtros elegidos
     cat: "todas",         // categoría (ver CATEGORIAS_TEORIA en teoria.js) o "todas"
     fecha: "todas"        // fecha de una clase ("2026-09-09") o "todas"
-  },
-  noticias: {             // sección "Noticias" (noticias.js)
-    maximo: 10,           // noticias guardadas como mucho, CONTANDO las favoritas (de 1 a 20)
-    furigana: true        // ¿se ve la lectura encima de los kanji?
   },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
@@ -2202,6 +2197,32 @@ function verTeoria() {
   dibujar();
 }
 
+// ================= 11b. ENLACES DE INTERÉS =================
+// Webs útiles para practicar. Para añadir una, copia un bloque { ... } de la lista y cambia sus datos:
+// nombre (lo que se ve), url (la dirección), texto (para qué sirve) y aviso (opcional: algo a tener en cuenta).
+const ENLACES = [
+  {
+    nombre: "NHK やさしいことばニュース (NEWS WEB EASY)",
+    url: "https://news.web.nhk/news/easy/",
+    texto: "Noticias del día en japonés sencillo, con furigana en los kanji. Ideal para practicar lectura.",
+    aviso: "La primera vez que entras, NHK pide confirmar el uso: pulsa el botón 「確認して進む / Continue」. " +
+      "El otro botón, 「利用しない / Exit」, es para salir."
+  }
+];
+
+function verEnlaces() {
+  app.innerHTML = `
+    <h2>Enlaces de interés</h2>
+    <ul class="enlaces">
+      ${ENLACES.map((e) => `<li>
+        <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.nombre)}</a>
+        <p>${esc(e.texto)}</p>
+        ${e.aviso ? `<p class="enlace-aviso">${esc(e.aviso)}</p>` : ""}
+      </li>`).join("")}
+    </ul>`;
+  // target="_blank" abre el enlace en otra pestaña; rel="noopener" es por seguridad (la otra web no controla esta)
+}
+
 // ================= 12. CONFIGURACIÓN =================
 // Cada cambio se guarda al momento (no hay botón "Guardar").
 // Para un ajuste nuevo: añádelo a CONFIG_INICIAL (sección 1), úsalo donde haga falta
@@ -2293,12 +2314,6 @@ function verConfiguracion() {
         </ul>Después de instalar una voz, cierra y vuelve a abrir el navegador.</details>
     </fieldset>
     <fieldset>
-      <legend>Noticias (NHK Easy)</legend>
-      <label class="ajuste"><span>Número máximo de noticias guardadas, contando las favoritas (de 1 a 20)</span>
-        <input type="number" id="noticias-maximo" min="1" max="20" value="${config.noticias.maximo}"></label>
-      <p class="aviso">NHK solo ofrece las 20 más recientes. Si bajas el número, se borran las más antiguas que no son favoritas.</p>
-    </fieldset>
-    <fieldset>
       <legend>Hablar</legend>
       <label class="ajuste"><span>Número de frases por ronda</span>
         <input type="number" id="hablar-cantidad" min="1" max="50" value="${config.hablar.cantidad}"></label>
@@ -2387,13 +2402,6 @@ function verConfiguracion() {
     const n = parseInt(e.target.value, 10);
     config.lecturas.cantidad = Number.isNaN(n) ? config.lecturas.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
     e.target.value = config.lecturas.cantidad;
-    guardarConfig();
-    $("#msg").textContent = "Guardado ✓";
-  };
-  $("#noticias-maximo").onchange = (e) => {
-    const n = parseInt(e.target.value, 10);
-    config.noticias.maximo = Number.isNaN(n) ? config.noticias.maximo : Math.min(20, Math.max(1, n)); // se limita a 1-20
-    e.target.value = config.noticias.maximo;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -2603,7 +2611,8 @@ function entrarSinConexion() {
   document.querySelector("#salir").hidden = true; // no hay sesión que cerrar
   document.querySelector("#usuario").hidden = false;
   actualizarRed();
-  abrirSeccionInicial();
+  marcarMenu("test");
+  verTest();
 }
 
 async function mostrarApp() {
@@ -2614,7 +2623,8 @@ async function mostrarApp() {
   document.body.classList.remove("sin-sesion");
   document.querySelector("#nombre-usuario").textContent = "Usuario: " + nombreUsuario();
   document.querySelector("#usuario").hidden = false;
-  abrirSeccionInicial();
+  marcarMenu("test");
+  verTest(); // sección inicial
 }
 
 function iniciarFirebase() {
@@ -2669,14 +2679,8 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
   formaMasu: () => verFormaMasu(),
   hablar: () => verHablar(), // sección 10b
-  noticias: () => verNoticias(), // noticias.js
+  enlaces: () => verEnlaces(), // sección 11b
   practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
-// Al entrar se abre el Test, salvo si se llega desde el marcador de NHK con noticias (ver seccionInicial en noticias.js)
-function abrirSeccionInicial() {
-  const sec = typeof seccionInicial === "function" ? seccionInicial() : "test";
-  marcarMenu(sec);
-  secciones[sec]();
-}
 
 // ----- Menú -----
 // Los botones con data-sec abren una sección. Los botones con data-grupo (como "Adjetivos")

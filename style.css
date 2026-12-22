@@ -353,32 +353,9 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 .texto-ok { color: var(--ok); font-weight: bold; }
 .texto-mal { color: var(--mal); font-weight: bold; }
 
-/* ----- Noticias (noticias.js) ----- */
-.noticias-mensaje { background: #fff6d6; border: 1px solid #e6cf7a; border-radius: 8px; padding: 10px 14px; }
-.noticias-lista { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; }
-/* Cada noticia: el título (botón ancho) y a la derecha la estrella y la papelera */
-.noticias-lista li { display: flex; gap: 6px; align-items: stretch; }
-.noticia-abrir { flex: 1; text-align: left; display: flex; flex-direction: column; gap: 2px; }
-.noticia-titulo { font-size: 1.05rem; line-height: 1.9; } /* espacio de sobra para el furigana */
-.noticias-lista .noticia-fav, .noticias-lista .noticia-borrar { min-width: 46px; font-size: 1.2rem; }
-.noticia-fav.activa { color: #c79100; border-color: #c79100; background: #fff6d6; }
-.noticias-ayuda { background: var(--papel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 16px; }
-.noticias-ayuda summary { cursor: pointer; font-weight: 600; }
-/* El "botón" del marcador es un enlace con aspecto de botón (así se puede arrastrar a la barra de marcadores) */
-.marcador-nhk { display: inline-block; padding: 10px 14px; border-radius: 6px; background: var(--tinta); color: #fff;
-  text-decoration: none; cursor: grab; }
-
-/* Lectura de una noticia: letra grande e interlineado alto para que quepa el furigana */
-.noticia-controles { margin-top: 8px; }
-.noticia { background: var(--papel); border-radius: 8px; padding: 12px 18px; margin: 12px 0; }
-.noticia h2 { line-height: 2; }
-.noticia #cuerpo { font-size: 1.25rem; line-height: 2.3; }
-.noticia rt { font-size: 0.55em; color: var(--suave); }
-.noticia .colorN { color: #2a6db0; }  /* nombres de personas */
-.noticia .colorL { color: #8a5a00; }  /* lugares */
-.noticia .colorC { color: #2e8b57; }  /* organizaciones */
-.noticia p.leyendo { background: #fff6d6; border-radius: 4px; } /* párrafo que se está escuchando */
-/* Sin furigana: la lectura se oculta pero sigue ocupando su sitio (el texto no salta). Al tocar una palabra, se ve. */
-.noticia.sin-furigana rt { visibility: hidden; }
-.noticia.sin-furigana ruby.ver rt { visibility: visible; }
-.noticia.sin-furigana ruby { cursor: pointer; }
+/* ----- Enlaces de interés (sección 11b de app.js) ----- */
+.enlaces { list-style: none; padding: 0; display: grid; gap: 12px; }
+.enlaces li { background: var(--papel); border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; }
+.enlaces a { font-size: 1.15rem; font-weight: 600; color: var(--tinta); }
+.enlaces p { margin: 6px 0 0; }
+.enlace-aviso { background: #fff6d6; border: 1px solid #e6cf7a; border-radius: 6px; padding: 8px 12px; }
