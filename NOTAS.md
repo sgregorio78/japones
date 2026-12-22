@@ -30,6 +30,7 @@
 | `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
 | `teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
 | `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 21/12), con las palabras de clase por tipo al final. No se sube a la web |
+| `curso/` | Materiales del Moodle del curso, por sección; índice en `curso/INDICE.md` y texto de los PDF en `curso/textos/`. Solo para estudio: no se sube a la web. Los apuntes de clase mandan |
 | `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
 | `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
@@ -129,7 +130,8 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 ## Enlaces de interés (sección 11b de app.js)
 
 - Lista `ENLACES` (nombre, url, texto y aviso opcional). Para añadir un enlace, se copia un bloque.
-- Por ahora solo NHK やさしいことばニュース, con el aviso de pulsar 「確認して進む / Continue」 la primera vez.
+- 19 enlaces: NHK, los 8 externos del Moodle del curso y 10 sacados de sus PDF (22/12). Cada uno lleva un `grupo`, que es el título bajo el que sale.
+- Fuera a propósito: Teams (privado de la clase), un episodio completo de una serie, un vídeo privado y webs antiguas que ya no cargan.
 - Sustituye a la sección Noticias (descarga con un marcador), que se quitó el 22/12 porque no funcionaba bien. Si sigue en GitHub, hay que borrar `noticias.js`.
 
 ## Cómo publicar un cambio

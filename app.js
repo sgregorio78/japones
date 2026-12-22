@@ -2198,28 +2198,144 @@ function verTeoria() {
 }
 
 // ================= 11b. ENLACES DE INTERÉS =================
-// Webs útiles para practicar. Para añadir una, copia un bloque { ... } de la lista y cambia sus datos:
+// Webs útiles para practicar. La mayoría salen del curso de Moodle y de sus PDF.
+// Para añadir una, copia un bloque { ... } de la lista y cambia sus datos: grupo (bajo qué título sale),
 // nombre (lo que se ve), url (la dirección), texto (para qué sirve) y aviso (opcional: algo a tener en cuenta).
 const ENLACES = [
   {
+    grupo: "Cursos y lectura",
     nombre: "NHK やさしいことばニュース (NEWS WEB EASY)",
     url: "https://news.web.nhk/news/easy/",
     texto: "Noticias del día en japonés sencillo, con furigana en los kanji. Ideal para practicar lectura.",
     aviso: "La primera vez que entras, NHK pide confirmar el uso: pulsa el botón 「確認して進む / Continue」. " +
       "El otro botón, 「利用しない / Exit」, es para salir."
+  },
+  {
+    grupo: "Cursos y lectura",
+    nombre: "Irodori: nivel inicial (Starter)",
+    url: "https://www.irodori.jpf.go.jp/en/starter/pdf.html",
+    texto: "Libro gratuito de la Fundación Japón: 18 lecciones en PDF con sus audios.",
+    aviso: "La página está en inglés y en japonés."
+  },
+  {
+    grupo: "Cursos y lectura",
+    nombre: "Marugoto: curso de japonés online",
+    url: "https://www.marugoto-online.jp/info/esp/",
+    texto: "Curso online de la Fundación Japón (niveles A1 y A2), explicado en español.",
+    aviso: "Hay que registrarse en la plataforma Minato (el registro es gratis)."
+  },
+  {
+    grupo: "Cursos y lectura",
+    nombre: "El reto de Erin: autopresentación (lección 1)",
+    url: "https://www.erin.jpf.go.jp/jp/lesson/01/basic/",
+    texto: "Vídeo en el que Erin se presenta en clase, con guion en PDF (también en español), audio y manga."
+  },
+  {
+    grupo: "Diccionarios y kanji",
+    nombre: "Jisho: diccionario japonés-inglés",
+    url: "https://jisho.org/",
+    texto: "Busca palabras y kanji escribiendo en japonés, en romaji o en inglés."
+  },
+  {
+    grupo: "Diccionarios y kanji",
+    nombre: "Diccionario Rui: japonés-español",
+    url: "http://www.nichiza.com/rui/rui.php",
+    texto: "Diccionario en línea en español, con más de 62.000 palabras."
+  },
+  {
+    grupo: "Diccionarios y kanji",
+    nombre: "Kakijun: orden de los trazos",
+    url: "https://kakijun.jp/",
+    texto: "Animaciones con el orden de los trazos de kanji, hiragana y katakana. En japonés."
+  },
+  {
+    grupo: "Fichas para imprimir",
+    nombre: "Jakka: fichas de kana y kanji",
+    url: "http://www.jakka.jp/",
+    texto: "Fichas en PDF para practicar la escritura de hiragana, katakana y kanji. En japonés.",
+    aviso: "Gratis para uso personal."
+  },
+  {
+    grupo: "Fichas para imprimir",
+    nombre: "ひよこドリル (Hiyoko Drill)",
+    url: "https://hiyokodrill.com/",
+    texto: "Fichas infantiles gratuitas: hiragana, katakana, números y más. En japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "El kanji de 2026: el anuncio (FNN)",
+    url: "https://www.youtube.com/watch?v=PRs3gGJT2FI",
+    texto: "Vídeo del anuncio del kanji del año en el templo Kiyomizu de Kioto. En japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "2026年の漢字: el kanji de 2026 (Kansai TV)",
+    url: "https://www.youtube.com/watch?v=1fSkzAMsOZc",
+    texto: "Noticia sobre el kanji del año, 嵐 (tormenta), y los que quedaron detrás. En japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "Navidad en Japón: anuncio de KFC",
+    url: "https://www.youtube.com/watch?v=qPed2CnLbos",
+    texto: "En Japón es costumbre comer pollo frito en Navidad. En japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "Navidad en Japón: anuncios X'mas Express",
+    url: "https://www.youtube.com/watch?v=R0aGVYSE9X0",
+    texto: "Anuncios navideños de los trenes JR Tōkai, con subtítulos en japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "Navidad en Japón: iluminación de Tokio",
+    url: "https://www.youtube.com/watch?v=mBVEdN4wQtI",
+    texto: "Nueve sitios de Tokio famosos por sus luces de invierno. En japonés."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "Canción: さんぽ (Mi vecino Totoro)",
+    url: "https://www.youtube.com/watch?v=KjqNqm23Ti0",
+    texto: "Vídeo de la canción que vemos en clase."
+  },
+  {
+    grupo: "Vídeos y canciones",
+    nombre: "Canción: 上を向いて歩こう (Kyu Sakamoto)",
+    url: "https://www.youtube.com/watch?v=ip2U3w6b9rU",
+    texto: "Vídeo de la canción que vemos en clase, con la letra en pantalla."
+  },
+  {
+    grupo: "Exámenes e información",
+    nombre: "Fundación Japón, Madrid",
+    url: "https://md.jpf.go.jp/es/",
+    texto: "Actividades culturales, cine e información sobre Japón y el japonés. En español."
+  },
+  {
+    grupo: "Exámenes e información",
+    nombre: "NOKEN: examen oficial de japonés en España",
+    url: "https://www.jlpt.es/Inicio.sca?id=1",
+    texto: "Fechas, sedes y matrícula del examen de nivel (JLPT). En español."
+  },
+  {
+    grupo: "Exámenes e información",
+    nombre: "Cronómetro de 3 minutos",
+    url: "https://chat.qwen.ai/s/deploy/t_67d2910b-5c89-48f5-9405-4bbf595ccc1e",
+    texto: "Cuenta atrás de 3 minutos, por ejemplo para practicar la conversación."
   }
 ];
 
 function verEnlaces() {
+  // Nombres de los grupos sin repetir (un Set no admite repetidos), en el orden de la lista
+  const grupos = [...new Set(ENLACES.map((e) => e.grupo))];
   app.innerHTML = `
     <h2>Enlaces de interés</h2>
+    ${grupos.map((g) => `<h3>${esc(g)}</h3>
     <ul class="enlaces">
-      ${ENLACES.map((e) => `<li>
+      ${ENLACES.filter((e) => e.grupo === g).map((e) => `<li>
         <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.nombre)}</a>
         <p>${esc(e.texto)}</p>
         ${e.aviso ? `<p class="enlace-aviso">${esc(e.aviso)}</p>` : ""}
       </li>`).join("")}
-    </ul>`;
+    </ul>`).join("")}`;
   // target="_blank" abre el enlace en otra pestaña; rel="noopener" es por seguridad (la otra web no controla esta)
 }
 
