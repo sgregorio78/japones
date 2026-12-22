@@ -60,7 +60,7 @@ const CONFIG_INICIAL = {
     maxEspera: 4         // máximo (se elige un número al azar entre los dos, ambos incluidos)
   },
   kanji: {
-    hasta: 40             // se preguntan los kanji de la lista (kanjis.js) hasta este número
+    hasta: 44             // se preguntan los kanji de la lista (kanjis.js) hasta este número
   },
   lecturas: {             // ejercicio "Kanji en frases"
     cantidad: 10,         // frases por ronda

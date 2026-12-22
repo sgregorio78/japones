@@ -1814,6 +1814,69 @@ Unir frases:
 - 出口 (でぐち) → salida.
 - 人口 (じんこう) → población (cantidad).
 ` },
+  { fecha: "2026-12-21", cat: "kanji", titulo: "Kanji 41: 子",
+    texto: `
+- **子**: シ (on), こ (kun). Chico/a, niño/a, hijo/a; también alguien joven y la cría de un animal.
+- あの子はかしこいです。 Aquel niño es inteligente. (かしこい = inteligente)
+- **王** (おう) → rey (no vale para reina). **王子** (おうじ) → príncipe.
+- 王子は王さまのむすこです。 El príncipe es el hijo del rey. (むすこ = hijo; むすめ = hija)
+- Excepciones, porque se lee こ aunque va con otros kanji:
+  - **子ども** (こども) → niño.
+  - **おや子どん** (おやこどん) → oyakodon: cuenco de arroz con pollo y huevo. (おや = padres: padre y madre)
+  - **子犬** (こいぬ) → cachorro, cría del perro.
+` },
+  { fecha: "2026-12-21", cat: "kanji", titulo: "Kanji 42: 男",
+    texto: `
+- **男**: ダン, ナン (on), おとこ (kun). Hombre.
+- Abajo lleva **力** (ちから): poder, fuerza, energía.
+- **長男** (ちょうなん) → primer hijo varón.
+- **男女** (だんじょ) → unisex (los baños, por ejemplo).
+` },
+  { fecha: "2026-12-21", cat: "kanji", titulo: "Kanji 43: 女",
+    texto: `
+- **女**: ジョ (on), おんな (kun). Mujer. Se escribe en tres pasos: く → 𠃊 → 女.
+- No se suele decir solo 男 o 女. Normalmente se dice:
+  - **男の人** (おとこのひと) → hombre.
+  - **女の人** (おんなのひと) → mujer.
+- Más elegante (de género masculino / femenino):
+  - **男性** (だんせい) → caballero.
+  - **女性** (じょせい) → dama.
+  - 性 = género, sexo.
+` },
+  { fecha: "2026-12-21", cat: "kanji", titulo: "Kanji 44: 円", temas: ["adjetivos"],
+    texto: `
+- **円**: エン (on), まる・い (kun). Como sustantivo, círculo; como adjetivo, algo circular o redondo. También es el **yen**.
+- 月は円(まる)いです。 La luna es circular.
+- **丸い** (まるい): coincide la lectura kun, pero la on es ガン. Es igual que 円い (redondo), pero como adjetivo se usa más 丸い.
+- **半円** (はんえん) → semicírculo. 半 es la "y media" de las horas; también es "mitad".
+` },
+  { fecha: "2026-12-21", cat: "vocabulario", titulo: "Vocabulario: Navidad", temas: ["nombres"],
+    texto: `
+| Japonés | Español |
+|---|---|
+| サンタクロース | Papá Noel |
+| ゆきだるま | muñeco de nieve (daruma de nieve) |
+| ほし | estrella |
+| そり | trineo |
+| くつした | calcetines (くつ = zapatos) |
+| えんとつ | chimenea |
+| トナカイ | reno |
+| プレゼント | regalo |
+| すず | campana, cascabel |
+| ろうそく | velas |
+| サンタぼうし | gorro de Papá Noel (ぼうし = gorro, sombrero) |
+| マフラー | bufanda |
+| てぶくろ | guantes |
+| ココア | bebida caliente de cacao |
+| ケーキ | pastel, tarta |
+| ローストチキン | pollo asado |
+` },
+  { fecha: "2026-12-21", cat: "vocabulario", titulo: "Otras palabras y Año Nuevo", temas: ["adjetivos"],
+    texto: `
+- **てんけいてき** → típico (adjetivo en な).
+- **こいびと** → pareja (persona amada).
+- **あけましておめでとう** / **しんねんおめでとう** → ¡Feliz Año Nuevo!
+` },
   { fecha: "", cat: "ejercicios", titulo: "Ejercicio: きょうしつ (aula) y へや (habitación)", temas: ["nombres"],
     texto: `
 - つくえになにがありますか。 ¿Qué hay en el escritorio? → ほんとコンピュータがあります。 Hay un libro y un ordenador.
@@ -1849,13 +1912,13 @@ Unir frases:
 | やすみ | descanso, fiesta, vacación |
 | わたし | yo |
 ` },
-  { fecha: "", cat: "vocabulario", titulo: "Resumen: palabras de clase por tipo (hasta el 16/12)", temas: ["nombres", "verbos"],
+  { fecha: "", cat: "vocabulario", titulo: "Resumen: palabras de clase por tipo (hasta el 21/12)", temas: ["nombres", "verbos"],
     texto: `
 ### Adjetivos en い
 あおい (azul), あかい (rojo), くろい (negro), おおきい (grande), ちいさい (pequeño), あたらしい (nuevo), いそがしい (ocupado), おかしい (extraño), かしこい (inteligente), いい (bueno), たのしい (divertido), おもしろい (interesante, divertido), いたい (doloroso), くるしい (doloroso psicológicamente), かわいい (mono), おいしい (delicioso), あまい (dulce), からい (picante), さむい (frío), おおい (abundante), あたたかい (calentito), あつい (caliente, quema), たかい (alto, caro), ふるい (viejo, de cosas), ながい (largo), やすい (barato), あかるい (luminoso), ひろい (amplio), つまらない (aburrido), しろい (blanco), すずしい (fresco, agradable), うるさい (ruidoso, molesto), まるい (redondo)
 
 ### Adjetivos en な
-げんき (sano, con energía), きれい (bonito; acaba en い pero es en な), しんせつ (amable), すてき (precioso, chulo), あんぜん (seguro), すき (que gusta), だいすき (que encanta), ゆうめい (famoso; acaba en い pero es en な), にぎやか (animado), まじめ (serio, responsable), しずか (silencioso, tranquilo), きらい (que se detesta), じょうず (hábil), へた (torpe)
+げんき (sano, con energía), きれい (bonito; acaba en い pero es en な), しんせつ (amable), すてき (precioso, chulo), あんぜん (seguro), すき (que gusta), だいすき (que encanta), ゆうめい (famoso; acaba en い pero es en な), にぎやか (animado), まじめ (serio, responsable), しずか (silencioso, tranquilo), きらい (que se detesta), じょうず (hábil), へた (torpe), てんけいてき (típico)
 
 (También: ほしい (deseado, en い) y とても (muy).)
 
@@ -1868,6 +1931,7 @@ Unir frases:
 - **Cosas**: え, かさ, つくえ, ざっし, ちず, きっぷ, ひこうき, ふね, たいこ, がっき (instrumento), おかね, こおり, おはし, はし (puente), ぼうし, えんぴつ, かばん, くるま, ほん, しゃしん, てちょう, くつ, れいぞうこ, おゆ, かびん, まんねんひつ, しょくぶつ, くすり, まど, かぎ, ふとん, とけい, いす, きもの, ゆかた, ふく, ずぼん, でんしゃ, ちかてつ, コンピュータ, ベッド, コート, セーター, タクシー, カード, ドア, ロボット, ネクタイ, ノート, ステッカー, カヌー, バス, バイク, じてんしゃ, タイヤ, ポスト, カメラ, じしょ, めいし, けしゴム, きって, うでどけい, テレビ, パソコン, ぼくとう / きがたな (espada de madera), Tシャツ
 - **Tiempo**: あき, あさ, あした, あさって, いま, きょう, まいにち, ついたち, みっか, むいか, ここのか, がっき (semestre), やすみ, にちようび, げつようび, すいようび, はる, ようび, あさごはん, ひるごはん, ひる, よる, ごぜん, ごご, けさ, ゆうべ, きのう, 〜じ, 〜じかん, はん, まえ, せんげつ, こんげつ, らいげつ, 〜かげつ, 〜ねん, 〜にち, きゅうじつ, たんじょうび, かようび, もくようび, きんようび, どようび, こんしゅう, らいしゅう, せんしゅう, ことし, らいねん, きょねん, しんねん, むかし, きせつ, おととい, いちがつ, しがつ, 〜ふん (minutos)
 - **Naturaleza**: き, ひ (fuego), かぜ, ほし, はな (flor), ゆき, つき, すすき, にし, きた, じしん, あめ, うみ, やま, かざん, かわ, つち, きん (oro), ひだり, みぎ, そら, くさ, かふん, おおあめ, にんぎょ
+- **Navidad y Año Nuevo (21/12)**: サンタクロース, ゆきだるま, そり, くつした, えんとつ, トナカイ, プレゼント, すず, ろうそく, サンタぼうし, マフラー, てぶくろ, ローストチキン, こいびと, おうじ, おうさま, おや, おやこどん, こいぬ, ちょうなん, だんじょ, おとこのひと, おんなのひと, だんせい, じょせい, えん (yen, círculo), はんえん
 - **Otros**: あい, おう, かず, そうじ, せかい, せいこう, くうき, せいかい, におい, うた, なか, うえ, した (abajo), いみ, ゆうき, るす, れい, からて, ひみつ, ももたろう, おかね, さんぽ, サイズ, えと, あそび, きんぎょすくい, れんしゅう, ゆうじん, しんゆう, かいがい, ベルギー, もの, しごと, えいご, うち, ページ, テスト, キロ, リットル, おやつ, おんなのこ, びじゅつ, アート, キス, クイズ, サイト, スキー, ネット, ピース, ゲーム, コンピューター, ダンス, げんご, すうがく, え (dibujo), ギター, べんきょう, かしゅ, かれ, けしょうしつ, おてあらい, トイレ, テレビとう, ゆきまつり, まつり, ふゆ, たんご, てんき, ボランティア, かつどう, ちゃいろ, いりぐち, でぐち, じんこう, くちばっかり, へいわ, ブルー, ボイス, ペット, セーフティ, パチンコ, ネオン, コピー, サービス, マナーモード, パーティー, ミュージカル, モンスター, スポーツ, まんが, どくしょ, テニス
 
 ### Contadores y números
@@ -1877,7 +1941,7 @@ Unir frases:
 これ, それ, あれ, どれ, この, その, あの, どの, ここ, そこ, あそこ, どこ, なに / なん, だれ, どなた
 
 ### Expresiones
-はじめまして, よろしくおねがいします, こんにちは, こんばんは, おはよう(ございます), ようこそ, またね, またらいしゅう, じゃまた, おげんきですか, げんきです, しつれいします, おさきにしつれいします, おつかれさまでした, おやすみなさい, ありがとう(ございます), どうも, すみません, どうぞ, はい, いいえ, ええ, そうです, そうですか, ちがいます, えーと, あのう, どうでしたか, ドキドキ, わかりません, あまり, 〜てください, 〜ませんか, しんねんおめでとう, おめでとう, なにどしですか, くうきをよむ, あたまがいい, わたしも, どんな, たくさん, よく (a menudo), かんぱい, かんぺき, これみて, なんさいですか, おいくつですか, ひみつです, いくらですか
+はじめまして, よろしくおねがいします, こんにちは, こんばんは, おはよう(ございます), ようこそ, またね, またらいしゅう, じゃまた, おげんきですか, げんきです, しつれいします, おさきにしつれいします, おつかれさまでした, おやすみなさい, ありがとう(ございます), どうも, すみません, どうぞ, はい, いいえ, ええ, そうです, そうですか, ちがいます, えーと, あのう, どうでしたか, ドキドキ, わかりません, あまり, 〜てください, 〜ませんか, しんねんおめでとう, おめでとう, なにどしですか, くうきをよむ, あたまがいい, わたしも, どんな, たくさん, よく (a menudo), かんぱい, かんぺき, これみて, なんさいですか, おいくつですか, ひみつです, いくらですか, あけましておめでとう
 
 ### Otras palabras
 ずっと (todo el tiempo), ときどき (de vez en cuando), いっぱい (repleto)
@@ -1895,5 +1959,5 @@ Unir frases:
 // Si alguno no está en las tarjetas (ejemplos.js) ni en adjetivos.js, se añade igualmente a la lista.
 const ADJETIVOS_CLASE = {
   i: [["あおい", "azul"], ["あかい", "rojo"], ["くろい", "negro"], ["おおきい", "grande"], ["ちいさい", "pequeño"], ["あたらしい", "nuevo"], ["いそがしい", "ocupado"], ["おかしい", "extraño"], ["かしこい", "inteligente"], ["いい", "bueno"], ["たのしい", "divertido"], ["おもしろい", "interesante"], ["いたい", "doloroso"], ["くるしい", "angustioso"], ["かわいい", "mono"], ["おいしい", "delicioso"], ["あまい", "dulce"], ["からい", "picante"], ["さむい", "frío"], ["おおい", "abundante"], ["あたたかい", "calentito"], ["あつい", "caliente"], ["たかい", "caro, alto"], ["ふるい", "viejo"], ["ながい", "largo"], ["やすい", "barato"], ["あかるい", "luminoso"], ["ひろい", "amplio"], ["つまらない", "aburrido"], ["しろい", "blanco"], ["すずしい", "fresco"], ["うるさい", "ruidoso"], ["まるい", "redondo"], ["ほしい", "desear"]],
-  na: [["げんき", "con energía"], ["きれい", "bonito"], ["しんせつ", "amable"], ["すてき", "precioso"], ["あんぜん", "seguro"], ["すき", "gustar"], ["ゆうめい", "famoso"], ["にぎやか", "animado"], ["まじめ", "serio"], ["しずか", "silencioso"], ["きらい", "detestar"], ["じょうず", "hábil"], ["へた", "torpe"]]
+  na: [["げんき", "con energía"], ["きれい", "bonito"], ["しんせつ", "amable"], ["すてき", "precioso"], ["あんぜん", "seguro"], ["すき", "gustar"], ["ゆうめい", "famoso"], ["にぎやか", "animado"], ["まじめ", "serio"], ["しずか", "silencioso"], ["きらい", "detestar"], ["じょうず", "hábil"], ["へた", "torpe"], ["てんけいてき", "típico"]]
 };

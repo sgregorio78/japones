@@ -25,11 +25,11 @@
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
 | `adjetivos.js` | Generador de frases de "Frases con adjetivos" |
-| `palabras.js` | Nombres (`NOMBRES_CLASE`, 424, por grupos) y verbos (`VERBOS_CLASE`, 49, con raíz y grupo) vistos en clase, `FORMAS_MASU`, y los generadores `generarNombres` y `generarVerbos` (con las frases de clase) |
+| `palabras.js` | Nombres (`NOMBRES_CLASE`, 451, por grupos) y verbos (`VERBOS_CLASE`, 49, con raíz y grupo) vistos en clase, `FORMAS_MASU`, y los generadores `generarNombres` y `generarVerbos` (con las frases de clase) |
 | `kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
 | `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
 | `teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
-| `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 16/12), con las palabras de clase por tipo al final. No se sube a la web |
+| `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 21/12), con las palabras de clase por tipo al final. No se sube a la web |
 | `noticias.js` | Sección Noticias (NHK Easy): guardar, marcador, importar y pantallas |
 | `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |

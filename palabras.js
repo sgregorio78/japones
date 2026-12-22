@@ -23,7 +23,9 @@ const NOMBRES_CLASE = [
     ["あね", "hermana mayor (mía)"], ["いもうと", "hermana pequeña"], ["むすこ", "hijo"], ["むすめ", "hija"],
     ["こども", "niño"], ["おんなのこ", "niña"], ["おんな", "mujer"], ["おとこ", "hombre"], ["ろうじん", "anciano"],
     ["かぞく", "familia"], ["わたし", "yo"], ["わたしたち", "nosotros"], ["あなた", "tú, usted"], ["きみ", "tú (informal)"],
-    ["かれ", "él"], ["かのじょ", "ella"]]],
+    ["かれ", "él"], ["かのじょ", "ella"], ["こいびと", "pareja (persona amada)"], ["おや", "padres"],
+    ["ちょうなん", "primer hijo varón"], ["おとこのひと", "hombre (persona)"], ["おんなのひと", "mujer (persona)"],
+    ["だんせい", "caballero"], ["じょせい", "dama"], ["おうさま", "rey (con respeto)"], ["おうじ", "príncipe"]]],
   ["Cuerpo", [
     ["かお", "cara"], ["て", "mano"], ["くち", "boca"], ["した", "lengua"], ["こし", "cintura"], ["はな", "nariz"],
     ["め", "ojo"], ["ひざ", "rodilla"], ["あし", "pie, pierna"], ["こころ", "corazón (sentimientos)"],
@@ -35,7 +37,7 @@ const NOMBRES_CLASE = [
     ["かに", "cangrejo"], ["かい", "concha, marisco"], ["へび", "serpiente"], ["ぞう", "elefante"], ["たぬき", "tanuki (mapache japonés)"],
     ["きつね", "zorro"], ["うま", "caballo"], ["うさぎ", "conejo"], ["とら", "tigre"], ["わに", "cocodrilo"],
     ["うし", "vaca"], ["ねずみ", "ratón"], ["たつ", "dragón"], ["さる", "mono (animal)"], ["ひつじ", "oveja"],
-    ["いのしし", "jabalí"]]],
+    ["いのしし", "jabalí"], ["こいぬ", "cachorro"]]],
   ["Comida y bebida", [
     ["たべもの", "comida"], ["のみもの", "bebida"], ["りょうり", "cocina (platos)"], ["ごはん", "arroz cocido"],
     ["こめ", "arroz (grano)"], ["すし", "sushi"], ["てっかまき", "rollito de atún"], ["たこやき", "takoyaki"],
@@ -50,7 +52,7 @@ const NOMBRES_CLASE = [
     ["ムールがい", "mejillón"], ["みず", "agua"], ["おゆ", "agua caliente"], ["ちゃ", "té"], ["ウーロンちゃ", "té oolong"],
     ["ジュース", "zumo"], ["ドリンク", "refresco"], ["ココア", "cacao"], ["ホットココア", "chocolate caliente"],
     ["アイスコーヒー", "café con hielo"], ["おさけ", "sake, alcohol"], ["ウイスキー", "whisky"],
-    ["メニュー", "carta (menú)"], ["セット", "menú (combinado)"], ["たんぴん", "plato suelto"]]],
+    ["おやこどん", "oyakodon (arroz con pollo y huevo)"], ["メニュー", "carta (menú)"], ["セット", "menú (combinado)"], ["たんぴん", "plato suelto"]]],
   ["Lugares", [
     ["ところ", "lugar"], ["いえ", "casa"], ["うち", "mi casa"], ["へや", "habitación"], ["げんかん", "recibidor"],
     ["おてあらい", "servicio (lavabo)"], ["トイレ", "váter"], ["けしょうしつ", "aseo"], ["いりぐち", "entrada"], ["でぐち", "salida"],
@@ -111,11 +113,15 @@ const NOMBRES_CLASE = [
     ["あそび", "juego, entretenimiento"], ["きんぎょすくい", "pesca de peces dorados"], ["さんぽ", "paseo"],
     ["そうじ", "limpieza"], ["かつどう", "actividad"], ["パーティー", "fiesta"], ["まつり", "festival"],
     ["ゆきまつり", "festival de nieve"], ["ネット", "internet"], ["サイト", "página web"], ["ページ", "página"]]],
+  ["Navidad y Año Nuevo", [
+    ["サンタクロース", "Papá Noel"], ["ゆきだるま", "muñeco de nieve"], ["そり", "trineo"], ["くつした", "calcetines"],
+    ["えんとつ", "chimenea"], ["トナカイ", "reno"], ["プレゼント", "regalo"], ["すず", "cascabel"], ["ろうそく", "vela"],
+    ["サンタぼうし", "gorro de Papá Noel"], ["マフラー", "bufanda"], ["てぶくろ", "guantes"], ["ローストチキン", "pollo asado"]]],
   ["Otros", [
     ["あい", "amor"], ["へいわ", "paz"], ["ピース", "gesto de la paz (V)"], ["ゆうき", "valentía"], ["せいこう", "éxito"],
     ["ひみつ", "secreto"], ["キス", "beso"], ["せかい", "mundo"], ["くうき", "aire, ambiente"], ["におい", "olor"],
     ["いみ", "significado"], ["れい", "ejemplo"], ["かず", "número"], ["せいかい", "respuesta correcta"],
-    ["るす", "estar fuera de casa"], ["おう", "rey"], ["モンスター", "monstruo"], ["ももたろう", "Momotarō (cuento)"],
+    ["るす", "estar fuera de casa"], ["おう", "rey"], ["えん", "yen"], ["はんえん", "semicírculo"], ["だんじょ", "unisex"], ["モンスター", "monstruo"], ["ももたろう", "Momotarō (cuento)"],
     ["にんぎょ", "sirena"], ["えと", "horóscopo chino"], ["じんこう", "población"], ["サイズ", "talla"], ["キロ", "kilo"],
     ["リットル", "litro"], ["ちゃいろ", "marrón"], ["ブルー", "azul (blue)"], ["ネオン", "neón"], ["ボイス", "voz (voice)"],
     ["コピー", "copia"], ["サービス", "servicio"], ["セーフティ", "seguridad"], ["マナーモード", "modo silencio"],
@@ -366,6 +372,7 @@ const { generarNombres, generarVerbos } = (() => {
     ["たなかさんは [ゆうじん][です]。", "Tanaka es un amigo."],
     ["むかし [かい]は [おかね][でした]。", "Antiguamente las conchas eran dinero."],
     ["[さかな][が] だいすきです。", "Me encanta el pescado."],
+    ["[おうじ]は [おうさま][の] [むすこ][です]。", "El príncipe es el hijo del rey."],
     ["きょうは [やすみ][の] [ひ][です]。", "Hoy es día de descanso."]
   ];
   const deClaseN = ([frase, es]) => crearN(es, frase);

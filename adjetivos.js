@@ -212,7 +212,9 @@ const generarAdjetivos = (() => {
     ["Aさんは せが [たか][い][です]。", "A es alto."],
     ["あしが [いた][くない][です]。", "No me duelen los pies."],
     ["さかなが [だいすき][です]。", "Me encanta el pescado."],
-    ["くがつの つきは とても [きれい][です]。", "La luna de septiembre es muy bonita."]
+    ["くがつの つきは とても [きれい][です]。", "La luna de septiembre es muy bonita."],
+    ["あの[こ]は [かしこ][い][です]。", "Aquel niño es inteligente."],
+    ["[つき]は [まる][い][です]。", "La luna es circular."]
   ];
   // Convierte una frase de clase en ejercicio: las piezas usadas son las de los huecos
   const deClase = ([frase, es]) => crear(es, frase, [...frase.matchAll(/\[(.+?)\]/g)].map((m) => m[1]));
