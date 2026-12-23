@@ -499,6 +499,8 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
     const visible = (girada ? t.reverso : t.anverso).replace(/\s*\(.*\)\s*$/, "");
     // El botón de voz solo se activa si ese lado es solo japonés (hiragana, katakana o kanji)
     const sonido = "speechSynthesis" in window && /^[\u3040-\u30ff\u4e00-\u9fff\s、。]+$/.test(visible);
+    // Las tarjetas de kanji (las de kanjis.js) tienen además un botón que abre la ficha del kanji (ficha-kanji.js)
+    const esKanji = t.tema === "Kanji" && KANJIS.some((x) => x.k === t.anverso);
     app.innerHTML = `
       ${selector()}
       <p class="prog">Tarjeta ${i + 1} de ${lista.length} · toca la tarjeta para girarla</p>
@@ -508,8 +510,10 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
         <button id="oir" aria-label="Escuchar la palabra" title="Escuchar la palabra" ${sonido ? "" : 'style="visibility:hidden"'}>🔊</button>
         <button id="marca" aria-label="${marcada ? "Quitar de las tarjetas para repasar" : "Marcar para repasar"}"
           title="${marcada ? "Quitar de las tarjetas para repasar" : "Marcar para repasar"}" ${hayMarcas ? "" : "hidden"}>${marcada ? "★" : "☆"}</button>
+        ${esKanji ? `<button id="ficha" title="Ver la ficha del kanji">📖 Ficha</button>` : ""}
         <button id="sig">Siguiente →</button></div>`;
     $("#tema").onchange = (e) => verTarjetas(e.target.value); // cambia de grupo y vuelve a barajar
+    if (esKanji) $("#ficha").onclick = () => FichaKanji.abrir(t.anverso);
     $(".tarjeta").onclick = () => { girada = !girada; mostrar(); }; // clic = girar
     // El botón 🔊 está fuera de la tarjeta (un botón dentro de otro no es válido en HTML).
     // Si el lado visible no es japonés, el botón sigue ahí pero invisible, para que nada se mueva.
@@ -2827,6 +2831,9 @@ function abrirGrupo(grupo, abrir) {
 // y resaltado; los demás grupos se cierran.
 function marcarMenu(sec) {
   document.querySelectorAll("nav [data-sec]").forEach((x) => x.classList.toggle("activo", x.dataset.sec === sec));
+  // Nombre de la sección junto al título (se ve cuando el menú está oculto)
+  const boton = document.querySelector(`nav [data-sec="${sec}"]`);
+  document.querySelector("#seccion-actual").textContent = boton ? "· " + boton.textContent.trim() : "";
   document.querySelectorAll("nav [data-grupo]").forEach((g) => {
     const dentro = !!submenuDe(g).querySelector(`[data-sec="${sec}"]`);
     g.classList.toggle("contiene-activo", dentro);
@@ -2836,9 +2843,22 @@ function marcarMenu(sec) {
 document.querySelectorAll("nav [data-grupo]").forEach((g) => {
   g.onclick = () => abrirGrupo(g, submenuDe(g).hidden); // si estaba oculto, se abre; si no, se cierra
 });
+
+// ----- Mostrar u ocultar el menú tocando el título -----
+// Con el menú oculto, el <body> lleva la clase "menu-cerrado" y el CSS esconde el menú (y el usuario).
+// En el móvil empieza oculto y se vuelve a ocultar al elegir una sección, para dejar sitio al ejercicio.
+// En pantallas anchas empieza a la vista (es la columna de la izquierda), pero también se puede ocultar.
+const esMovil = () => window.matchMedia("(max-width: 767px)").matches; // el mismo límite que el CSS
+function mostrarMenu(mostrar) {
+  document.body.classList.toggle("menu-cerrado", !mostrar);
+  document.querySelector("#menu-boton").setAttribute("aria-expanded", mostrar); // para lectores de pantalla
+}
+document.querySelector("#menu-boton").onclick = () => mostrarMenu(document.body.classList.contains("menu-cerrado"));
+mostrarMenu(!esMovil());
 document.querySelectorAll("nav [data-sec]").forEach((b) => {
   b.onclick = () => {
     marcarMenu(b.dataset.sec);
+    if (esMovil()) mostrarMenu(false); // en el móvil, el menú se recoge al elegir
     pararMicro(); // si el micrófono de "Hablar" estaba escuchando, se apaga
     try {
       secciones[b.dataset.sec](); // ejecuta la función de la sección pulsada

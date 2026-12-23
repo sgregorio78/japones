@@ -13,9 +13,13 @@
 </head>
 <body class="sin-sesion">
   <header>
-    <h1>日本語ノート</h1>
+    <!-- El título es también un botón: al tocarlo se oculta o se muestra el menú (lo gestiona app.js).
+         Con el menú oculto, al lado del título se ve en qué sección estás. -->
+    <h1><button type="button" id="menu-boton" class="menu-boton" aria-expanded="true" aria-controls="menu">
+      <span class="menu-icono" aria-hidden="true">☰</span> 日本語ノート <span id="seccion-actual" class="seccion-actual"></span>
+    </button></h1>
     <!-- Menú: cada botón tiene data-sec, que app.js usa para saber qué sección mostrar -->
-    <nav>
+    <nav id="menu">
       <button data-sec="test" class="activo">Test</button>
       <button data-sec="tarjetas">Tarjetas</button>
       <button data-sec="unir">Unir</button>
