@@ -359,3 +359,33 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 .enlaces a { font-size: 1.15rem; font-weight: 600; color: var(--tinta); }
 .enlaces p { margin: 6px 0 0; }
 .enlace-aviso { background: #fff6d6; border: 1px solid #e6cf7a; border-radius: 6px; padding: 8px 12px; }
+
+/* ===== Ficha de kanji (ficha-kanji.js) ===== */
+/* Kanji que se pueden tocar para abrir su ficha (en Teoría y otros sitios): subrayado de puntos */
+.kanji-enlace { cursor: pointer; text-decoration: underline dotted var(--acento); text-underline-offset: 3px; border-radius: 3px; }
+.kanji-enlace:hover, .kanji-enlace:focus-visible { background: #fbe3ea; }
+/* La ventana: casi toda la pantalla en el móvil, centrada y más estrecha en pantallas grandes */
+.fk-ventana { border: 1px solid var(--borde); border-radius: 14px; padding: 0; width: min(94vw, 520px); max-height: 90vh;
+  background: var(--papel); color: var(--tinta); box-shadow: 0 10px 40px rgba(20, 30, 70, .3); }
+.fk-ventana::backdrop { background: rgba(20, 30, 70, .45); }
+.fk-contenido { padding: 16px 18px 12px; position: relative; }
+.fk-contenido h3 { margin: 16px 0 6px; font-size: 1.05rem; }
+.fk-cerrar { position: absolute; top: 8px; right: 8px; padding: 4px 10px; }
+.fk-cabecera { display: flex; gap: 16px; align-items: center; padding-right: 40px; }
+.fk-kanji { font-size: 4.5rem; line-height: 1.1; border: 1px solid var(--borde); border-radius: 10px; padding: 4px 12px; background: #fffefa; }
+.fk-significado { font-size: 1.3rem; font-weight: bold; margin: 0 0 4px; }
+.fk-lecturas { border-collapse: collapse; margin: 10px 0; font-size: 1.15rem; }
+.fk-lecturas th { text-align: left; color: var(--suave); font-size: .9rem; padding: 2px 12px 2px 0; }
+.fk-palabras, .fk-frases { margin: 0; padding-left: 20px; line-height: 1.9; }
+.fk-frases { font-size: 1.15rem; line-height: 2.2; } /* más alto, para que quepa el furigana */
+.fk-voz { padding: 0 6px; font-size: .9rem; }
+/* Animación del orden de los trazos */
+.fk-trazos { text-align: center; margin: 8px 0; }
+.fk-svg { width: min(70vw, 240px); height: auto; background: #fffefa; border: 1px solid var(--borde); border-radius: 10px; }
+.fk-guia { stroke: #e3e6f0; stroke-width: .6; stroke-dasharray: 2 2; fill: none; }
+.fk-fondo { fill: none; stroke: #e1e4ee; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fk-trazo { fill: none; stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fk-trazo.ultimo { stroke: var(--acento); } /* el trazo que se acaba de pintar, en rosa */
+.fk-numero { font-size: 8px; fill: var(--acento); opacity: 0; font-family: sans-serif; }
+.fk-numero.visible { opacity: 1; }
+.fk-botones { justify-content: center; }

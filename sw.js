@@ -5,13 +5,13 @@
 // una copia); si no hay, se usa la última copia guardada. Así los cambios se ven en cuanto se
 // suben, sin quedarse con versiones viejas. Las llamadas a Firebase (datos y acceso) no pasan
 // por aquí: van directas a internet.
-const CACHE = "japones-v15";
+const CACHE = "japones-v16";
 // Lista de dibujos del vocabulario: se lee de iconos.js (importScripts carga un script dentro del service worker)
 let iconos = [];
 try { importScripts("iconos.js"); iconos = [...new Set(Object.values(ICONOS))].map((c) => `iconos/${c}.svg`); } catch (e) {}
 const ARCHIVOS = ["./", "index.html", "style.css", "app.js", "ejemplos.js", "generador.js", "adjetivos.js", "palabras.js", "kanjis.js", "practica.js", "teoria.js", "iconos.js", "firebase-config.js",
   // Escritura a mano (KanjiCanvas). trazos-kanji.js pesa ~1,5 MB, pero así funciona también sin conexión
-  "kanji-canvas.js", "escritura.js", "trazos-kana.js", "trazos-kanji.js"];
+  "kanji-canvas.js", "escritura.js", "ficha-kanji.js", "orden-trazos.js", "trazos-kana.js", "trazos-kanji.js"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)

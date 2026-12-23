@@ -895,6 +895,9 @@ function verLecturas() {
           $("#fb").textContent = `Incorrecto: aquí se lee «${p.correcta}». ${ficha}. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
         }
         $("#sig").hidden = false;
+        // Ya contestada: los kanji de la frase y del mensaje abren su ficha (ficha-kanji.js)
+        FichaKanji.enlazar($("#fb"));
+        FichaKanji.enlazar(app.querySelector(".frase-kanji"));
       };
     });
     $("#sig").onclick = () => { i++; mostrar(); };
@@ -906,6 +909,7 @@ function verLecturas() {
 // Sale el significado de un kanji (y sus lecturas) y hay que escribirlo a mano en el recuadro.
 // Se preguntan todos los kanji hasta el número elegido en Configuración, en orden aleatorio y sin repetir.
 // No se pasa al siguiente hasta escribirlo bien. La puntuación cuenta los aciertos al primer intento.
+// Después de comprobar aparece "Orden de los trazos", que enseña la animación (ficha-kanji.js).
 function verEscribirKanji() {
   const lista = mezclar(kanjiActivos()); // cada kanji sale una sola vez
   const total = lista.length;
@@ -929,19 +933,23 @@ function verEscribirKanji() {
       <h2 class="palabra-practica">${esc(x.es)}</h2>
       <p class="lecturas-kanji" lang="ja">On: ${esc(x.on.join("、") || "—")} · Kun: ${esc(x.kun.join("、") || "—")}</p>
       <div id="pizarra"></div>
-      <div class="fila"><button id="comp">Comprobar</button><button id="pista">Ver el kanji</button><button id="sig" hidden>Siguiente</button></div>
-      <p id="fb" class="fb"></p>`;
+      <div class="fila"><button id="comp">Comprobar</button><button id="pista">Ver el kanji</button>
+        <button id="ver-trazos" hidden>✍️ Orden de los trazos</button><button id="sig" hidden>Siguiente</button></div>
+      <p id="fb" class="fb"></p>
+      <div id="zona-trazos"></div>`;
     // "kanji" limita el reconocimiento a kanji (y hiragana), así acierta más
     const pizarra = Escritura.crear($("#pizarra"), { conjunto: "kanji" });
 
     $("#comp").onclick = () => {
       const dada = pizarra.valor().trim(); // si hay un dibujo sin confirmar, se toma la mejor sugerencia
       if (!dada) return;
+      $("#ver-trazos").hidden = false; // tras comprobar (bien o mal) ya se puede ver el orden de los trazos
       if (dada === x.k) {
         if (!fallado) aLaPrimera++;
         pizarra.bloquear();
         pizarra.marcar("ok");
         $("#fb").textContent = `¡Correcto! ${x.k}: ${x.es}`;
+        FichaKanji.enlazar($("#fb")); // tocar el kanji abre su ficha
         $("#comp").hidden = $("#pista").hidden = true;
         $("#sig").hidden = false;
         $("#sig").focus();
@@ -956,6 +964,12 @@ function verEscribirKanji() {
     $("#pista").onclick = () => {
       fallado = true;
       $("#fb").innerHTML = `Es <span class="kanji-pista" lang="ja">${esc(x.k)}</span>. Ahora escríbelo tú.`;
+    };
+    // Orden de los trazos: si aún no lo ha escrito bien, verlo cuenta como pista (ya no es acierto a la primera)
+    $("#ver-trazos").onclick = () => {
+      if ($("#sig").hidden) fallado = true;
+      $("#ver-trazos").hidden = true;
+      FichaKanji.animar($("#zona-trazos"), x.k);
     };
     $("#sig").onclick = () => { i++; mostrar(); };
   }
@@ -2178,6 +2192,8 @@ function verTeoria() {
         </details>`;
     });
     $("#teoria-lista").innerHTML = html || `<p class="aviso">No hay apuntes con estos filtros.</p>`;
+    // Cada kanji de los apuntes se puede tocar para abrir su ficha (ficha-kanji.js)
+    app.querySelectorAll(".teoria-texto").forEach((t) => FichaKanji.enlazar(t));
     $("#teoria-cuantos").textContent = `${bloques.length} ${bloques.length === 1 ? "bloque" : "bloques"}`;
   }
 
@@ -2449,7 +2465,8 @@ function verConfiguracion() {
       </div>
     </fieldset>
     <div class="fila"><button id="restaurar">Restaurar valores iniciales</button><span id="msg" class="fb"></span></div>
-    <p class="aviso">Iconos del vocabulario: <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a>, licencia CC BY-SA 4.0.</p>`;
+    <p class="aviso">Iconos del vocabulario: <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a>, licencia CC BY-SA 4.0.
+      Orden de los trazos de los kanji: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (Ulrich Apel), licencia CC BY-SA 3.0.</p>`;
 
   // Conecta los tres campos de un bloque con su parte de config
   function conectar(clave) {

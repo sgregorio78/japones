@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 22-12-2026)
+(Estado a 23-12-2026)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -17,10 +17,10 @@
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, practica, teoria, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v15`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v16`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
@@ -36,6 +36,8 @@
 | `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
 | `trazos-kana.js` | Patrones de hiragana y katakana (generados del repositorio de KanjiCanvas, con ー añadida) |
 | `trazos-kanji.js` | Patrones de los 2.136 kanji jōyō (~1,5 MB; se carga solo cuando hace falta) |
+| `ficha-kanji.js` | Ficha de kanji (ventana con significado, lecturas, palabras, frases y orden de los trazos). `FichaKanji.abrir(k)`, `FichaKanji.enlazar(elemento)`, `FichaKanji.animar(contenedor, k)` |
+| `orden-trazos.js` | Orden de los trazos de 156 kanji (los 124 de `kanjis.js` y los que salen en `teoria.js`), de KanjiVG (CC BY-SA 3.0, ~100 KB; se carga solo cuando hace falta). Se genera con `herramientas/generar-orden-trazos.js` (Node.js) |
 | `LICENCIA-kanjicanvas.txt` | Licencia de KanjiCanvas (hay que mantenerla junto con el enlace al repositorio) |
 
 ## Ejercicios del menú
@@ -106,6 +108,15 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - En Kanji en frases solo cuenta que el kanji preguntado sea ≤ `hasta`. Las frases pueden llevar otros kanji (también posteriores o fuera de la lista) y siempre salen con furigana.
 - Las lecturas del furigana están revisadas a mano; si ves una errónea, se corrige en `kanjis.js`.
 - Test y Tarjetas tienen un grupo "Kanji (hasta el N)" separado de "Todas".
+
+## Ficha de kanji (ficha-kanji.js)
+
+- Se abre con `FichaKanji.abrir("日")`, en una ventana (`<dialog>`) que se cierra con ✕, Esc o tocando fuera.
+- Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana. Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
+- `FichaKanji.enlazar(elemento)` subraya con puntos los kanji de un trozo de página y hace que abran su ficha. Se usa en Teoría (texto de los bloques), en Kanji en frases (tras contestar) y en Escribir kanji (tras acertar).
+- Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en rosa. Botones "Ver otra vez" y "Trazo a trazo". En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
+- Si un kanji nuevo no tiene orden de trazos, hay que volver a generar `orden-trazos.js` (`node herramientas/generar-orden-trazos.js` en la carpeta de la app, o pedírselo a Claude).
+- Crédito de KanjiVG en la propia ficha (licencia CC BY-SA 3.0: hay que mantenerlo).
 
 ## Práctica evaluable (practica.js)
 
