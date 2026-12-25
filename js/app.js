@@ -516,8 +516,10 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
     const visible = (girada ? t.reverso : t.anverso).replace(/\s*\(.*\)\s*$/, "");
     // El botón de voz solo se activa si ese lado es solo japonés (hiragana, katakana o kanji)
     const sonido = "speechSynthesis" in window && /^[\u3040-\u30ff\u4e00-\u9fff\s、。]+$/.test(visible);
-    // Las tarjetas de kanji (las de kanjis.js) tienen además un botón que abre la ficha del kanji (ficha-kanji.js)
+    // Botón "Ficha": en las tarjetas de kanji abre la del kanji (ficha-kanji.js); en las demás, la de la
+    // palabra (ficha-palabra.js), si está en diccionario.js
     const esKanji = t.tema === "Kanji" && KANJIS.some((x) => x.k === t.anverso);
+    const palabra = esKanji ? null : Palabras.deTarjeta(t);
     app.innerHTML = `
       ${selector()}
       <p class="prog">Tarjeta ${i + 1} de ${lista.length} · toca la tarjeta para girarla</p>
@@ -527,10 +529,11 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
         <button id="oir" aria-label="Escuchar la palabra" title="Escuchar la palabra" ${sonido ? "" : 'style="visibility:hidden"'}>🔊</button>
         <button id="marca" aria-label="${marcada ? "Quitar de las tarjetas para repasar" : "Marcar para repasar"}"
           title="${marcada ? "Quitar de las tarjetas para repasar" : "Marcar para repasar"}" ${hayMarcas ? "" : "hidden"}>${marcada ? "★" : "☆"}</button>
-        ${esKanji ? `<button id="ficha" title="Ver la ficha del kanji">📖 Ficha</button>` : ""}
+        ${esKanji || palabra ? `<button id="ficha" title="Ver la ficha ${esKanji ? "del kanji" : "de la palabra"}">📖 Ficha</button>` : ""}
         <button id="sig">Siguiente →</button></div>`;
     $("#tema").onchange = (e) => verTarjetas(e.target.value); // cambia de grupo y vuelve a barajar
     if (esKanji) $("#ficha").onclick = () => FichaKanji.abrir(t.anverso);
+    else if (palabra) $("#ficha").onclick = () => Palabras.abrir(palabra);
     $(".tarjeta").onclick = () => { girada = !girada; mostrar(); }; // clic = girar
     // El botón 🔊 está fuera de la tarjeta (un botón dentro de otro no es válido en HTML).
     // Si el lado visible no es japonés, el botón sigue ahí pero invisible, para que nada se mueva.

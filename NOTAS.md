@@ -129,7 +129,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 
 - Se abre con `FichaKanji.abrir("日")`, en una ventana (`<dialog>`) que se cierra con ✕, Esc o tocando fuera.
 - Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana. Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
-- En las Tarjetas, las de kanji (grupo "Kanji" y las marcadas que sean kanji) tienen un botón "📖 Ficha".
+- En las Tarjetas, las de kanji (grupo "Kanji" y las marcadas que sean kanji) tienen un botón "📖 Ficha". Las demás tarjetas también, si su palabra está en `diccionario.js` (`Palabras.deTarjeta`): abre la ficha de palabra. Las que se escriben igual que otra del diccionario (はな «nariz») están en `OTRA_PALABRA` y no llevan botón.
 - `FichaKanji.enlazar(elemento)` subraya con puntos los kanji de un trozo de página y hace que abran su ficha. Se usa en Teoría (texto de los bloques), en Kanji en frases (tras contestar) y en Escribir kanji (tras acertar).
 - Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en rosa. Botones "Ver otra vez" y "Trazo a trazo". Fuera de la ficha, el orden de los trazos se abre en una ventana propia con solo la animación (`FichaKanji.trazos(k)`). En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
 - Si un kanji nuevo no tiene orden de trazos, hay que volver a generar `orden-trazos.js` (`node herramientas/generar-orden-trazos.js` en la carpeta de la app, o pedírselo a Claude).

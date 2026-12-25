@@ -4,6 +4,7 @@
      Palabras.html(trozos, { recuadros: true })    // la frase en HTML, con furigana y un recuadro por palabra
      Palabras.enlazar(elemento, trozos)            // hace que al tocar un recuadro se abra su ficha
      Palabras.abrir(trozo)                         // abre la ficha: si es un kanji solo, la del kanji (ficha-kanji.js)
+     Palabras.deTarjeta(tarjeta)                   // el trozo de la palabra de una tarjeta, o null si no tiene ficha
 
    El significado y el tipo de cada palabra salen de diccionario.js. Allí los verbos y los adjetivos están
    solo en forma de diccionario (たべる); aquí se calculan todas sus formas (たべます, たべました...) y así se
@@ -105,6 +106,26 @@ const Palabras = (() => {
     return opciones[0] || null;
   }
 
+  // Tarjetas cuya palabra se escribe igual que una del diccionario pero es OTRA palabra: no tienen ficha.
+  // Cada una es "anverso|reverso". Si se añade la palabra a diccionario.js (はな2: ["鼻", "nariz"]), se quita de aquí.
+  const OTRA_PALABRA = new Set(["あの|Esto...", "さん|Tres", "かい|Vez/veces (sufijo)", "かい|Planta, piso", "こ|Sufijo general para contar",
+    "はい|Sufijo para contar vasos, copas, tazas...", "や|Sufijo que indica establecimiento", "じ|Sufijo para indicar la hora",
+    "はな|Nariz", "は|Diente", "かみ|Dios", "と|Puerta", "した|Lengua", "たつ|Dragón"]);
+  // La palabra de una tarjeta { anverso, reverso, kanji }, lista para abrir(), o null si no está en el diccionario
+  function deTarjeta(t) {
+    if (OTRA_PALABRA.has(`${t.anverso}|${t.reverso}`)) return null;
+    const jp = t.anverso.replace(/\s*\(.*\)\s*$/, ""); // sin aclaraciones como "(animal)"
+    // Si hay varias que se escriben igual (きる: cortar y ponerse ropa), la que más se parezca en significado y kanji
+    const palabras = (es) => es.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2);
+    const propias = palabras(t.reverso);
+    const parecido = (p) => (palabras(p.es).some((w) => propias.includes(w)) ? 1 : 0) + (t.kanji && p.kanji === t.kanji ? 1 : 0);
+    const iguales = [...entradas.values()].filter((p) => p.jp === jp).sort((a, b) => parecido(b) - parecido(a));
+    // Si no está tal cual, puede ser una forma (のみます). Solo las que no se confunden con otra palabra:
+    // みせ (tienda) es también la raíz de みせる, y きた (norte), el pasado de くる
+    const hallada = iguales.length ? { p: iguales[0], forma: "" } : /(ます|ません|ました|でした|ない)$/.test(jp) ? buscar(jp) : null;
+    return hallada && { marcado: jp, texto: jp, lectura: jp, suelta: true, ...hallada };
+  }
+
   // ================= 3. SEPARAR LA FRASE =================
   const LECTURA = /([\u4e00-\u9fff々〇0-9０-９]+)\{([^}]+)\}/g; // 食{た}, 7{しち}
   const SIGNOS = /([。、？！?!「」])/;
@@ -203,8 +224,8 @@ const Palabras = (() => {
   }
   // Otras frases del ejercicio donde sale la misma palabra (hasta 3, sin repetir la que tienes delante)
   let ventana = null, fraseActual = "";
-  function otrasFrases(p) {
-    return frasesTraducir().filter((f) => f.lectura !== fraseActual && f.trozos.some((t) => t.p === p)).slice(0, 3);
+  function otrasFrases(p, suelta) { // suelta: la palabra viene de una tarjeta, no de una frase
+    return frasesTraducir().filter((f) => (suelta || f.lectura !== fraseActual) && f.trozos.some((t) => t.p === p)).slice(0, 3);
   }
 
   function abrir(t) {
@@ -219,7 +240,7 @@ const Palabras = (() => {
       ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
     }
     const kanjis = [...new Set([...(t.texto + p.kanji)].filter((c) => ES_KANJI.test(c)))].filter((c) => KANJIS.some((x) => x.k === c));
-    const frases = otrasFrases(p);
+    const frases = otrasFrases(p, t.suelta);
     const cambia = t.forma && t.lectura !== p.jp; // está conjugada: se explica la forma
     // Sin dibujo en las partículas, los sufijos y las palabras repetidas (las que llevan número en el diccionario):
     // iconoDe busca por la palabra japonesa y saldría el de otra que se escribe igual (は también es «diente»)
@@ -231,12 +252,12 @@ const Palabras = (() => {
         <p class="fp-palabra" lang="ja">${furigana(t.marcado)} <button type="button" class="fk-voz" aria-label="Escuchar">🔊</button></p>
         <p class="fk-significado">${esc(p.es)}</p>
         ${dibujo}
-        ${cambia ? `<p>En esta frase: <b>${esc(t.forma)}</b>.<br>Viene de <b lang="ja">${esc(p.jp)}</b>.</p>` : ""}
+        ${cambia ? `<p>${t.suelta ? "Forma" : "En esta frase"}: <b>${esc(t.forma)}</b>.<br>Viene de <b lang="ja">${esc(p.jp)}</b>.</p>` : ""}
         ${p.nota ? `<p>${esc(p.nota)}</p>` : ""}
         ${p.kanji ? `<p>Con kanji: <span class="fp-kanji" lang="ja">${esc(p.kanji)}</span></p>` : ""}
         ${kanjis.length ? `<div class="fila">${kanjis.map((k) => `<button type="button" class="fp-ver-kanji" data-k="${k}">Ficha de <span lang="ja">${k}</span></button>`).join("")}</div>` : ""}
         ${tablaFormas(p)}
-        ${frases.length ? `<h3>Otras frases</h3><ul class="fk-frases">${frases.map((f) =>
+        ${frases.length ? `<h3>${t.suelta ? "Frases" : "Otras frases"}</h3><ul class="fk-frases">${frases.map((f) =>
           `<li><span lang="ja">${html(f.trozos)}</span><br><small>${esc(f.es[0])}</small></li>`).join("")}</ul>` : ""}
       </div>`;
     ventana.querySelector(".fk-cerrar").onclick = () => ventana.close();
@@ -246,5 +267,5 @@ const Palabras = (() => {
     ventana.scrollTop = 0;
   }
 
-  return { separar, texto, lectura, paraVoz, coincide, html, enlazar, abrir, fraseEnPantalla: (l) => { fraseActual = l; } };
+  return { separar, texto, lectura, paraVoz, coincide, html, enlazar, abrir, deTarjeta, fraseEnPantalla: (l) => { fraseActual = l; } };
 })();
