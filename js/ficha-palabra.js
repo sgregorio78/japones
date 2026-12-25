@@ -139,7 +139,7 @@ const Palabras = (() => {
       return { marcado, texto: marcado.replace(LECTURA, "$1"), lectura, ...(buscar(lectura, clave) || { p: null, forma: "" }) };
     }));
   }
-  // ----- Frases de los demás ejercicios (huecos, ordenar, hablar...) -----
+  // ----- Frases de los demás ejercicios (huecos, ordenar...) -----
   // No están escritas palabra a palabra como las de frases.js ("あかくなかったです"), así que hay que buscar los cortes.
   // Además del diccionario se usan las listas de adjetivos, nombres y verbos de la app y las tarjetas.
   let vocabulario = null, conocidas = null; // se preparan la primera vez que hacen falta

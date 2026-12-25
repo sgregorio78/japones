@@ -48,7 +48,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Traducir frases, Hablar, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Traducir frases, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Menú plegable: el título (日本語ノート, arriba a la izquierda) es un botón que oculta o muestra el menú (`mostrarMenu(true|false)` en la sección 13 de `app.js`; clase `menu-cerrado` en el `<body>`). En el móvil empieza oculto y se recoge solo al elegir una sección; en pantallas anchas empieza a la vista. Con el menú oculto, junto al título se ve la sección actual (`#seccion-actual`, lo pone `marcarMenu`). En el móvil, el aviso "Sin conexión / Sin usuario" va abajo a la derecha para no tapar el título.
@@ -148,17 +148,15 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Escribir kanji (sección 8b de `app.js`): sale el significado y las lecturas de un kanji y hay que escribirlo a mano. Pregunta todos los kanji hasta `hasta`, en orden aleatorio y sin repetir; no deja pasar hasta escribirlo bien ("Ver el kanji" da una pista). Puntúa los aciertos al primer intento.
 - Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()` (también `bloquear()`, `marcar("ok"|"mal")` y `reiniciar()`).
 
-## Voz y Hablar (secciones 10 y 10b de app.js)
+## Voz (sección 10 de app.js)
 
 - Voz (`hablar(texto, lento)`): elige la mejor voz japonesa del dispositivo (`puntosVoz`: primero las "Natural" de Edge, luego "Google 日本語", luego Kyoko/O-ren de Apple; las antiguas de Windows, al final). Si una voz en línea falla (sin internet), repite con una del dispositivo. Si no hay ninguna voz japonesa, avisa una vez.
 - Configuración → "Voz japonesa": elegir voz (`config.voz.nombre`, "" = automática), velocidad (`config.voz.velocidad`), botón "Probar la voz" y ayuda para instalar voces gratis.
-- Hablar (`verHablar`): sale una frase de clase en español (las de adjetivos.js y palabras.js, sin repetir) y se dice en japonés con el micrófono (SpeechRecognition: Chrome, Edge y Safari; en Chrome necesita internet). Lo reconocido se pasa a kana (`normalizarDicho`: diccionario de tarjetas, Unir, kanjis.js y una lista de palabras frecuentes; cifras como 100人 y 11時) y se compara con la frase (`parecido`, Levenshtein). Desde el 80 % (`UMBRAL_HABLAR`) cuenta como bien. "La he dicho bien" corrige un fallo del reconocedor. Solo puntúa el primer intento. Tipos: todas, adjetivos, nombres, verbos (`config.hablar.tipo`); frases por ronda en Configuración (`config.hablar.cantidad`).
-- Al cambiar de sección se apaga el micrófono (`pararMicro`).
 
 ## Reglas para todos los ejercicios (también los nuevos)
 
 - Huecos: siempre con `verHuecos`. "Comprobar" no se activa hasta rellenar todos los huecos; "No lo sé" cuenta como fallo. Al corregir se enseña la solución y ya no se mueven palabras ("Reintentar" empieza de nuevo).
-- Frases: al mostrar la solución se llama a `ponerSolucion(caja, frase, traduccion)`, que pone un recuadro por palabra (cada uno abre su ficha), 🔊 y 🐢. Lo usan Huecos, Ordenar, Kanji en frases, Hablar, Práctica (5, 6 y 7) y las frases del Test.
+- Frases: al mostrar la solución se llama a `ponerSolucion(caja, frase, traduccion)`, que pone un recuadro por palabra (cada uno abre su ficha), 🔊 y 🐢. Lo usan Huecos, Ordenar, Kanji en frases, Práctica (5, 6 y 7) y las frases del Test.
 - `Palabras.separarLibre` corta en palabras las frases que no están en `frases.js`, con el diccionario, las listas de la app y las tarjetas. Si una frase lleva kanji, hay que darle la lectura (campo `jp` en `practica.js`).
 
 ## Traducir frases (sección 10c de app.js)
@@ -185,4 +183,5 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 
 ## Pendiente / ideas
 
+- Repensar el ejercicio "Hablar" (decir la frase por el micrófono): se quitó porque no funcionaba bien. El código está en el historial de Git, en el commit 870fcb3 (sección 10b de `app.js`). En el calendario se siguen viendo los días en que se hizo.
 - Probar con Firebase real y en un móvil real (solo se probó en un entorno simulado y con capturas).

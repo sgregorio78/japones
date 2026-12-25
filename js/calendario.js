@@ -27,6 +27,7 @@ const diaLargo = (dia) => fechaDeClave(dia).toLocaleDateString("es-ES", { weekda
 //   Unir guarda además la suma de sus parejas: unir: { n: 3, ok: 1, aciertos: 40, fallos: 5 }
 // La clave de cada ejercicio es la de su botón del menú (data-sec en index.html).
 // Para que un ejercicio nuevo salga en el calendario: añádelo aquí y llama a registrarActividad() al contestar.
+// "Hablar" ya no está en la app, pero se queda aquí para que se siga viendo en los días en que lo hiciste.
 const NOMBRES_ACTIVIDAD = {
   test: "Test", tarjetas: "Tarjetas", unir: "Unir", huecos: "Huecos", ordenar: "Ordenar",
   ordenarAleatorio: "Ordenar aleatorio", lecturas: "Kanji en frases", escribirKanji: "Escribir kanji",
@@ -38,7 +39,7 @@ const NOMBRES_ACTIVIDAD = {
 
 // Suma un ejercicio al día de hoy.
 //   acierto: true / false, o nada si no hay respuesta que corregir (tarjetas, teoría)
-//   cuantos: normalmente 1; con 0 solo se corrige el número de aciertos (ver "La he dicho bien" en Hablar)
+//   cuantos: cuántos ejercicios se suman (normalmente 1)
 //   detalle: opcional, { aciertos, fallos } dentro del ejercicio (las parejas de Unir)
 function registrarActividad(seccion, acierto, cuantos = 1, detalle = {}) {
   if (!puedeGuardar()) return; // sin usuario o sin conexión no se guarda nada, como en el resto de la app
