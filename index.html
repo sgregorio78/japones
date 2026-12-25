@@ -49,6 +49,7 @@
         <button data-sec="unoDeCuatroVerbos">Uno de cuatro</button>
         <button data-sec="formaMasu">Forma -masu</button>
       </div>
+      <button data-sec="traducir">Traducir frases</button> <!-- escribe la traducción de una frase (sección 10c de app.js) -->
       <button data-sec="hablar">Hablar</button> <!-- di en japonés una frase en español (micrófono) -->
       <button data-sec="practica">Práctica</button>
       <button data-sec="calendario">Calendario</button> <!-- clases, práctica de cada día y entradas propias (calendario.js) -->
@@ -86,6 +87,10 @@
   <script src="js/escritura.js" defer></script>
   <!-- Ficha de kanji (significado, lecturas, ejemplos y orden de los trazos). orden-trazos.js lo carga ella cuando hace falta -->
   <script src="js/ficha-kanji.js" defer></script>
+  <!-- Traducir frases: las frases, el diccionario de sus palabras y la ficha de cada palabra -->
+  <script src="datos/frases.js" defer></script>
+  <script src="datos/diccionario.js" defer></script>
+  <script src="js/ficha-palabra.js" defer></script>
   <script src="js/practica.js" defer></script>
   <script src="datos/teoria.js" defer></script> <!-- apuntes de clase y adjetivos vistos en clase -->
   <script src="js/calendario.js" defer></script>
