@@ -104,7 +104,7 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 
 - Un mes a la vista; al tocar un día sale debajo su resumen. 📖 clase, ✏️ practicado, 🎌 no hay clase, 📌 otra nota.
 - Clases: los días que tienen apuntes en `TEORIA` (salen solos al añadir apuntes). "Ver los apuntes de esta clase" abre Teoría filtrada por esa fecha.
-- Práctica: campo `actividad` del documento `usuarios/{uid}`: `{ "2026-12-25": { test: { n, ok }, ... } }`. Se suma al contestar con `registrarActividad(seccion, acierto)`. Cuenta cada respuesta, también las repetidas por fallo; en Tarjetas, las vistas; en Teoría, solo que se ha abierto. Abrir la app sin hacer nada no cuenta. Los días anteriores al calendario solo tienen las partidas de Uno de cuatro (salen de `historial`).
+- Práctica: campo `actividad` del documento `usuarios/{uid}`: `{ "2026-12-25": { test: { n, ok }, ... } }`. Se suma al contestar con `registrarActividad(seccion, acierto)`. Unir guarda además la suma de parejas del día (`aciertos`, `fallos`); las que quedan al pulsar "Ya no me sé más" son fallos. Cuenta cada respuesta, también las repetidas por fallo; en Tarjetas, las vistas; en Teoría, solo que se ha abierto. Abrir la app sin hacer nada no cuenta. Los días anteriores al calendario solo tienen las partidas de Uno de cuatro (salen de `historial`).
 - Un ejercicio nuevo tiene que llamar a `registrarActividad` y estar en `NOMBRES_ACTIVIDAD`.
 - Entradas propias: campo `calendario`: `{ id: { desde, hasta, tipo, texto } }` (pueden durar varios días). Tipos en `TIPOS_ENTRADA`.
 - Sin sesión o sin conexión solo se ven las clases y no se anota la práctica (como el resto del progreso).

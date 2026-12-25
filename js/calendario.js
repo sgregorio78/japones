@@ -24,6 +24,7 @@ const diaLargo = (dia) => fechaDeClave(dia).toLocaleDateString("es-ES", { weekda
 // ================= 2. ACTIVIDAD (lo que has practicado cada día) =================
 // actividad = { "2026-12-25": { test: { n: 12, ok: 9 }, tarjetas: { n: 20 }, teoria: { n: 1 } } }
 //   n = ejercicios contestados (o tarjetas vistas)   ok = cuántos bien
+//   Unir guarda además la suma de sus parejas: unir: { n: 3, ok: 1, aciertos: 40, fallos: 5 }
 // La clave de cada ejercicio es la de su botón del menú (data-sec en index.html).
 // Para que un ejercicio nuevo salga en el calendario: añádelo aquí y llama a registrarActividad() al contestar.
 const NOMBRES_ACTIVIDAD = {
@@ -38,7 +39,8 @@ const NOMBRES_ACTIVIDAD = {
 // Suma un ejercicio al día de hoy.
 //   acierto: true / false, o nada si no hay respuesta que corregir (tarjetas, teoría)
 //   cuantos: normalmente 1; con 0 solo se corrige el número de aciertos (ver "La he dicho bien" en Hablar)
-function registrarActividad(seccion, acierto, cuantos = 1) {
+//   detalle: opcional, { aciertos, fallos } dentro del ejercicio (las parejas de Unir)
+function registrarActividad(seccion, acierto, cuantos = 1, detalle = {}) {
   if (!puedeGuardar()) return; // sin usuario o sin conexión no se guarda nada, como en el resto de la app
   const dia = claveDia();
   if (!actividad[dia]) actividad[dia] = {};
@@ -50,6 +52,10 @@ function registrarActividad(seccion, acierto, cuantos = 1) {
   if (acierto !== undefined) {
     a.ok = (a.ok || 0) + (acierto ? 1 : 0);
     cambio.ok = sumar(acierto ? 1 : 0);
+  }
+  for (const campo in detalle) {
+    a[campo] = (a[campo] || 0) + detalle[campo];
+    cambio[campo] = sumar(detalle[campo]);
   }
   refUsuario().set({ actividad: { [dia]: { [seccion]: cambio } } }, { merge: true })
     .catch((e) => { console.error(e); avisar("No se ha podido guardar la actividad de hoy en Firebase."); });
@@ -163,9 +169,12 @@ function verCalendario() {
       return usuario ? `<section><h4>✏️ Práctica</h4><p class="aviso">No hay ejercicios guardados de este día.</p></section>` : "";
     }
     const linea = (clave) => {
-      const { n, ok } = hecho[clave];
+      const { n, ok, aciertos, fallos } = hecho[clave];
+      // Unir lleva la suma de parejas; los días anteriores a que se guardara solo tienen "bien"
+      const resultado = aciertos === undefined ? `${ok || 0} bien`
+        : `${aciertos} ${aciertos === 1 ? "acierto" : "aciertos"} y ${fallos} ${fallos === 1 ? "fallo" : "fallos"}`;
       const cuenta = clave === "teoria" ? "apuntes consultados" : clave === "tarjetas" ? `${n} ${n === 1 ? "tarjeta vista" : "tarjetas vistas"}`
-        : `${n} ${n === 1 ? "ejercicio" : "ejercicios"}, ${ok || 0} bien`;
+        : `${n} ${n === 1 ? "ejercicio" : "ejercicios"}, ${resultado}`;
       return `<li><b>${NOMBRES_ACTIVIDAD[clave]}</b>: ${cuenta}</li>`;
     };
     // En el orden del menú

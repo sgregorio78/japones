@@ -248,12 +248,13 @@ function conectarBarra(tipo, pos, ver) {
   $("#prev").onclick = () => ver((pos - 1 + n) % n); // al llegar al principio, salta al final
   $("#next").onclick = () => ver((pos + 1) % n);     // al llegar al final, vuelve al principio
 }
-// Anota el resultado y actualiza la opción del desplegable sin recargar el ejercicio
-function anotarResultado(tipo, pos, estado) {
+// Anota el resultado y actualiza la opción del desplegable sin recargar el ejercicio.
+// "detalle" es opcional: { aciertos, fallos } dentro del ejercicio (lo usa Unir)
+function anotarResultado(tipo, pos, estado, detalle) {
   const s = sesion[tipo];
   s.resultado[s.orden[pos]] = estado;
   guardarResultado(tipo, datos[tipo][s.orden[pos]], estado); // se guarda en Firebase
-  registrarActividad(tipo.startsWith("practica") ? "practica" : tipo, estado === "ok"); // para el calendario
+  registrarActividad(tipo.startsWith("practica") ? "practica" : tipo, estado === "ok", 1, detalle); // para el calendario
   const opcion = $("#sel").options[pos];
   opcion.className = estado;
   opcion.textContent = MARCAS[estado] + opcion.dataset.nombre;
@@ -603,12 +604,13 @@ function verUnir(pos = 0) {
   app.innerHTML = `
     ${barraHtml("unir", (e) => e.titulo, pos)}
     <h2>Une cada pareja</h2>
-    <div class="marcador"><span id="marc">Aciertos: 0 de ${total}</span></div>
+    <div class="marcador fila"><span id="marc">Aciertos: 0 de ${total}</span>
+      <button id="rendirse">Ya no me sé más</button></div>
     <div class="columnas"><div id="col-izq">${izq.map((x) => boton(x, "izq")).join("")}</div>
     <div id="col-der">${der.map((x) => boton(x, "der")).join("")}</div></div>`;
   conectarBarra("unir", pos, verUnir);
 
-  const colIzq = $("#col-izq"), colDer = $("#col-der");
+  const colIzq = $("#col-izq"), colDer = $("#col-der"), marc = $("#marc"), rendirse = $("#rendirse");
   let elegido = null;   // botón de la izquierda seleccionado
   let ocupado = false;  // true mientras hay una animación en marcha (ignora clics)
   let aciertos = 0, resueltas = 0;
@@ -616,11 +618,24 @@ function verUnir(pos = 0) {
   function alTerminar() {
     ocupado = false;
     if (resueltas === total) {
-      anotarResultado("unir", pos, aciertos === total ? "ok" : "mal");
-      $("#marc").innerHTML = `¡Terminado! Has acertado ${aciertos} de ${total}. <button id="rep">Repetir</button>`;
-      $("#rep").onclick = () => verUnir(pos);
+      const fallos = total - aciertos; // parejas mal unidas y las que han quedado sin unir
+      rendirse.hidden = true;
+      marc.innerHTML = `¡Terminado! ✅ Aciertos: ${aciertos} · ❌ Fallos: ${fallos} <button id="rep">Repetir</button>`;
+      marc.querySelector("#rep").onclick = () => verUnir(pos);
+      anotarResultado("unir", pos, fallos ? "mal" : "ok", { aciertos, fallos });
     }
   }
+
+  // "Ya no me sé más": las parejas que quedan sin unir bajan en rojo y cuentan como fallos
+  rendirse.onclick = () => {
+    if (ocupado || resueltas === total) return;
+    ocupado = true;
+    elegido = null;
+    resueltas = total;
+    const quedan = [...colIzq.querySelectorAll(".item:not(.resuelto)")];
+    const parejas = quedan.map((b) => colDer.querySelector(`.der[data-i="${b.dataset.i}"]`)); // en el mismo orden: misma fila
+    bajarPalabras([[colIzq, quedan], [colDer, parejas]], "mal", alTerminar);
+  };
 
   app.querySelectorAll(".item").forEach((b) => {
     b.onclick = () => {
@@ -645,7 +660,7 @@ function verUnir(pos = 0) {
         bajarPalabras([[colIzq, [elegido, parejaDeLaDer]], [colDer, [parejaDeLaIzq, b]]], "mal", alTerminar);
       }
       elegido = null;
-      $("#marc").textContent = `Aciertos: ${aciertos} de ${total}`;
+      marc.textContent = `Aciertos: ${aciertos} de ${total}`;
     };
   });
 }
