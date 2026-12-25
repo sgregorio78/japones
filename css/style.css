@@ -446,3 +446,32 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
   background: #fff; border: 1px solid var(--borde); border-radius: 6px; }
 .cal-form p { margin: 0; }
 .cal-fechas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+
+/* ===== Traducir frases (sección 10c de app.js) y ficha de palabra (ficha-palabra.js) ===== */
+.filtros-traducir { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 12px; }
+.filtros-traducir label { color: var(--suave); font-size: .9rem; }
+.tr-entrada { font-size: 1.3rem; resize: vertical; }
+.tr-palabras ~ .recordatorio { margin-top: 12px; }
+.tr-solucion { font-size: 1.3rem; font-weight: bold; margin: 4px 0 10px; }
+.tr-pregunta { font-weight: bold; margin: 18px 0 8px; }
+.sin-furigana rt { display: none; }
+/* La solución: un recuadro por palabra, alineados por abajo aunque unos lleven furigana y otros no */
+.tr-palabras { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 6px 0 10px; font-size: 1.45rem; }
+.pal { padding: 4px 9px; line-height: 1.5; border: 1px solid var(--borde); border-bottom-width: 3px; border-radius: 8px; background: var(--papel); }
+.pal rt { font-size: .5em; color: var(--suave); }
+.pal-sin { border-style: dashed; border-bottom-width: 1px; } /* sin ficha: no se puede tocar */
+.signo { padding-bottom: 6px; }
+/* Color según el tipo de palabra: en el borde del recuadro y en la etiqueta de su ficha */
+.pal-nombre, .pal-propio, .pal-numero { border-color: #6f8fd8; }
+.pal-pronombre, .pal-demostrativo, .pal-pregunta { border-color: #3fa3a3; }
+.pal-verbo, .pal-copula { border-color: #d4456b; }
+.pal-adjetivoI, .pal-adjetivoNa { border-color: #4aa56f; }
+.pal-adverbio, .pal-conector, .pal-expresion { border-color: #d99a2b; }
+.pal-particula, .pal-sufijo { border-color: #9aa1bd; }
+.fp-tipo { margin: 0; padding-right: 44px; color: var(--suave); }
+.fp-tipo .etiqueta { margin: 0 4px 0 0; font-size: .9rem; border-width: 2px; border-style: solid; background: var(--papel); }
+.fp-palabra { font-size: 2.4rem; margin: 10px 0 4px; overflow-wrap: anywhere; }
+.fp-palabra rt { font-size: .4em; color: var(--suave); }
+.fp-palabra .fk-voz { vertical-align: middle; padding: 6px 10px; }
+.fp-kanji { font-size: 1.4rem; }
+.fk-frases small { color: var(--suave); }

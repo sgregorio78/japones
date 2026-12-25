@@ -32,7 +32,7 @@ const NOMBRES_ACTIVIDAD = {
   adjetivos: "Frases con adjetivos", repasoAdjetivos: "Repaso de adjetivos", unoDeCuatroAdjetivos: "Uno de cuatro · Adjetivos",
   frasesNombres: "Frases con nombres", repasoNombres: "Repaso de nombres", unoDeCuatroNombres: "Uno de cuatro · Nombres",
   frasesVerbos: "Frases con verbos", repasoVerbos: "Repaso de verbos", unoDeCuatroVerbos: "Uno de cuatro · Verbos",
-  formaMasu: "Forma -masu", hablar: "Hablar", practica: "Práctica", teoria: "Teoría"
+  formaMasu: "Forma -masu", traducir: "Traducir frases", hablar: "Hablar", practica: "Práctica", teoria: "Teoría"
 };
 
 // Suma un ejercicio al día de hoy.

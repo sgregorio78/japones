@@ -19,10 +19,10 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, calendario, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v20`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v21`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -33,6 +33,9 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `datos/teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
 | `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 21/12), con las palabras de clase por tipo al final. No se sube a la web |
 | `curso/` | Materiales del Moodle del curso, por sección; índice en `curso/INDICE.md` y texto de los PDF en `curso/textos/`. Solo para estudio: no se sube a la web. Los apuntes de clase mandan |
+| `datos/frases.js` | Frases de "Traducir frases": `FRASES_DE_CLASE` (207) y `FRASES_DE_KANJI` (327, del documento de kanji del curso), separadas en palabras y con sus traducciones |
+| `datos/diccionario.js` | `DICCIONARIO`: las palabras de esas frases por tipo (nombre, verbo, partícula...), con kanji, significado y notas |
+| `js/ficha-palabra.js` | Separa las frases en palabras, reconoce las formas conjugadas y abre la ficha de cada palabra (`Palabras.separar`, `.html`, `.enlazar`, `.abrir`, `.coincide`) |
 | `js/practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `js/calendario.js` | Calendario: clases, práctica de cada día y entradas propias |
 | `js/escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
@@ -45,7 +48,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Traducir frases, Hablar, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Menú plegable: el título (日本語ノート, arriba a la izquierda) es un botón que oculta o muestra el menú (`mostrarMenu(true|false)` en la sección 13 de `app.js`; clase `menu-cerrado` en el `<body>`). En el móvil empieza oculto y se recoge solo al elegir una sección; en pantallas anchas empieza a la vista. Con el menú oculto, junto al título se ve la sección actual (`#seccion-actual`, lo pone `marcarMenu`). En el móvil, el aviso "Sin conexión / Sin usuario" va abajo a la derecha para no tapar el título.
@@ -151,6 +154,15 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Configuración → "Voz japonesa": elegir voz (`config.voz.nombre`, "" = automática), velocidad (`config.voz.velocidad`), botón "Probar la voz" y ayuda para instalar voces gratis.
 - Hablar (`verHablar`): sale una frase de clase en español (las de adjetivos.js y palabras.js, sin repetir) y se dice en japonés con el micrófono (SpeechRecognition: Chrome, Edge y Safari; en Chrome necesita internet). Lo reconocido se pasa a kana (`normalizarDicho`: diccionario de tarjetas, Unir, kanjis.js y una lista de palabras frecuentes; cifras como 100人 y 11時) y se compara con la frase (`parecido`, Levenshtein). Desde el 80 % (`UMBRAL_HABLAR`) cuenta como bien. "La he dicho bien" corrige un fallo del reconocedor. Solo puntúa el primer intento. Tipos: todas, adjetivos, nombres, verbos (`config.hablar.tipo`); frases por ronda en Configuración (`config.hablar.cantidad`).
 - Al cambiar de sección se apaga el micrófono (`pararMicro`).
+
+## Traducir frases (sección 10c de app.js)
+
+- Sale una frase en japonés o en español y se escribe la traducción. Al comprobar se ve la solución y si coincide exactamente, pero el acierto lo decide el usuario ("He acertado" / "He fallado").
+- Desplegables: dirección (mezcladas, a español, a japonés) y frases (todas, de clase, de kanji, de kanji hasta el N). Se guardan en `config.traducir`, con las frases por ronda, el furigana de la pregunta y la repetición de las falladas.
+- Comparación en español (`coincideEs`): no cuentan mayúsculas, tildes ni signos; vale cualquiera de las traducciones de la frase. En japonés (`Palabras.coincide`): cada palabra vale en kana, con sus kanji o en romaji.
+- Fichas: un kanji solo que esté en `KANJIS` abre la ficha de kanji; el resto, la de palabra (tipo, significado, forma en la frase, tabla de formas, otras frases y botón a la ficha de sus kanji).
+- Para añadir una frase: una línea en `frases.js` (el formato está explicado arriba del archivo). Si una palabra no está en `diccionario.js`, sale sin poder tocarla.
+- Del documento de kanji no están las palabras sueltas (富士山, 男女...), y se corrigieron algunas erratas; las que cambian el sentido llevan nota.
 
 ## Enlaces de interés (sección 11b de app.js)
 

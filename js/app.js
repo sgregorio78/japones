@@ -1,6 +1,6 @@
 /* JavaScript = la LÓGICA. Este archivo tiene 13 partes:
    1. Datos y configuración   2. Utilidades (y kanji)   3-6. Los 4 primeros tipos de ejercicio
-   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   11. Teoría   11b. Enlaces de interés   12. Configuración   13. Arranque, usuarios y menú */
+   7. Ordenar   8. Kanji en frases   9. Adjetivos (frases, repaso y "Uno de cuatro")   10. Práctica (y voz)   10b. Hablar   10c. Traducir frases   11. Teoría   11b. Enlaces de interés   12. Configuración   13. Arranque, usuarios y menú */
 "use strict"; // modo estricto: avisa de errores tontos
 
 // ================= 1. DATOS =================
@@ -84,6 +84,15 @@ const CONFIG_INICIAL = {
   hablar: {               // ejercicio "Hablar" (sección 10b)
     tipo: "todas",        // frases de clase: todas, adjetivos, nombres o verbos
     cantidad: 10          // frases por ronda
+  },
+  traducir: {             // ejercicio "Traducir frases" (sección 10c)
+    direccion: "mezcla",  // mezcla, aEspanol (de japonés a español) o aJapones
+    origen: "todas",      // todas, clase, kanji o kanjiHasta (las de kanji hasta el número configurado)
+    cantidad: 10,         // frases por ronda
+    furigana: true,       // ¿se ve la lectura de los kanji en la pregunta?
+    repetirFallos: true,
+    minEspera: 2,
+    maxEspera: 4
   },
   adjetivos: {            // "Frases con adjetivos"
     tipo: "mezcla",       // último tipo elegido: mezcla, simples, union, sustantivo o clase
@@ -2102,6 +2111,157 @@ function verHablar() {
   mostrar();
 }
 
+// ================= 10c. TRADUCIR FRASES (escribes la traducción y te corriges tú) =================
+// Sale una frase en japonés o en español y escribes su traducción. Al comprobar se ve la solución y si
+// coincide exactamente, pero decides tú si has acertado: una frase se puede traducir bien de muchas formas.
+// En la solución, cada palabra japonesa es un recuadro que abre su ficha (ficha-palabra.js).
+// Las frases están en frases.js y el significado de cada palabra en diccionario.js.
+const DIRECCIONES_TRADUCIR = { mezcla: "Mezcladas", aEspanol: "De japonés a español", aJapones: "De español a japonés" };
+
+// Todas las frases preparadas: { trozos, lectura, es: [traducciones], nota, k (kanji o ""), clase (true / false) }
+// Se preparan la primera vez que hacen falta y se guardan, porque separarlas en palabras lleva un momento.
+let frasesPreparadas = null;
+function frasesTraducir() {
+  if (!frasesPreparadas) {
+    const preparar = (jp, es, extra) => {
+      const trozos = Palabras.separar(jp);
+      return { trozos, lectura: Palabras.lectura(trozos), es: es.split("|"), nota: "", k: "", clase: false, ...extra };
+    };
+    frasesPreparadas = [
+      ...FRASES_DE_CLASE.map(([jp, es, nota = ""]) => preparar(jp, es, { nota, clase: true })),
+      ...FRASES_DE_KANJI.map(([k, jp, es, opciones]) => preparar(jp, es, { k, ...opciones }))
+    ];
+  }
+  return frasesPreparadas;
+}
+// Qué frases entran: [valor del desplegable, texto, condición]
+const ORIGENES_TRADUCIR = [
+  ["todas", () => "Todas", () => true],
+  ["clase", () => "De clase", (f) => f.clase],
+  ["kanji", () => "De kanji (todas)", (f) => f.k],
+  ["kanjiHasta", () => `De kanji (hasta el ${config.kanji.hasta})`, (f) => f.k && kanjiActivos().some((x) => x.k === f.k)]
+];
+const frasesDeOrigen = (valor) => frasesTraducir().filter((ORIGENES_TRADUCIR.find((o) => o[0] === valor) || ORIGENES_TRADUCIR[0])[2]);
+
+// --- Comparar en español: no cuentan las mayúsculas, las tildes ni los signos, y da igual "7" que "siete" ---
+const NUMEROS_ES = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13,
+  quince: 15, dieciseis: 16, diecinueve: 19, veinte: 20, veinticinco: 25, cincuenta: 50, ochenta: 80, cien: 100, mil: 1000 };
+function normalizarEs(t) {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") // separa las tildes de su letra y las quita
+    .replace(/(\d)\.(\d{3})/g, "$1$2")                                   // 9.000 → 9000
+    .replace(/[^a-z0-9+ ]/g, " ").trim().split(/\s+/).map((p) => NUMEROS_ES[p] || p).join(" ");
+}
+// Todas las formas de una traducción: con y sin lo que va entre paréntesis, y en masculino y en femenino ("profesor/a")
+function variantesEs(es) {
+  const conGenero = es.includes("/a")
+    ? [es.replace(/\/a/g, ""), es.replace(/([\p{L}]+)\/a/gu, (_, p) => (p.endsWith("o") ? p.slice(0, -1) : p) + "a")] : [es];
+  return conGenero.flatMap((t) => [t, t.replace(/\([^)]*\)/g, "")]).map(normalizarEs);
+}
+const coincideEs = (f, dada) => f.es.some((es) => variantesEs(es).includes(normalizarEs(dada)));
+
+// --- La pantalla del ejercicio ---
+function verTraducir() {
+  const c = config.traducir;
+  // Cada pregunta: la frase y hacia qué idioma se traduce (en "Mezcladas" se decide a cara o cruz)
+  const lista = mezclar(frasesDeOrigen(c.origen)).slice(0, c.cantidad)
+    .map((f) => ({ f, aJapones: c.direccion === "mezcla" ? Math.random() < 0.5 : c.direccion === "aJapones" }));
+  const total = lista.length;
+  const vistas = new Set(); // preguntas ya contestadas al menos una vez
+  let i = 0, puntos = 0, repasos = 0;
+  const cabecera = `<h2>Traducir frases</h2>
+    <div class="filtros-traducir">
+      <label>Traducir <select id="tr-direccion">${Object.entries(DIRECCIONES_TRADUCIR).map(([v, t]) =>
+        `<option value="${v}" ${v === c.direccion ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Frases <select id="tr-origen">${ORIGENES_TRADUCIR.map(([v, t]) =>
+        `<option value="${v}" ${v === c.origen ? "selected" : ""}>${esc(t())}: ${frasesDeOrigen(v).length}</option>`).join("")}</select></label>
+    </div>`;
+  // Al cambiar un desplegable se guarda la elección y empieza otra ronda
+  function conectarCabecera() {
+    $("#tr-direccion").onchange = (e) => { c.direccion = e.target.value; guardarConfig(); verTraducir(); };
+    $("#tr-origen").onchange = (e) => { c.origen = e.target.value; guardarConfig(); verTraducir(); };
+  }
+
+  function mostrar() {
+    if (i >= lista.length) {
+      app.innerHTML = `${cabecera}<h3>Resultado</h3><p class="grande">${puntos} / ${total}</p>
+        <p class="aviso">Aciertos a la primera.${c.repetirFallos ? ` Veces que se ha repetido una frase por fallarla: ${repasos}.` : ""}</p>
+        <button id="rep">Otra ronda</button>`;
+      conectarCabecera();
+      $("#rep").onclick = verTraducir;
+      return;
+    }
+    const p = lista[i], { f, aJapones } = p;
+    const esRepaso = vistas.has(p);
+    Palabras.fraseEnPantalla(f.lectura); // para que las fichas no la pongan de ejemplo
+    const botonesVoz = `<button type="button" class="tr-oir" aria-label="Escuchar la frase" title="Escuchar">🔊</button>
+      <button type="button" class="tr-lento" aria-label="Escuchar despacio" title="Escuchar despacio">🐢</button>`;
+    app.innerHTML = `${cabecera}
+      <p class="prog">${esRepaso ? "Repaso de una frase fallada" : `Frase ${vistas.size + 1} de ${total}`} · Tradúcela al ${aJapones ? "japonés" : "español"}</p>
+      ${aJapones ? `<p class="frase-kanji">${esc(f.es[0])}</p>`
+        : `<p class="frase-kanji ${c.furigana ? "" : "sin-furigana"}" lang="ja">${Palabras.html(f.trozos)}</p><div class="fila">${botonesVoz}</div>`}
+      <textarea id="resp" class="entrada tr-entrada" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" ${aJapones ? `lang="ja"` : ""}
+        placeholder="${aJapones ? "En japonés (o en romaji)" : "En español"}" aria-label="Tu traducción"></textarea>
+      ${aJapones ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}
+      <div class="fila" id="tr-botones"><button id="comp" class="principal">Comprobar</button><button id="no-se" class="secundario">${NO_LO_SE}</button></div>
+      <div id="resultado" hidden>
+        <p id="fb" class="fb" role="status"></p>
+        <p class="prog">Solución${aJapones ? "" : " (toca una palabra para ver su ficha)"}</p>
+        ${aJapones ? "" : `<p class="tr-solucion">${esc(f.es[0])}</p>`}
+        <div class="tr-palabras" lang="ja">${Palabras.html(f.trozos, { recuadros: true })}</div>
+        ${aJapones ? `<p class="prog">Toca una palabra para ver su ficha.</p><div class="fila">${botonesVoz}</div>` : ""}
+        ${f.nota ? `<p>${esc(f.nota)}</p>` : ""}
+        ${f.es.length > 1 ? `<details class="recordatorio"><summary>Otras traducciones que valen</summary>
+          <ul>${f.es.slice(1).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
+        <p class="tr-pregunta">¿Has acertado?</p>
+        <div class="fila"><button id="bien">✅ He acertado</button><button id="mal">❌ He fallado</button></div>
+      </div>`;
+    conectarCabecera();
+    Palabras.enlazar($(".tr-palabras"), f.trozos);
+    app.querySelectorAll(".tr-oir").forEach((b) => { b.onclick = () => hablar(Palabras.paraVoz(f.trozos), false); });
+    app.querySelectorAll(".tr-lento").forEach((b) => { b.onclick = () => hablar(Palabras.paraVoz(f.trozos), true); });
+
+    const entrada = $("#resp");
+    // Si escribes en romaji, debajo se ve cómo queda en hiragana
+    if (aJapones) entrada.oninput = () => { $("#vista").textContent = (/[a-z]/i.test(entrada.value) && romajiAKana(entrada.value, false)) || "\u00a0"; };
+
+    // Enseña la solución y dice si coincide. No puntúa: eso lo decides tú con los dos botones del final.
+    function corregir(dada) {
+      const exacta = !!dada && (aJapones ? Palabras.coincide(f.trozos, dada) : coincideEs(f, dada));
+      entrada.readOnly = true;
+      if (exacta) entrada.classList.add("ok");
+      $("#fb").textContent = !dada ? "Esta es la solución." : exacta ? "Coincide exactamente." : "No coincide exactamente. Compárala y decide tú si la das por buena.";
+      $("#fb").className = "fb " + (exacta ? "texto-ok" : "");
+      $("#tr-botones").hidden = true;
+      if (aJapones) $("#vista").hidden = true;
+      $("#resultado").hidden = false;
+      if (exacta) $("#bien").classList.add("principal"); // se destaca el botón más probable
+      if (!dada) $("#mal").classList.add("principal");
+      $("#resultado").scrollIntoView({ block: "nearest" });
+    }
+    // Apunta lo que has decidido y pasa a la siguiente
+    function puntuar(acierto) {
+      registrarActividad("traducir", acierto); // para el calendario
+      if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
+      if (!acierto && c.repetirFallos) { lista.splice(i + 1 + aleatorio(c.minEspera, c.maxEspera), 0, p); repasos++; }
+      i++;
+      mostrar();
+      window.scrollTo(0, 0);
+    }
+    $("#comp").onclick = () => { if (entrada.value.trim()) corregir(entrada.value.trim()); else entrada.focus(); };
+    $("#no-se").onclick = () => corregir("");
+    $("#bien").onclick = () => puntuar(true);
+    $("#mal").onclick = () => puntuar(false);
+    // Intro comprueba (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
+    entrada.onkeydown = (e) => {
+      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      if (!entrada.readOnly) $("#comp").click();
+    };
+    if (!esMovil()) entrada.focus(); // en el móvil no, para que el teclado no tape la frase
+  }
+  mostrar();
+}
+
 // ================= 11. TEORÍA (apuntes de clase) =================
 // Los apuntes están en teoria.js (TEORIA): bloques en el orden de las clases, cada uno con su categoría.
 // Arriba se elige qué ver: una categoría (hiragana, kanji, gramática...), una clase concreta o un texto a buscar.
@@ -2431,11 +2591,18 @@ function verConfiguracion() {
   const extraLecturas = `<label class="ajuste"><span>Número de frases por ronda</span>
     <input type="number" id="lecturas-cantidad" min="1" max="50" value="${config.lecturas.cantidad}"></label>`;
 
+  // Ajustes propios de "Traducir frases"
+  const extraTraducir = `<label class="ajuste"><span>Número de frases por ronda</span>
+      <input type="number" id="traducir-cantidad" min="1" max="50" value="${config.traducir.cantidad}"></label>
+    <label class="ajuste"><span>Mostrar la lectura de los kanji (furigana) en la pregunta</span>
+      <input type="checkbox" id="traducir-furigana" ${config.traducir.furigana ? "checked" : ""}></label>`;
+
   app.innerHTML = `
     <h2>Configuración</h2>
     ${bloque("test", "Test", "pregunta", "preguntas", extraTest)}
     ${extraKanji}
     ${bloque("lecturas", "Kanji en frases", "frase", "frases", extraLecturas)}
+    ${bloque("traducir", "Traducir frases", "frase", "frases", extraTraducir)}
     ${bloque("practica", "Práctica", "pregunta", "preguntas")}
     ${extraAdjetivos}
     ${extraPalabras}
@@ -2513,6 +2680,19 @@ function verConfiguracion() {
   };
   conectar("lecturas");
   conectar("practica");
+  conectar("traducir");
+  $("#traducir-cantidad").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.traducir.cantidad = Number.isNaN(n) ? config.traducir.cantidad : Math.min(50, Math.max(1, n)); // se limita a 1-50
+    e.target.value = config.traducir.cantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#traducir-furigana").onchange = (e) => {
+    config.traducir.furigana = e.target.checked;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
   // Muestra qué kanji entran con el número elegido
   const infoKanji = () => { $("#kanji-info").textContent = `Entran ${config.kanji.hasta} kanji: ${KANJIS.slice(0, config.kanji.hasta).map((x) => x.k).join("")}`; };
   infoKanji();
@@ -2834,6 +3014,7 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   repasoVerbos: () => verRepasoPalabras("verbos"),
   unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
   formaMasu: () => verFormaMasu(),
+  traducir: () => verTraducir(), // sección 10c
   hablar: () => verHablar(), // sección 10b
   enlaces: () => verEnlaces(), // sección 11b
   calendario: () => verCalendario(), // calendario.js
