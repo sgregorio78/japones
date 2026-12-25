@@ -3,7 +3,8 @@
 
      FichaKanji.abrir("日");                 // abre la ficha de 日
      FichaKanji.enlazar(elemento);          // convierte los kanji de un trozo de página en enlaces a su ficha
-     FichaKanji.animar(contenedor, "日");    // solo la animación del orden de los trazos (sin ventana)
+     FichaKanji.trazos("日");                // ventana con solo el orden de los trazos (desde los ejercicios)
+     FichaKanji.animar(contenedor, "日");    // la animación dentro de un trozo de página (sin ventana)
 
    El orden de los trazos sale de orden-trazos.js (datos de KanjiVG, licencia CC BY-SA 3.0), que solo se
    descarga la primera vez que hace falta. Para añadir kanji a ese archivo: herramientas/generar-orden-trazos.js.
@@ -157,6 +158,22 @@ const FichaKanji = (() => {
     ventana.addEventListener("click", (e) => { if (e.target === ventana) ventana.close(); });
   }
 
+  // Ventana pequeña con solo la animación del orden de los trazos. Se usa en todas partes menos en la ficha,
+  // que tiene su propio botón y enseña la animación dentro de ella.
+  function trazos(k) {
+    if (!ventana) crearVentana();
+    ventana.innerHTML = `
+      <div class="fk-contenido">
+        <button type="button" class="fk-cerrar" aria-label="Cerrar">✕</button>
+        <h3 class="fk-titulo-trazos">Orden de los trazos de <span lang="ja">${esc(k)}</span></h3>
+        <div class="fk-zona-trazos"></div>
+        <p class="esc-credito">Orden de los trazos: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0)</p>
+      </div>`;
+    ventana.querySelector(".fk-cerrar").onclick = () => ventana.close();
+    if (!ventana.open) ventana.showModal();
+    animar(ventana.querySelector(".fk-zona-trazos"), k);
+  }
+
   function abrir(k) {
     if (!ventana) crearVentana();
     const pos = KANJIS.findIndex((x) => x.k === k);
@@ -243,5 +260,5 @@ const FichaKanji = (() => {
     }
   }
 
-  return { abrir, enlazar, animar };
+  return { abrir, trazos, enlazar, animar };
 })();

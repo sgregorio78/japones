@@ -913,7 +913,7 @@ function verLecturas() {
 // Sale el significado de un kanji (y sus lecturas) y hay que escribirlo a mano en el recuadro.
 // Se preguntan todos los kanji hasta el número elegido en Configuración, en orden aleatorio y sin repetir.
 // No se pasa al siguiente hasta escribirlo bien. La puntuación cuenta los aciertos al primer intento.
-// Después de comprobar aparece "Orden de los trazos", que enseña la animación (ficha-kanji.js).
+// Después de comprobar aparece "Orden de los trazos", que enseña la animación en una ventana (ficha-kanji.js).
 function verEscribirKanji() {
   const lista = mezclar(kanjiActivos()); // cada kanji sale una sola vez
   const total = lista.length;
@@ -939,8 +939,7 @@ function verEscribirKanji() {
       <div id="pizarra"></div>
       <div class="fila"><button id="comp">Comprobar</button><button id="pista">Ver el kanji</button>
         <button id="ver-trazos" hidden>✍️ Orden de los trazos</button><button id="sig" hidden>Siguiente</button></div>
-      <p id="fb" class="fb"></p>
-      <div id="zona-trazos"></div>`;
+      <p id="fb" class="fb"></p>`;
     // "kanji" limita el reconocimiento a kanji (y hiragana), así acierta más
     const pizarra = Escritura.crear($("#pizarra"), { conjunto: "kanji" });
 
@@ -972,8 +971,7 @@ function verEscribirKanji() {
     // Orden de los trazos: si aún no lo ha escrito bien, verlo cuenta como pista (ya no es acierto a la primera)
     $("#ver-trazos").onclick = () => {
       if ($("#sig").hidden) fallado = true;
-      $("#ver-trazos").hidden = true;
-      FichaKanji.animar($("#zona-trazos"), x.k);
+      FichaKanji.trazos(x.k); // se abre en una ventana encima (se cierra con ✕, Esc o tocando fuera)
     };
     $("#sig").onclick = () => { i++; mostrar(); };
   }
