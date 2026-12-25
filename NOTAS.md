@@ -155,6 +155,12 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Hablar (`verHablar`): sale una frase de clase en español (las de adjetivos.js y palabras.js, sin repetir) y se dice en japonés con el micrófono (SpeechRecognition: Chrome, Edge y Safari; en Chrome necesita internet). Lo reconocido se pasa a kana (`normalizarDicho`: diccionario de tarjetas, Unir, kanjis.js y una lista de palabras frecuentes; cifras como 100人 y 11時) y se compara con la frase (`parecido`, Levenshtein). Desde el 80 % (`UMBRAL_HABLAR`) cuenta como bien. "La he dicho bien" corrige un fallo del reconocedor. Solo puntúa el primer intento. Tipos: todas, adjetivos, nombres, verbos (`config.hablar.tipo`); frases por ronda en Configuración (`config.hablar.cantidad`).
 - Al cambiar de sección se apaga el micrófono (`pararMicro`).
 
+## Reglas para todos los ejercicios (también los nuevos)
+
+- Huecos: siempre con `verHuecos`. "Comprobar" no se activa hasta rellenar todos los huecos; "No lo sé" cuenta como fallo. Al corregir se enseña la solución y ya no se mueven palabras ("Reintentar" empieza de nuevo).
+- Frases: al mostrar la solución se llama a `ponerSolucion(caja, frase, traduccion)`, que pone un recuadro por palabra (cada uno abre su ficha), 🔊 y 🐢. Lo usan Huecos, Ordenar, Kanji en frases, Hablar, Práctica (5, 6 y 7) y las frases del Test.
+- `Palabras.separarLibre` corta en palabras las frases que no están en `frases.js`, con el diccionario, las listas de la app y las tarjetas. Si una frase lleva kanji, hay que darle la lectura (campo `jp` en `practica.js`).
+
 ## Traducir frases (sección 10c de app.js)
 
 - Sale una frase en japonés o en español y se escribe la traducción. Al comprobar se ve la solución y si coincide exactamente, pero el acierto lo decide el usuario ("He acertado" / "He fallado").

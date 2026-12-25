@@ -8,6 +8,8 @@
      "romaji"  -> te dan kana y escribes el romaji
      "opcion"  -> elección múltiple: { pregunta, correcta, incorrectas }
      "ordenar" -> forma la frase con fichas: { es, frase: [...], intrusos: [...], otras: [[...]] }
+   "jp" (opcional) es la misma frase con la lectura de sus kanji, como en frases.js: "五{いつ}つ の ほん が あります。"
+   Hace falta en las frases con kanji para poder tocar cada palabra al ver la solución.
    "es" en las palabras es solo el significado, que se enseña después de contestar.
    Para cambiar algo, edita este archivo y recarga la página. */
 
@@ -168,19 +170,19 @@ const PRACTICA = {
         incorrectas: ["Buenos días.", "Hasta luego.", "Bienvenido."] },
       { pregunta: "それ は にほんご の ざっし です。", correcta: "Eso es una revista de japonés.",
         incorrectas: ["Esto es una revista de japonés.", "Eso es un libro de japonés.", "Eso es una revista de coreano."] },
-      { pregunta: "五つ の ほん が あります。", correcta: "Hay cinco libros.",
+      { pregunta: "五つ の ほん が あります。", jp: "五{いつ}つ の ほん が あります。", correcta: "Hay cinco libros.",
         incorrectas: ["Hay tres libros.", "Hay cinco lápices.", "Tengo cinco libros nuevos."] },
-      { pregunta: "その人 は たなかさん の おかあさん です。", correcta: "Esa persona es la madre del señor Tanaka.",
+      { pregunta: "その人 は たなかさん の おかあさん です。", jp: "その 人{ひと} は たなか さん の おかあさん です。", correcta: "Esa persona es la madre del señor Tanaka.",
         incorrectas: ["Esa persona es el padre del señor Tanaka.", "El señor Tanaka es su madre.", "Esa persona es la profesora del señor Tanaka."] },
       { pregunta: "バス で だいがく へ いきます。", correcta: "Voy a la universidad en autobús.",
         incorrectas: ["Voy a la universidad en tren.", "Vengo de la universidad en autobús.", "Voy al hospital en autobús."] },
       { pregunta: "きょう は なんようび ですか。", correcta: "¿Qué día de la semana es hoy?",
         incorrectas: ["¿Qué día del mes es hoy?", "¿Qué día de la semana es mañana?", "¿Hoy es viernes?"] },
-      { pregunta: "土曜日 は にほんご の クラス が ありますか。", correcta: "¿Hay clase de japonés el sábado?",
+      { pregunta: "土曜日 は にほんご の クラス が ありますか。", jp: "土曜日{どようび} は にほんご の クラス が あります か。", correcta: "¿Hay clase de japonés el sábado?",
         incorrectas: ["¿Hay clase de japonés el domingo?", "El sábado hay clase de japonés.", "¿Hay clase de coreano el sábado?"] },
-      { pregunta: "五月 一日 は わたし の たんじょうび です。", correcta: "El uno de mayo es mi cumpleaños.",
+      { pregunta: "五月 一日 は わたし の たんじょうび です。", jp: "五月{ごがつ} 一日{ついたち} は わたし の たんじょうび です。", correcta: "El uno de mayo es mi cumpleaños.",
         incorrectas: ["El cinco de enero es mi cumpleaños.", "El uno de mayo es tu cumpleaños.", "Mi cumpleaños es en mayo y en junio."] },
-      { pregunta: "三人 の がくせい は きっさてん に います。", correcta: "Los tres estudiantes están en la cafetería.",
+      { pregunta: "三人 の がくせい は きっさてん に います。", jp: "三人{さんにん} の がくせい は きっさてん に います。", correcta: "Los tres estudiantes están en la cafetería.",
         incorrectas: ["Hay tres estudiantes en la universidad.", "Los dos estudiantes están en la cafetería.", "Los tres profesores están en la cafetería."] },
       { pregunta: "おんがく が すきですか。", correcta: "¿Te gusta la música?",
         incorrectas: ["No me gusta la música.", "¿Te gustan los deportes?", "¿Tienes música?"] },
@@ -193,13 +195,13 @@ const PRACTICA = {
   p7: {
     titulo: "7. Ordena la frase y traduce", tipo: "ordenar",
     items: [
-      { es: "Hay dos gatos.", frase: ["二", "ひき", "の", "ねこ", "が", "います"], intrusos: [], oculta: true },
+      { es: "Hay dos gatos.", frase: ["二", "ひき", "の", "ねこ", "が", "います"], intrusos: [], oculta: true, jp: "二{に}ひき の ねこ が います。" },
       { es: "Allí hay un coche rojo y nuevo.", frase: ["あそこ", "に", "あか", "くて", "あたらしい", "くるま", "が", "あります"], intrusos: [], oculta: true,
         otras: [["あか", "くて", "あたらしい", "くるま", "が", "あそこ", "に", "あります"]] },
-      { es: "Ese bolso cuesta trescientos euros.", frase: ["その", "かばん", "は", "三百ユーロ", "です"], intrusos: [], oculta: true },
+      { es: "Ese bolso cuesta trescientos euros.", frase: ["その", "かばん", "は", "三百ユーロ", "です"], intrusos: [], oculta: true, jp: "その かばん は 三百{さんびゃく} ユーロ です。" },
       { es: "En la clase hay también mesas y sillas.", frase: ["クラス", "に", "つくえ", "も", "いす", "も", "あります"], intrusos: [], oculta: true,
         otras: [["クラス", "に", "いす", "も", "つくえ", "も", "あります"]] },
-      { es: "El cumpleaños de Carolina es el 9 de octubre.", frase: ["カロリナ", "さん", "の", "たんじょうび", "は", "十月", "九日", "です"], intrusos: [], oculta: true },
+      { es: "El cumpleaños de Carolina es el 9 de octubre.", frase: ["カロリナ", "さん", "の", "たんじょうび", "は", "十月", "九日", "です"], intrusos: [], oculta: true, jp: "カロリナ さん の たんじょうび は 十月{じゅうがつ} 九日{ここのか} です。" },
       { es: "Mi amigo (o amiga) vive en Málaga.", frase: ["わたし", "の", "ともだち", "は", "マラガ", "に", "すんでいます"], intrusos: [], oculta: true,
         otras: [["マラガ", "に", "わたし", "の", "ともだち", "は", "すんでいます"]] }
     ]

@@ -453,6 +453,8 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 .tr-entrada { font-size: 1.3rem; resize: vertical; }
 .tr-palabras ~ .recordatorio { margin-top: 12px; }
 .tr-solucion { font-size: 1.3rem; font-weight: bold; margin: 4px 0 10px; }
+.solucion { margin-bottom: 14px; } /* la misma frase con recuadros, en los demás ejercicios (ponerSolucion) */
+#comp:disabled { opacity: .5; }    /* Huecos: todavía quedan huecos vacíos */
 .tr-pregunta { font-weight: bold; margin: 18px 0 8px; }
 .sin-furigana rt { display: none; }
 /* La solución: un recuadro por palabra, alineados por abajo aunque unos lleven furigana y otros no */

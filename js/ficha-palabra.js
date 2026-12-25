@@ -1,6 +1,7 @@
 /* FICHA DE PALABRA: separa las frases de frases.js en palabras y enseña la ficha de cada una en una ventana.
 
      Palabras.separar("水{みず} を のみます。")   // la frase en trozos, cada uno con su entrada del diccionario
+     Palabras.separarLibre("これは ほんです。", "Esto es un libro.")   // lo mismo con una frase de cualquier otro ejercicio
      Palabras.html(trozos, { recuadros: true })    // la frase en HTML, con furigana y un recuadro por palabra
      Palabras.enlazar(elemento, trozos)            // hace que al tocar un recuadro se abra su ficha
      Palabras.abrir(trozo)                         // abre la ficha: si es un kanji solo, la del kanji (ficha-kanji.js)
@@ -108,9 +109,9 @@ const Palabras = (() => {
 
   // Tarjetas cuya palabra se escribe igual que una del diccionario pero es OTRA palabra: no tienen ficha.
   // Cada una es "anverso|reverso". Si se añade la palabra a diccionario.js (はな2: ["鼻", "nariz"]), se quita de aquí.
-  const OTRA_PALABRA = new Set(["あの|Esto...", "さん|Tres", "かい|Vez/veces (sufijo)", "かい|Planta, piso", "こ|Sufijo general para contar",
+  const OTRA_PALABRA = new Set(["あの|Esto...", "かい|Vez/veces (sufijo)", "かい|Planta, piso", "こ|Sufijo general para contar",
     "はい|Sufijo para contar vasos, copas, tazas...", "や|Sufijo que indica establecimiento", "じ|Sufijo para indicar la hora",
-    "はな|Nariz", "は|Diente", "かみ|Dios", "と|Puerta", "した|Lengua", "たつ|Dragón"]);
+    "はな|Nariz", "ご|Idioma", "は|Diente", "かみ|Dios", "と|Puerta", "した|Lengua", "たつ|Dragón"]);
   // La palabra de una tarjeta { anverso, reverso, kanji }, lista para abrir(), o null si no está en el diccionario
   function deTarjeta(t) {
     if (OTRA_PALABRA.has(`${t.anverso}|${t.reverso}`)) return null;
@@ -138,6 +139,103 @@ const Palabras = (() => {
       return { marcado, texto: marcado.replace(LECTURA, "$1"), lectura, ...(buscar(lectura, clave) || { p: null, forma: "" }) };
     }));
   }
+  // ----- Frases de los demás ejercicios (huecos, ordenar, hablar...) -----
+  // No están escritas palabra a palabra como las de frases.js ("あかくなかったです"), así que hay que buscar los cortes.
+  // Además del diccionario se usan las listas de adjetivos, nombres y verbos de la app y las tarjetas.
+  let vocabulario = null, conocidas = null; // se preparan la primera vez que hacen falta
+  function prepararVocabulario() {
+    vocabulario = new Map(); // forma → [{ p, forma, extra }]
+    const anadir = (forma, dato) => { if (!vocabulario.has(forma)) vocabulario.set(forma, []); vocabulario.get(forma).push(dato); };
+    entradas.forEach((p) => { if (!formasDe(p).some(([f]) => f === p.jp)) anadir(p.jp, { p, forma: "" }); });
+    porForma.forEach((lista, forma) => lista.forEach((d) => anadir(forma, d)));
+    const extra = (jp, es, kanji, tipo, grupo = 0) => {
+      const ya = (vocabulario.get(jp) || []).some(({ p }) => p.jp === jp && p.es.toLowerCase() === es.toLowerCase());
+      if (ya) return;
+      const p = { clave: jp, jp, kanji: kanji || "", es, tipo, grupo, nota: "" }, formas = formasDe(p);
+      (formas.length ? formas : [[jp, ""]]).forEach(([forma, texto]) => anadir(forma, { p, forma: texto, extra: true }));
+    };
+    listaAdjetivos().forEach((a) => extra(a.jp, a.es, a.kanji, a.tipo === "i" ? "adjetivoI" : "adjetivoNa"));
+    PALABRAS.nombres.lista().forEach((n) => extra(n.jp, n.es, n.kanji, "nombre"));
+    PALABRAS.verbos.lista().forEach((v) => extra(v.jp, v.es, v.kanji, "verbo", v.g));
+    // Las tarjetas no dicen qué tipo de palabra son. Las de una letra no: は (diente) se confundiría con la partícula.
+    // Y las que son una frase (げんきです) tampoco: se cortan como las demás.
+    datos.tarjetas.forEach((t) => {
+      const jp = t.anverso.replace(/\s*\(.*\)\s*$/, "");
+      if (jp.length > 1 && !/です| /.test(jp) && !vocabulario.has(jp)) extra(jp, t.reverso.split(" · ")[0], t.kanji, "otra");
+    });
+    // Precios: さんじゅうごえん → 三十五円
+    const CIFRA = ["", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+    for (let n = 1; n < 100; n++) {
+      const d = Math.floor(n / 10), u = n % 10;
+      const jp = (d > 1 ? CIFRA[d] : "") + (d ? "じゅう" : "") + (u === 4 ? "よ" : CIFRA[u]) + "えん"; // 4 yenes: よえん
+      extra(jp, `${n} ${n === 1 ? "yen" : "yenes"}`, aNumeroKanji(n) + "円", "numero");
+    }
+  }
+  // Principio de cada palabra española: así "Necesito" se parece a "necesitar"
+  const raices = (es) => es.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
+  // Corta un trozo sin espacios en palabras, eligiendo el reparto más barato: pocas palabras, conocidas y en un
+  // orden normal (las partículas detrás). "pistas" son las raíces de la traducción, para elegir entre las que se
+  // escriben igual (はし: puente o palillos); "antes" es la palabra anterior de la frase.
+  function cortar(t, pistas, antes) {
+    const mejor = [{ coste: 0, trozos: [] }];
+    for (let i = 0; i < t.length; i++) {
+      const base = mejor[i];
+      const probar = (fin, coste, trozo) => {
+        if (!mejor[fin] || base.coste + coste < mejor[fin].coste) mejor[fin] = { coste: base.coste + coste, trozos: [...base.trozos, trozo] };
+      };
+      const ultimo = base.trozos.at(-1);
+      // Letra desconocida: se junta con las desconocidas de al lado
+      if (ultimo && !ultimo.p) {
+        if (!mejor[i + 1] || base.coste + 4 < mejor[i + 1].coste) {
+          mejor[i + 1] = { coste: base.coste + 4, trozos: [...base.trozos.slice(0, -1), { p: null, forma: "", lectura: ultimo.lectura + t[i] }] };
+        }
+      } else probar(i + 1, 6, { p: null, forma: "", lectura: t[i] });
+      for (let fin = i + 1; fin <= t.length; fin++) {
+        const lectura = t.slice(i, fin);
+        (vocabulario.get(lectura) || []).forEach(({ p, forma, extra }) => {
+          const detras = PEGADOS.includes(p.tipo);
+          const previa = (ultimo || antes || {}).lectura;
+          let coste = 1 + (extra ? 0.2 : 0);
+          if (forma.startsWith("raíz")) coste += 2;               // みせ es «tienda», no la raíz de みせる
+          if (detras && i === 0 && fin < t.length) coste += 3;    // una partícula no empieza la palabra
+          if (detras && i === 0 && (!antes || antes.signo)) coste += 1; // ni la frase: いち、に、さん
+          if (!detras && i > 0) coste += 1.5;                     // ni hay dos palabras seguidas sin espacio
+          if (raices(p.es).some((r) => pistas.includes(r))) coste -= 0.6;
+          if (p.clave === "きる2" && previa === "を") coste -= 0.5; // コートを きます: ponerse, no venir
+          probar(fin, coste, { p, forma, lectura });
+        });
+      }
+    }
+    return mejor[t.length].trozos.map((x) => ({ marcado: x.lectura, texto: x.lectura, ...x }));
+  }
+  // "frase" puede llevar los [corchetes] de los huecos. "es" es su traducción (opcional).
+  function separarLibre(frase, es = "") {
+    if (!vocabulario) prepararVocabulario();
+    if (frase.includes("{")) { // escrita como las de frases.js
+      return separar(frase.replace(/\}(?=です)/g, "} ").replace(/\}を/g, "} を ")).flatMap((t) => {
+        if (t.signo || t.p) return [t];
+        if (vocabulario.has(t.lectura)) return [{ ...t, ...vocabulario.get(t.lectura)[0] }];
+        return t.texto === t.lectura ? cortar(t.lectura, raices(es), null) : [t]; // sin kanji (たんじょうびは): se puede cortar
+      });
+    }
+    const clave = (t) => aHiragana(limpiar(t));
+    if (!conocidas) {
+      conocidas = new Map();
+      frasesTraducir().forEach((f) => [f.lectura, texto(f.trozos)].forEach((t) => conocidas.set(clave(t), f.trozos)));
+    }
+    const limpia = frase.replace(/[\[\]]/g, "");
+    const conocida = conocidas.get(clave(limpia)); // la misma frase está en frases.js: allí los cortes están hechos a mano
+    if (conocida) return conocida;
+    const pistas = raices(es), trozos = [];
+    limpia.replace(/(では|じゃ) (?=ありません)/g, "$1").replace(/ (?=くて)/g, "") // fichas sueltas: では ありません, あか くて
+      .replace(/(?<=^|\s)((?:いち|に|さん|よん|ご|ろく|なな|はち|きゅう|じゅう) )+よ?えん(?=\s|$)/g, (t) => t.replace(/ /g, "")) // fichas de los precios
+      .split(/\s+/).forEach((t) => t.split(SIGNOS).filter(Boolean).forEach((x) => {
+        if (SIGNOS.test(x)) trozos.push({ signo: x });
+        else trozos.push(...cortar(x, pistas, trozos.at(-1)));
+      }));
+    return trozos;
+  }
+
   const texto = (trozos) => trozos.map((t) => t.signo || t.texto).join("");     // 水をのみます。
   const lectura = (trozos) => trozos.map((t) => t.signo || t.lectura).join(""); // みずをのみます。
 
@@ -207,7 +305,7 @@ const Palabras = (() => {
   // ================= 4. LA FICHA =================
   const TIPOS = { nombre: "Nombre", propio: "Nombre propio", pronombre: "Pronombre", demostrativo: "Demostrativo", pregunta: "Palabra para preguntar",
     verbo: "Verbo", copula: "Verbo ser", adjetivoI: "Adjetivo en い", adjetivoNa: "Adjetivo en な", adverbio: "Adverbio", particula: "Partícula",
-    conector: "Conector", numero: "Número y contador", sufijo: "Sufijo", expresion: "Expresión" };
+    conector: "Conector", numero: "Número y contador", sufijo: "Sufijo", expresion: "Expresión", otra: "Palabra" };
   const GRUPOS = { 1: "grupo 1", 2: "grupo 2", 3: "grupo 3 (irregular)" };
 
   // Tabla con las cuatro formas básicas: [afirmativo, negativo] en presente y en pasado
@@ -267,5 +365,5 @@ const Palabras = (() => {
     ventana.scrollTop = 0;
   }
 
-  return { separar, texto, lectura, paraVoz, coincide, html, enlazar, abrir, deTarjeta, fraseEnPantalla: (l) => { fraseActual = l; } };
+  return { separar, separarLibre, texto, lectura, paraVoz, coincide, html, enlazar, abrir, deTarjeta, fraseEnPantalla: (l) => { fraseActual = l; } };
 })();

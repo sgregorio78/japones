@@ -9,6 +9,8 @@
    Para que una palabra nueva se pueda tocar en el ejercicio, basta con añadirla aquí. */
 const DICCIONARIO = {
   nombre: {
+    // De los ejercicios de ordenar y de huecos
+    たな: ["", "estantería"], スマホ: ["", "móvil, smartphone"], サラダ: ["", "ensalada"], バナナ: ["", "plátano"], あまのがわ: ["天の川", "la Vía Láctea"], あかちゃん: ["赤ちゃん", "bebé"], かえる2: ["", "rana"], かんこくご: ["韓国語", "coreano (idioma)", "País + ご = idioma de ese país."], ちゅうごくじん: ["中国人", "chino/a (persona)", "País + じん = persona de ese país."],
     // Personas y familia
     ひと: ["人", "persona"], かた: ["方", "persona (respetuoso)"], がくせい: ["学生", "estudiante"], せんせい: ["先生", "profesor/a"],
     べんごし: ["弁護士", "abogado/a"], いしゃ: ["医者", "médico/a"], かいしゃいん: ["会社員", "oficinista"], かしゅ: ["歌手", "cantante"],
@@ -78,6 +80,7 @@ const DICCIONARIO = {
     こだい: ["古代", "antigüedad, época antigua"], えいえん: ["永遠", "eternidad"], ちから: ["力", "fuerza"], そうぞうりょく: ["想像力", "imaginación"], おこない: ["行い", "comportamiento, conducta"], はんぶん: ["半分", "la mitad"], たすう: ["多数", "gran número, mayoría"], ちゃいろ: ["茶色", "marrón"]
   },
   propio: {
+    ミゲル: ["", "Miguel (nombre)"], カロリナ: ["", "Carolina (nombre)"], マラガ: ["", "Málaga"],
     さくら: ["", "Sakura (nombre)"], さやか: ["", "Sayaka (nombre)"], けいこ: ["", "Keiko (nombre)"], くみこ: ["", "Kumiko (nombre)"], さちこ: ["", "Sachiko (nombre)"], はるか: ["", "Haruka (nombre)"],
     たなか: ["田中", "Tanaka (apellido)"], うえだ: ["上田", "Ueda (apellido)"], やまだ: ["山田", "Yamada (apellido)"], たかだ: ["高田", "Takada (apellido)"], Aさん: ["", "el señor o la señora A"],
     にほん: ["日本", "Japón"], きょうと: ["京都", "Kioto"], とうきょう: ["東京", "Tokio"], ふくしま: ["福島", "Fukushima"], ふじさん: ["富士山", "monte Fuji"], ちゅうごく: ["中国", "China"], フランス: ["", "Francia"], イタリア: ["", "Italia"], ベルギー: ["", "Bélgica"], パリ: ["", "París"], バルセロナ: ["", "Barcelona"],
@@ -97,6 +100,7 @@ const DICCIONARIO = {
     なんじ: ["何時", "qué hora"], なんようび: ["何曜日", "qué día de la semana"], なんにん: ["何人", "cuántas personas"], なんぞく: ["何足", "cuántos pares (de zapatos, calcetines)"]
   },
   verbo: {
+    かえる: ["帰る", "volver", 1],
     ある: ["", "haber, tener, estar (cosas y plantas)", 1, "Para personas y animales se usa いる."], いる: ["", "haber, tener, estar (personas y animales)", 2, "Para cosas y plantas se usa ある."], いる2: ["要る", "necesitar", 1, "Lleva が: おかねがいります。"], する: ["", "hacer", 3],
     いく: ["行く", "ir", 1], くる: ["来る", "venir", 3], でる: ["出る", "salir", 2], だす: ["出す", "sacar; enviar (una carta)", 1], はいる: ["入る", "entrar", 1], いれる: ["入れる", "meter", 2], のる: ["乗る", "subir (a un vehículo), montar", 1, "Lleva に: 電車にのる。"], おりる: ["降りる", "bajar (de un vehículo)", 2], のぼる: ["登る", "subir, escalar", 1], わたる: ["渡る", "cruzar", 1], まがる: ["曲がる", "girar, torcer", 1], とぶ: ["飛ぶ", "volar", 1],
     あるく: ["歩く", "caminar", 1], はしる: ["走る", "correr", 1], およぐ: ["泳ぐ", "nadar", 1], たつ: ["立つ", "ponerse de pie", 1], すすむ: ["進む", "avanzar", 1], かよう: ["通う", "ir con regularidad (a clase, al trabajo)", 1], さんぽする: ["散歩する", "pasear", 3],
@@ -126,13 +130,15 @@ const DICCIONARIO = {
     で: ["", "en (donde se hace algo); en, con (medio); por (causa)", "1) Lugar de una acción: 川でおよぎます。 2) Medio: タクシーで行きました。 3) Causa: びょうきで休みました。"], へ: ["", "a, hacia", "Dirección de un movimiento. Se escribe へ, pero se lee «e»."],
     の: ["", "de", "Une nombres, en orden contrario al español: せんせいのほん = «el libro del profesor»."], の2: ["", "convierte la frase en una explicación o en un nombre", "のか al final de una pregunta pide una explicación: «¿por qué será que...?»."],
     と: ["", "y; con; cita de lo que se dice", "1) Une nombres en una lista completa. 2) «Con» alguien. 3) Va detrás de lo que alguien dice: 〜と言いました。"], と2: ["", "si, cuando", "Detrás de un verbo: cuando pasa lo primero, siempre pasa lo segundo."],
-    や: ["", "y (lista incompleta)", "Se nombran solo algunos ejemplos; suele acabar en など."], など: ["", "etcétera"], も: ["", "también; tampoco"], か: ["", "marca la pregunta", "Va al final de la frase y hace de signo de interrogación."], ね: ["", "¿verdad?, ¿no?", "Al final de la frase, busca que el otro esté de acuerdo."],
+    や: ["", "y (lista incompleta)", "Se nombran solo algunos ejemplos; suele acabar en など."], など: ["", "etcétera"], も: ["", "también; tampoco"], よ: ["", "¡...!, ¿eh? (énfasis)", "Al final de la frase, da una información nueva o insiste en ella."], か: ["", "marca la pregunta", "Va al final de la frase y hace de signo de interrogación."], ね: ["", "¿verdad?, ¿no?", "Al final de la frase, busca que el otro esté de acuerdo."],
     から: ["", "desde; porque", "1) Punto de partida en el tiempo o el espacio. 2) Detrás de una frase, da el motivo: おいしいですから。"], まで: ["", "hasta"], ごろ: ["", "sobre, hacia (una hora)", "Aproxima un momento: 7じごろ = «sobre las 7»."], ぐらい: ["", "más o menos, unos", "Aproxima una cantidad: 5キロぐらい = «unos 5 kilos»."], だけ: ["", "solo, solamente"], ばっかり: ["", "nada más que, solo"],
     として: ["", "como, en calidad de"], について: ["", "sobre, acerca de"], とは: ["", "«eso de...»", "Presenta la palabra que se va a definir: Nとは何ですか = «¿qué es N?»."], ように: ["", "como, igual que", "Nのように compara: 人魚のように = «como una sirena»."]
   },
   sufijo: { さん: ["", "señor, señora", "Va detrás del nombre o del apellido de otra persona. Nunca del propio."] },
   conector: { そして: ["", "y, además", "Al principio de una frase, añade algo a lo anterior."] },
   numero: {
+    // De los ejercicios de ordenar y de huecos
+    ご: ["五", "cinco"], さん2: ["三", "tres"], さんびゃく: ["三百", "trescientos", "100 es ひゃく, pero 300 se dice さんびゃく."], ろくじ: ["六時", "las seis"], "2リットル": ["", "2 litros"], ひとり: ["一人", "una persona", "Contador de personas: 人 (にん)."], ふたり: ["二人", "dos personas", "Contador de personas: 人 (にん)."], よにん: ["四人", "cuatro personas", "Contador de personas: 人 (にん)."], ろくにん: ["六人", "seis personas", "Contador de personas: 人 (にん)."], ななにん: ["七人", "siete personas", "Contador de personas: 人 (にん)."], はちにん: ["八人", "ocho personas", "Contador de personas: 人 (にん)."], きゅうにん: ["九人", "nueve personas", "Contador de personas: 人 (にん)."], じゅうにん: ["十人", "diez personas", "Contador de personas: 人 (にん)."], いっぴき: ["一匹", "uno (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], さんびき: ["三匹", "tres (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], よんひき: ["四匹", "cuatro (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], ごひき: ["五匹", "cinco (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], ろっぴき: ["六匹", "seis (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], ななひき: ["七匹", "siete (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], はっぴき: ["八匹", "ocho (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], きゅうひき: ["九匹", "nueve (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."], じゅっぴき: ["十匹", "diez (animales pequeños)", "Contador de animales pequeños: 匹 (ひき, びき, ぴき)."],
     いち: ["一", "uno"], に2: ["二", "dos"],
     // Contador general de cosas (つ)
     ひとつ: ["一つ", "uno (cosa)", "Contador general de cosas: ひとつ, ふたつ, みっつ, よっつ, いつつ, むっつ, ななつ, やっつ, ここのつ, とお."], ふたつ: ["二つ", "dos (cosas)", "Contador general de cosas (つ)."], みっつ: ["三つ", "tres (cosas)", "Contador general de cosas (つ)."], よっつ: ["四つ", "cuatro (cosas)", "Contador general de cosas (つ)."], いつつ: ["五つ", "cinco (cosas)", "Contador general de cosas (つ)."], むっつ: ["六つ", "seis (cosas)", "Contador general de cosas (つ)."], ななつ: ["七つ", "siete (cosas)", "Contador general de cosas (つ)."], やっつ: ["八つ", "ocho (cosas)", "Contador general de cosas (つ)."], ここのつ: ["九つ", "nueve (cosas)", "Contador general de cosas (つ)."], とお: ["十", "diez (cosas)", "Contador general de cosas. Es el único que no acaba en つ."],
@@ -150,6 +156,7 @@ const DICCIONARIO = {
     いつか: ["五日", "día 5 del mes", "Los días del 1 al 10 tienen lectura propia."], じゅういちにち: ["十一日", "día 11 del mes"], じゅうさんにち: ["十三日", "día 13 del mes"], じゅうろくにち: ["十六日", "día 16 del mes"], にじゅうごにち: ["二十五日", "día 25 del mes"], さんびゃくろくじゅうごにち: ["三百六十五日", "365 días"], しがつ: ["四月", "abril", "Se dice しがつ, no «よんがつ»."], ごがつ: ["五月", "mayo"], くがつ: ["九月", "septiembre", "Se dice くがつ, no «きゅうがつ»."], さんかげつ: ["三か月", "tres meses (duración)", "か月 (かげつ) cuenta meses de duración."], いちねん: ["一年", "un año"], にねんまえ: ["二年前", "hace dos años", "Duración + 前 (まえ) = «hace...»."], にせんにじゅうねん: ["二〇二〇年", "año 2020"], せんきゅうひゃくきゅうじゅうねん: ["一九九〇年", "año 1990"]
   },
   expresion: {
+    おはよう: ["", "buenos días"], ありがとう: ["", "gracias"], ございます: ["", "da cortesía a おはよう y ありがとう"], よろしく: ["", "encantado/a; cuento contigo", "Se usa al presentarse o al pedir un favor."],
     はい: ["", "sí"], いいえ: ["", "no"], すみません: ["", "perdone, perdón; gracias"], はじめまして: ["", "encantado/a (al conocer a alguien)"], おさき: ["お先", "antes (respetuoso)", "Es 先 (antes) con la お de cortesía."], しつれいします: ["失礼します", "con permiso, disculpe", "Literalmente «hago una descortesía»."], おつかれさまでした: ["お疲れさまでした", "gracias por tu esfuerzo", "Se dice a los compañeros al terminar el trabajo."],
     ください: ["下さい", "por favor, deme", "1) Nを + ください: pedir una cosa. 2) Verbo en forma て + ください: pedir que alguien haga algo."], おねがいします: ["お願いします", "por favor"], おまち: ["お待ち", "esperar (muy cortés)", "Viene de まつ (esperar). おまちください = «espere, por favor»."], いただきます: ["", "itadakimasu", "Se dice antes de empezar a comer."], ごちそうさま: ["", "gochisosama", "Se dice al terminar de comer, para dar las gracias por la comida."], おめでとう: ["", "felicidades"],
     おげんき: ["お元気", "¿bien?, ¿con salud?", "Es 元気 con la お de cortesía. Sobre uno mismo se dice げんき, sin お."]

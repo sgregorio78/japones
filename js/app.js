@@ -212,6 +212,24 @@ function conectarVerOpciones() {
   ver.onclick = () => { ver.hidden = true; $(".opciones").hidden = false; app.querySelector(".op").focus(); };
   ver.focus();
 }
+// Enseña una frase ya resuelta como en "Traducir frases": un recuadro por palabra, que abre su ficha.
+// Se usa en todos los ejercicios con frases al mostrar la solución; en uno nuevo basta con llamarla.
+//   caja: elemento donde se pone   jp: la frase en japonés (puede llevar los [corchetes] de los huecos),
+//       o sus trozos si ya está separada (frasesTraducir)
+//   es: su traducción, para elegir bien entre palabras que se escriben igual   verEs: enseñarla también
+function ponerSolucion(caja, jp, es = "", verEs = false) {
+  const trozos = typeof jp === "string" ? Palabras.separarLibre(jp, es) : jp;
+  Palabras.fraseEnPantalla(Palabras.lectura(trozos)); // para que las fichas no la pongan de ejemplo
+  caja.innerHTML = `${verEs && es ? `<p class="tr-solucion">${esc(es)}</p>` : ""}
+    <div class="tr-palabras" lang="ja">${Palabras.html(trozos, { recuadros: true })}</div>
+    ${trozos.some((t) => t.p) ? `<p class="prog">Toca una palabra para ver su ficha.</p>` : ""}
+    <div class="fila"><button type="button" class="tr-oir" aria-label="Escuchar la frase" title="Escuchar">🔊</button>
+      <button type="button" class="tr-lento" aria-label="Escuchar despacio" title="Escuchar despacio">🐢</button></div>`;
+  caja.hidden = false;
+  Palabras.enlazar(caja.querySelector(".tr-palabras"), trozos);
+  caja.querySelector(".tr-oir").onclick = () => hablar(Palabras.paraVoz(trozos), false);
+  caja.querySelector(".tr-lento").onclick = () => hablar(Palabras.paraVoz(trozos), true);
+}
 function vacio() {
   app.innerHTML = `<p class="aviso">Aún no hay ejercicios de este tipo. Añade alguno en el archivo ejemplos.js.</p>`;
 }
@@ -414,6 +432,7 @@ function verTest(grupo = "todo") {
       <h2>${esc(p.pregunta)}</h2>
       ${opcionesHtml(opciones)}
       <p id="fb" class="fb"></p>
+      <div id="solucion" class="solucion" hidden></div>
       <button id="sig" hidden>Siguiente</button>`;
 
     conectarGrupo();
@@ -437,6 +456,9 @@ function verTest(grupo = "todo") {
         const sig = p.pregunta.match(/¿Qué significa (.+)\?/), dice = p.pregunta.match(/«(.+)»/);
         const dibujo = sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
         if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
+        // Si se pregunta por una frase (lleva espacios: これは なんですか), se puede ver palabra a palabra
+        const frase = sig ? sig[1] : dice ? p.correcta : "";
+        if (frase.includes(" ")) ponerSolucion($("#solucion"), frase, sig ? p.correcta : dice[1]);
         if (acierto) {
           $("#fb").textContent = "¡Correcto!";
         } else {
@@ -671,6 +693,8 @@ function verUnir(pos = 0) {
 // ================= 6. TIPO 4: COMPLETAR HUECOS (arrastrar palabras) =================
 // "tipo" es "huecos" (frases de ejemplos.js) o uno de los generados: "adjetivos" (adjetivos.js),
 // "frasesNombres" o "frasesVerbos" (palabras.js). Los generados llevan arriba su cabecera (CABECERAS_HUECOS).
+// Cualquier ejercicio de huecos nuevo debe usar esta función, para que funcione igual: "Comprobar" solo con todos
+// los huecos rellenos, "No lo sé" (cuenta como fallo) y la solución con una ficha por palabra.
 function verHuecos(pos = 0, tipo = "huecos") {
   if (!datos[tipo].length) return vacio();
   const ej = datos[tipo][sesion[tipo].orden[pos]];
@@ -696,14 +720,20 @@ function verHuecos(pos = 0, tipo = "huecos") {
     <h2>${cabecera ? cabecera.titulo : "Traduce la frase: arrastra cada palabra a su hueco"}</h2>
     <div class="frase">${fraseHtml}</div>
     <div class="banco">${palabras.map((p) => `<span class="palabra" draggable="true">${esc(p)}</span>`).join("")}</div>
-    <div class="fila"><button id="comp">Comprobar</button><button id="reint">Reintentar</button></div>
-    <p id="fb" class="fb"></p>`;
+    <div class="fila"><button id="comp" disabled title="Rellena todos los huecos para comprobar">Comprobar</button>
+      <button id="no-se">${NO_LO_SE}</button><button id="reint">Reintentar</button></div>
+    <p id="fb" class="fb" role="status"></p>
+    <div id="solucion" class="solucion" hidden></div>`;
   conectarBarra(tipo, pos, (p) => verHuecos(p, tipo));
   if (cabecera) $("#tipo-frases").onchange = (e) => cabecera.abrir(e.target.value); // cambiar el tipo de frase
 
   const banco = $(".banco");
   let arrastrada = null; // palabra que se está arrastrando
   let elegida = null;    // palabra elegida con un clic (útil en el móvil, donde arrastrar falla)
+  let terminado = false; // true cuando ya se ha enseñado la solución: no se mueve nada más
+
+  // "Comprobar" solo se activa cuando no queda ningún hueco vacío. Se llama cada vez que se mueve una palabra.
+  const revisar = () => { $("#comp").disabled = [...app.querySelectorAll(".hueco")].some((h) => !h.firstElementChild); };
 
   // Poner una palabra en un hueco; si ya había otra, vuelve al banco
   function colocar(hueco, palabra) {
@@ -711,12 +741,14 @@ function verHuecos(pos = 0, tipo = "huecos") {
     hueco.appendChild(palabra);
     palabra.classList.remove("sel");
     elegida = null;
+    revisar();
   }
 
   app.querySelectorAll(".palabra").forEach((p) => {
     p.ondragstart = () => { arrastrada = p; };
     p.onclick = () => {
-      if (p.parentElement !== banco) { banco.appendChild(p); return; } // en un hueco: devolver
+      if (terminado) return;
+      if (p.parentElement !== banco) { banco.appendChild(p); revisar(); return; } // en un hueco: devolver
       if (elegida) elegida.classList.remove("sel");
       elegida = p; p.classList.add("sel");
     };
@@ -729,16 +761,18 @@ function verHuecos(pos = 0, tipo = "huecos") {
     h.ondrop = (e) => {
       e.preventDefault();
       h.classList.remove("sobre");
-      if (arrastrada) colocar(h, arrastrada);
+      if (arrastrada && !terminado) colocar(h, arrastrada);
     };
-    h.onclick = () => { if (elegida) colocar(h, elegida); }; // alternativa por clic
+    h.onclick = () => { if (elegida && !terminado) colocar(h, elegida); }; // alternativa por clic
   });
   // Soltar en el banco también devuelve la palabra
   banco.ondragover = (e) => e.preventDefault();
-  banco.ondrop = () => { if (arrastrada) banco.appendChild(arrastrada); };
+  banco.ondrop = (e) => { e.preventDefault(); if (arrastrada && !terminado) { banco.appendChild(arrastrada); revisar(); } };
 
-  let comprobado = false; // solo cuenta la primera comprobación de cada intento
-  $("#comp").onclick = () => {
+  // Corrige, enseña la solución y cierra el ejercicio. rendirse = true con "No lo sé": siempre cuenta como fallo
+  function corregir(rendirse) {
+    if (terminado) return;
+    terminado = true;
     let bien = 0;
     app.querySelectorAll(".hueco").forEach((h) => {
       const ok = h.firstElementChild && h.firstElementChild.textContent === h.dataset.resp;
@@ -746,12 +780,16 @@ function verHuecos(pos = 0, tipo = "huecos") {
       h.classList.add(ok ? "ok" : "mal");
       if (ok) bien++;
     });
-    if (!comprobado) {
-      comprobado = true;
-      anotarResultado(tipo, pos, bien === respuestas.length ? "ok" : "mal");
-    }
-    $("#fb").textContent = `${bien} de ${respuestas.length} huecos correctos.`;
-  };
+    app.querySelectorAll(".palabra").forEach((p) => { p.draggable = false; p.classList.remove("sel"); });
+    $("#comp").hidden = $("#no-se").hidden = true;
+    anotarResultado(tipo, pos, !rendirse && bien === respuestas.length ? "ok" : "mal");
+    $("#fb").textContent = rendirse ? "Cuenta como fallo. Esta es la solución:"
+      : bien === respuestas.length ? "¡Correcto!" : `${bien} de ${respuestas.length} huecos correctos. La solución es:`;
+    ponerSolucion($("#solucion"), ej.frase, ej.traduccion);
+    $("#solucion").scrollIntoView({ block: "nearest" });
+  }
+  $("#comp").onclick = () => corregir(false);
+  $("#no-se").onclick = () => corregir(true);
   $("#reint").onclick = () => verHuecos(pos, tipo);
 }
 
@@ -800,7 +838,8 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
     <div class="banco" id="banco"></div>
     <div class="frase-armada" id="armada" aria-live="polite"></div>
     <div class="fila"><button id="comp">Comprobar</button><button id="reiniciar">Empezar de nuevo</button></div>
-    <p id="fb" class="fb"></p>`;
+    <p id="fb" class="fb"></p>
+    <div id="solucion" class="solucion" hidden></div>`;
   conectarBarra(tipo, pos, (p) => verOrdenar(p, tipo));
   if (tipo === "ordenarAleatorio") $("#categoria").onchange = (e) => abrirOrdenarAleatorio(e.target.value);
   if (tipo.startsWith("practica")) conectarPractica();
@@ -827,10 +866,14 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
     // Se compara el texto completo: las palabras elegidas unidas contra la frase correcta
     // Vale la frase principal o cualquiera de las "otras" (por ejemplo, con el orden de dos palabras cambiado)
     const dicho = elegidas.map((id) => fichas[id].texto).join("");
-    const acierto = [ej.frase, ...(ej.otras || [])].some((f) => f.join("") === dicho);
+    const valida = [ej.frase, ...(ej.otras || [])].find((f) => f.join("") === dicho);
+    const acierto = !!valida;
     $("#armada").classList.add(acierto ? "ok" : "mal");
     const significado = ej.oculta ? ` Significa: ${ej.es}` : "";
-    $("#fb").textContent = (acierto ? "¡Correcto!" : `Incorrecto. La frase era: ${ej.frase.join("")}.`) + significado;
+    $("#fb").textContent = (acierto ? "¡Correcto!" : "Incorrecto. La frase era:") + significado;
+    // La solución, palabra a palabra: tu frase si vale o, si no, la principal (ej.jp es la principal con la lectura de sus kanji)
+    const buena = valida || ej.frase;
+    ponerSolucion($("#solucion"), buena === ej.frase && ej.jp ? ej.jp : buena.join(" ") + (buena.at(-1) === "か" ? "？" : "。"), ej.es);
     if (!comprobado) {
       comprobado = true;
       anotarResultado(tipo, pos, acierto ? "ok" : "mal");
@@ -842,6 +885,7 @@ function verOrdenar(pos = 0, tipo = "ordenar") {
     elegidas = []; bloqueado = false; comprobado = false;
     $("#armada").classList.remove("ok", "mal");
     $("#fb").textContent = "";
+    $("#solucion").hidden = true;
     $("#comp").hidden = false;
     pintar();
   };
@@ -912,6 +956,7 @@ function verLecturas() {
       <h2>${p.f.w ? "¿Cómo se lee la palabra marcada?" : `¿Cómo se lee ${esc(p.f.k)} en esta frase?`}</h2>
       ${opcionesHtml(mezclar([p.correcta, ...p.incorrectas]))}
       <p id="fb" class="fb"></p>
+      <div id="solucion" class="solucion" hidden></div>
       <button id="sig" hidden>Siguiente</button>`;
     conectarVerOpciones(); // mismo ajuste que el test: "Mostrar respuestas"
     app.querySelectorAll(".op").forEach((boton) => {
@@ -937,6 +982,11 @@ function verLecturas() {
         // Ya contestada: los kanji de la frase y del mensaje abren su ficha (ficha-kanji.js)
         FichaKanji.enlazar($("#fb"));
         FichaKanji.enlazar(app.querySelector(".frase-kanji"));
+        // Y la frase entera, palabra a palabra. Casi todas están también en frases.js, con su traducción;
+        // en las demás se pone la lectura al kanji preguntado: [空]く → 空{あ}く
+        const igual = frasesTraducir().find((g) => g.k === p.f.k && limpiar(Palabras.texto(g.trozos)) === limpiar(p.f.f.replace(/\{[^}]+\}|[\[\]]/g, "")));
+        if (igual) ponerSolucion($("#solucion"), igual.trozos, igual.es[0], true);
+        else ponerSolucion($("#solucion"), p.f.f.replace(/\[([^\]]+)\]/, `$1{${p.f.l}}`));
       };
     });
     $("#sig").onclick = () => { i++; mostrar(); };
@@ -1824,7 +1874,7 @@ function rondaPractica(id) {
     if (parte.tipo === "opcion") {
       app.innerHTML = `${cabecera}${progreso}<h2>${esc(p.pregunta)}</h2>
         ${opcionesHtml(mezclar([p.correcta, ...p.incorrectas]))}
-        <p id="fb" class="fb"></p><button id="sig" hidden>Siguiente</button>`;
+        <p id="fb" class="fb"></p><div id="solucion" class="solucion" hidden></div><button id="sig" hidden>Siguiente</button>`;
       conectarPractica();
       conectarVerOpciones(); // mismo ajuste que el test: "Mostrar respuestas"
       app.querySelectorAll(".op").forEach((boton) => {
@@ -1834,6 +1884,7 @@ function rondaPractica(id) {
           app.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (b.textContent === p.correcta) b.classList.add("ok"); });
           if (!acierto) boton.classList.add("mal");
           $("#fb").textContent = mensaje;
+          if (id === "p6") ponerSolucion($("#solucion"), p.jp || p.pregunta, p.correcta); // la única parte de opción con frases
           $("#sig").hidden = false;
         };
       });
@@ -2041,9 +2092,8 @@ function verHablar() {
       <p id="estado" class="aviso centrado" aria-live="polite"></p>
       <div id="resultado" hidden>
         <p>Has dicho: <span id="dicho" class="jp" lang="ja">—</span></p>
-        <p>Se dice: <b class="jp" lang="ja">${esc(f.jp)}</b>
-          <button id="oir" aria-label="Escuchar la frase" title="Escuchar">🔊</button>
-          <button id="oir-lento" aria-label="Escuchar despacio" title="Escuchar despacio">🐢</button></p>
+        <p>Se dice:</p>
+        <div id="solucion" class="solucion"></div>
         <p id="fb" class="fb"></p>
         <div class="fila">
           ${Reconocedor ? `<button id="otra-vez">Intentar otra vez</button>` : ""}
@@ -2052,8 +2102,7 @@ function verHablar() {
         </div>
       </div>`;
     $("#hablar-tipo").onchange = (e) => { config.hablar.tipo = e.target.value; guardarConfig(); verHablar(); };
-    $("#oir").onclick = () => hablar(f.jp, false);
-    $("#oir-lento").onclick = () => hablar(f.jp, true);
+    ponerSolucion($("#solucion"), f.jp, f.es);
     $("#sig").onclick = () => { pararMicro(); i++; mostrar(); };
 
     // Apunta el resultado (solo cuenta el primer intento) y enseña la corrección
