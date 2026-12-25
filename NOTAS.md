@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 23-12-2026)
+(Estado a 25-12-2026)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -19,10 +19,10 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v19`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v20`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -34,6 +34,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 21/12), con las palabras de clase por tipo al final. No se sube a la web |
 | `curso/` | Materiales del Moodle del curso, por sección; índice en `curso/INDICE.md` y texto de los PDF en `curso/textos/`. Solo para estudio: no se sube a la web. Los apuntes de clase mandan |
 | `js/practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
+| `js/calendario.js` | Calendario: clases, práctica de cada día y entradas propias |
 | `js/escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
 | `lib/kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
 | `datos/trazos/trazos-kana.js` | Patrones de hiragana y katakana (generados del repositorio de KanjiCanvas, con ー añadida) |
@@ -44,7 +45,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Teoría, Enlaces de interés, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Hablar, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Menú plegable: el título (日本語ノート, arriba a la izquierda) es un botón que oculta o muestra el menú (`mostrarMenu(true|false)` en la sección 13 de `app.js`; clase `menu-cerrado` en el `<body>`). En el móvil empieza oculto y se recoge solo al elegir una sección; en pantallas anchas empieza a la vista. Con el menú oculto, junto al título se ve la sección actual (`#seccion-actual`, lo pone `marcarMenu`). En el móvil, el aviso "Sin conexión / Sin usuario" va abajo a la derecha para no tapar el título.
@@ -95,6 +96,15 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Campo `historial` del documento `usuarios/{uid}` (lista; se añade con `arrayUnion`, no hace falta cambiar las reglas de Firestore). Solo con sesión iniciada y conexión.
 - Cada partida: `{ fecha (ISO), juego: "unoDeCuatro", categoria: "adjetivos", palabras, aciertos, fallos (incluye los de tiempo), fallosTiempo, segundos (tiempo total), segundosPorPalabra }`.
 - La pantalla de inicio y la de resultado de Uno de cuatro muestran las 10 últimas partidas (`tablaHistorial(juego, categoria)`).
+
+## Calendario (calendario.js)
+
+- Un mes a la vista; al tocar un día sale debajo su resumen. 📖 clase, ✏️ practicado, 🎌 no hay clase, 📌 otra nota.
+- Clases: los días que tienen apuntes en `TEORIA` (salen solos al añadir apuntes). "Ver los apuntes de esta clase" abre Teoría filtrada por esa fecha.
+- Práctica: campo `actividad` del documento `usuarios/{uid}`: `{ "2026-12-25": { test: { n, ok }, ... } }`. Se suma al contestar con `registrarActividad(seccion, acierto)`. Cuenta cada respuesta, también las repetidas por fallo; en Tarjetas, las vistas; en Teoría, solo que se ha abierto. Abrir la app sin hacer nada no cuenta. Los días anteriores al calendario solo tienen las partidas de Uno de cuatro (salen de `historial`).
+- Un ejercicio nuevo tiene que llamar a `registrarActividad` y estar en `NOMBRES_ACTIVIDAD`.
+- Entradas propias: campo `calendario`: `{ id: { desde, hasta, tipo, texto } }` (pueden durar varios días). Tipos en `TIPOS_ENTRADA`.
+- Sin sesión o sin conexión solo se ven las clases y no se anota la práctica (como el resto del progreso).
 
 ## Configuración
 

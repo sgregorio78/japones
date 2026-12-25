@@ -155,6 +155,9 @@ let marcadas = {};
 // Histórico de partidas de los juegos como "Uno de cuatro" (ver guardarPartida, sección 13).
 // Es una lista de { fecha, juego, categoria, palabras, aciertos, fallos, fallosTiempo, segundos, segundosPorPalabra }
 let historial = [];
+// Calendario (calendario.js): lo practicado cada día y las entradas propias. También se guardan en Firebase.
+let actividad = {};
+let entradasCalendario = {};
 const claveTarjeta = (t) => claveDe(t.anverso + "|" + t.reverso);
 const estaMarcada = (t) => marcadas[claveTarjeta(t)] === true;
 
@@ -241,6 +244,7 @@ function anotarResultado(tipo, pos, estado) {
   const s = sesion[tipo];
   s.resultado[s.orden[pos]] = estado;
   guardarResultado(tipo, datos[tipo][s.orden[pos]], estado); // se guarda en Firebase
+  registrarActividad(tipo.startsWith("practica") ? "practica" : tipo, estado === "ok"); // para el calendario
   const opcion = $("#sel").options[pos];
   opcion.className = estado;
   opcion.textContent = MARCAS[estado] + opcion.dataset.nombre;
@@ -407,6 +411,7 @@ function verTest(grupo = "todo") {
     app.querySelectorAll(".op").forEach((boton) => {
       boton.onclick = () => {
         const acierto = boton.textContent === p.correcta;
+        registrarActividad("test", acierto); // para el calendario
         // La puntuación solo cuenta el primer intento de cada pregunta
         if (!esRepaso) {
           vistas.add(p);
@@ -470,6 +475,7 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
   const lista = tema === "kanji" ? mezclar(deKanji) : dePalabras[tema] ? mezclar(dePalabras[tema])
     : tema === "marcadas" ? mezclar([...datos.tarjetas, ...deKanji].filter(estaMarcada)) : mezclar(datos.tarjetas.filter(elegida));
   let i = 0, girada = false;
+  const contadas = new Set(); // tarjetas ya anotadas en el calendario (cada una cuenta una vez, aunque vuelvas a ella)
 
   // Desplegable de grupos: se calcula cada vez para que el contador de marcadas esté al día
   const selector = () => {
@@ -494,6 +500,7 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
 
   function mostrar(leer) { // leer = true cuando se llega a una tarjeta nueva (no al girarla)
     const t = lista[i];
+    if (!contadas.has(t)) { contadas.add(t); registrarActividad("tarjetas"); }
     const marcada = estaMarcada(t);
     // Texto del lado que se está viendo, sin aclaraciones como "(animal)"
     const visible = (girada ? t.reverso : t.anverso).replace(/\s*\(.*\)\s*$/, "");
@@ -883,6 +890,7 @@ function verLecturas() {
     app.querySelectorAll(".op").forEach((boton) => {
       boton.onclick = () => {
         const acierto = boton.textContent === p.correcta;
+        registrarActividad("lecturas", acierto); // para el calendario
         if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
         app.querySelectorAll(".op").forEach((b) => { b.disabled = true; if (b.textContent === p.correcta) b.classList.add("ok"); });
         const x = KANJIS.find((y) => y.k === p.f.k);
@@ -949,6 +957,7 @@ function verEscribirKanji() {
       $("#ver-trazos").hidden = false; // tras comprobar (bien o mal) ya se puede ver el orden de los trazos
       if (dada === x.k) {
         if (!fallado) aLaPrimera++;
+        registrarActividad("escribirKanji", !fallado); // para el calendario
         pizarra.bloquear();
         pizarra.marcar("ok");
         $("#fb").textContent = `¡Correcto! ${x.k}: ${x.es}`;
@@ -1183,6 +1192,7 @@ function verRepaso(todos, nombre, repetir) {
         const bien = b.textContent === correcta;
         contestadas++;
         if (bien) aciertos++;
+        registrarActividad("repaso" + mayuscula(nombre), bien); // para el calendario
         app.querySelectorAll(".op").forEach((x) => { x.disabled = true; if (x.textContent === correcta) x.classList.add("ok"); });
         if (!bien) b.classList.add("mal");
         // La solución completa: palabra, kanji (si tiene), significado y dato extra (tipo de adjetivo, grupo del verbo...)
@@ -1291,6 +1301,7 @@ function partidaUnoDeCuatro(items, categoria, titulo) {
     if (bloqueada) return;
     bloqueada = true;
     cancelAnimationFrame(animacion);
+    registrarActividad("unoDeCuatro" + mayuscula(categoria), dir === correcta); // para el calendario
     boton(correcta).classList.add("ok");
     if (dir === correcta) {
       aciertos++;
@@ -1587,6 +1598,7 @@ function verFormaMasu() {
       if (!dada.trim()) return;
       hecho = true;
       const acierto = limpiar(dada) === limpiar(correcta);
+      registrarActividad("formaMasu", acierto); // para el calendario
       if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
       if (!acierto && repetirFallos) { lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p); repasos++; }
       entrada.readOnly = true;
@@ -1776,6 +1788,7 @@ function rondaPractica(id) {
     const progreso = `<p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>`;
     // Se anota el resultado (solo cuenta el primer intento) y, si falla, se vuelve a meter en la cola
     const resolver = (acierto) => {
+      registrarActividad("practica", acierto); // para el calendario
       if (!esRepaso) { vistas.add(p); if (acierto) puntos++; }
       if (!acierto && repetirFallos) { lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p); repasos++; }
       return acierto ? "¡Correcto!" : `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
@@ -2020,6 +2033,7 @@ function verHablar() {
     function corregir(acierto, dicho, porcentaje) {
       $("#resultado").hidden = false;
       $("#dicho").textContent = dicho || "—";
+      if (primera) registrarActividad("hablar", acierto); // para el calendario
       if (primera) { if (acierto) puntos++; primera = false; contestada = acierto; }
       $("#fb").textContent = acierto ? `¡Bien!${porcentaje ? ` (${porcentaje} % de parecido)` : ""}`
         : porcentaje !== undefined ? `No coincide del todo (${porcentaje} % de parecido). Escúchala y vuelve a intentarlo.` : "Escúchala y repítela en voz alta.";
@@ -2029,7 +2043,7 @@ function verHablar() {
       $("#bien").hidden = acierto || contestada || porcentaje === undefined;
       $("#sig").focus();
     }
-    $("#bien").onclick = () => { if (!contestada) { puntos++; contestada = true; } $("#bien").hidden = true; $("#fb").textContent = "Vale, cuenta como bien."; $("#fb").className = "fb texto-ok"; };
+    $("#bien").onclick = () => { if (!contestada) { puntos++; contestada = true; registrarActividad("hablar", true, 0); } $("#bien").hidden = true; $("#fb").textContent = "Vale, cuenta como bien."; $("#fb").className = "fb texto-ok"; };
     $("#ver").onclick = () => { pararMicro(); corregir(false, ""); hablar(f.jp, false); };
 
     if (!Reconocedor) return;
@@ -2145,6 +2159,7 @@ function verTeoria() {
     app.innerHTML = `<p class="aviso">No se encuentran los apuntes (teoria.js).</p>`;
     return;
   }
+  registrarActividad("teoria"); // para el calendario
   const nombreCat = Object.fromEntries(CATEGORIAS_TEORIA); // { hiragana: "Hiragana", ... }
   const fechas = [...new Set(TEORIA.map((b) => b.fecha).filter(Boolean))]; // clases, sin repetir
   let buscar = ""; // el texto de búsqueda no se guarda: al volver a la pestaña empieza vacío
@@ -2671,6 +2686,8 @@ async function cargarProgreso() {
   progreso = {};
   marcadas = {};
   historial = [];
+  actividad = {};
+  entradasCalendario = {};
   if (!puedeGuardar()) return; // sin conexión: no se carga nada
   try {
     const doc = await refUsuario().get();
@@ -2679,6 +2696,8 @@ async function cargarProgreso() {
       progreso = d.resultados || {};
       marcadas = d.tarjetasMarcadas || {};
       historial = d.historial || [];
+      actividad = d.actividad || {};
+      entradasCalendario = d.calendario || {};
     }
   } catch (e) {
     console.error(e);
@@ -2739,7 +2758,8 @@ function mostrarLogin() {
 // Modo sin conexión: la app funciona igual, pero sin usuario y sin cargar ni guardar resultados
 function entrarSinConexion() {
   modoSinConexion = true;
-  usuario = null; progreso = {}; marcadas = {}; historial = [];
+  usuario = null; progreso = {}; marcadas = {}; historial = []; actividad = {}; entradasCalendario = {};
+  calDia = calMes = null;
   Object.keys(sesion).forEach((t) => delete sesion[t]);
   document.body.classList.remove("sin-sesion");
   document.querySelector("#nombre-usuario").textContent = "Modo sin conexión";
@@ -2783,7 +2803,8 @@ function iniciarFirebase() {
     if (u) {
       mostrarApp();
     } else { // sin sesión: se olvida lo del usuario anterior y se pide el acceso
-      progreso = {}; marcadas = {}; historial = [];
+      progreso = {}; marcadas = {}; historial = []; actividad = {}; entradasCalendario = {};
+      calDia = calMes = null; // el calendario vuelve a empezar en hoy
       Object.keys(sesion).forEach((t) => delete sesion[t]);
       mostrarLogin();
     }
@@ -2815,6 +2836,7 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   formaMasu: () => verFormaMasu(),
   hablar: () => verHablar(), // sección 10b
   enlaces: () => verEnlaces(), // sección 11b
+  calendario: () => verCalendario(), // calendario.js
   practica: () => abrirPractica(), teoria: verTeoria, configuracion: verConfiguracion };
 
 // ----- Menú -----
