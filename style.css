@@ -414,3 +414,4 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 @media (max-width: 767px) {
   #estado-red { top: auto; bottom: 10px; right: 10px; }
 }
+.fk-titulo-trazos { margin: 0 0 4px; padding-right: 44px; font-size: 1.1rem; }

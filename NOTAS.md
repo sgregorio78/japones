@@ -20,7 +20,7 @@
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, app |
 | `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v17`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v18`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `generador.js` | Generador de frases para Ordenar aleatorio |
@@ -116,7 +116,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana. Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
 - En las Tarjetas, las de kanji (grupo "Kanji" y las marcadas que sean kanji) tienen un botón "📖 Ficha".
 - `FichaKanji.enlazar(elemento)` subraya con puntos los kanji de un trozo de página y hace que abran su ficha. Se usa en Teoría (texto de los bloques), en Kanji en frases (tras contestar) y en Escribir kanji (tras acertar).
-- Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en rosa. Botones "Ver otra vez" y "Trazo a trazo". En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
+- Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en rosa. Botones "Ver otra vez" y "Trazo a trazo". Fuera de la ficha, el orden de los trazos se abre en una ventana propia con solo la animación (`FichaKanji.trazos(k)`). En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
 - Si un kanji nuevo no tiene orden de trazos, hay que volver a generar `orden-trazos.js` (`node herramientas/generar-orden-trazos.js` en la carpeta de la app, o pedírselo a Claude).
 - Crédito de KanjiVG en la propia ficha (licencia CC BY-SA 3.0: hay que mantenerlo).
 
