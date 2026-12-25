@@ -15,30 +15,32 @@
 
 ## Archivos
 
+Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/trazos/` (generados, no se editan a mano), `css/`, `lib/` (código de terceros), `iconos/` y `herramientas/`. `index.html` y `sw.js` tienen que estar en la raíz. En el resto de estas notas los archivos se citan sin la carpeta.
+
 | Archivo | Qué contiene |
 |---|---|
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, practica, teoria, app |
-| `app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
-| `style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v18`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
-| `firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
-| `ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
-| `generador.js` | Generador de frases para Ordenar aleatorio |
-| `adjetivos.js` | Generador de frases de "Frases con adjetivos" |
-| `palabras.js` | Nombres (`NOMBRES_CLASE`, 451, por grupos) y verbos (`VERBOS_CLASE`, 49, con raíz y grupo) vistos en clase, `FORMAS_MASU`, y los generadores `generarNombres` y `generarVerbos` (con las frases de clase) |
-| `kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
-| `iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
-| `teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
+| `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
+| `css/style.css` | Estilos |
+| `sw.js` | Modo sin conexión (caché `japones-v19`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
+| `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
+| `js/generador.js` | Generador de frases para Ordenar aleatorio |
+| `js/adjetivos.js` | Generador de frases de "Frases con adjetivos" |
+| `datos/palabras.js` | Nombres (`NOMBRES_CLASE`, 451, por grupos) y verbos (`VERBOS_CLASE`, 49, con raíz y grupo) vistos en clase, `FORMAS_MASU`, y los generadores `generarNombres` y `generarVerbos` (con las frases de clase) |
+| `datos/kanjis.js` | `KANJIS` (124, con on, kun y significado) y `FRASES_KANJI` (288 frases) |
+| `datos/iconos.js` + carpeta `iconos/` | Dibujos del vocabulario (OpenMoji, CC BY-SA 4.0, crédito en Configuración). Clave: japonés y español separados por una barra vertical, como en las tarjetas → nombre del SVG. Salen en el reverso de las Tarjetas y en el Test al contestar. 347 de 870 palabras tienen dibujo; la lista de las que no, en `iconos-vocabulario/sin_icono.md` |
+| `datos/teoria.js` | Apuntes de clase para la sección Teoría (`TEORIA`, `CATEGORIAS_TEORIA`) y adjetivos vistos en clase (`ADJETIVOS_CLASE`). Se genera a partir de `apuntes/apuntes-clase.md` |
 | `apuntes/apuntes-clase.md` | Transcripción completa del cuaderno (9/9 al 21/12), con las palabras de clase por tipo al final. No se sube a la web |
 | `curso/` | Materiales del Moodle del curso, por sección; índice en `curso/INDICE.md` y texto de los PDF en `curso/textos/`. Solo para estudio: no se sube a la web. Los apuntes de clase mandan |
-| `practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
-| `escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
-| `kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
-| `trazos-kana.js` | Patrones de hiragana y katakana (generados del repositorio de KanjiCanvas, con ー añadida) |
-| `trazos-kanji.js` | Patrones de los 2.136 kanji jōyō (~1,5 MB; se carga solo cuando hace falta) |
-| `ficha-kanji.js` | Ficha de kanji (ventana con significado, lecturas, palabras, frases y orden de los trazos). `FichaKanji.abrir(k)`, `FichaKanji.enlazar(elemento)`, `FichaKanji.animar(contenedor, k)` |
-| `orden-trazos.js` | Orden de los trazos de 156 kanji (los 124 de `kanjis.js` y los que salen en `teoria.js`), de KanjiVG (CC BY-SA 3.0, ~100 KB; se carga solo cuando hace falta). Se genera con `herramientas/generar-orden-trazos.js` (Node.js) |
-| `LICENCIA-kanjicanvas.txt` | Licencia de KanjiCanvas (hay que mantenerla junto con el enlace al repositorio) |
+| `js/practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
+| `js/escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
+| `lib/kanji-canvas.js` | Librería KanjiCanvas (MIT, sin cambios) que reconoce lo dibujado |
+| `datos/trazos/trazos-kana.js` | Patrones de hiragana y katakana (generados del repositorio de KanjiCanvas, con ー añadida) |
+| `datos/trazos/trazos-kanji.js` | Patrones de los 2.136 kanji jōyō (~1,5 MB; se carga solo cuando hace falta) |
+| `js/ficha-kanji.js` | Ficha de kanji (ventana con significado, lecturas, palabras, frases y orden de los trazos). `FichaKanji.abrir(k)`, `FichaKanji.enlazar(elemento)`, `FichaKanji.animar(contenedor, k)` |
+| `datos/trazos/orden-trazos.js` | Orden de los trazos de 156 kanji (los 124 de `kanjis.js` y los que salen en `teoria.js`), de KanjiVG (CC BY-SA 3.0, ~100 KB; se carga solo cuando hace falta). Se genera con `herramientas/generar-orden-trazos.js` (Node.js) |
+| `lib/LICENCIA-kanjicanvas.txt` | Licencia de KanjiCanvas (hay que mantenerla junto con el enlace al repositorio) |
 
 ## Ejercicios del menú
 

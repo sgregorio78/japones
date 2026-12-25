@@ -36,10 +36,10 @@ const Escritura = (() => {
   }
   // Devuelve (cuando estén listos) los patrones del conjunto pedido
   async function patronesDe(conjunto) {
-    await cargarScript("trazos-kana.js");
+    await cargarScript("datos/trazos/trazos-kana.js");
     if (conjunto === "hiragana") return PATRONES_HIRAGANA;
     if (conjunto === "katakana") return PATRONES_KATAKANA;
-    await cargarScript("trazos-kanji.js");
+    await cargarScript("datos/trazos/trazos-kanji.js");
     if (conjunto === "kanji") return [...PATRONES_KANJI, ...PATRONES_HIRAGANA];
     return [...PATRONES_KANJI, ...PATRONES_HIRAGANA, ...PATRONES_KATAKANA]; // "todo"
   }

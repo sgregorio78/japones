@@ -6,9 +6,9 @@
 const fs = require("fs");
 
 // Lee las listas de la app (son archivos JS del navegador, así que los evaluamos aquí)
-const codigoKanjis = fs.readFileSync("kanjis.js", "utf8").replace("const KANJIS", "global.KANJIS").replace("const FRASES_KANJI", "global.FRASES_KANJI");
+const codigoKanjis = fs.readFileSync("datos/kanjis.js", "utf8").replace("const KANJIS", "global.KANJIS").replace("const FRASES_KANJI", "global.FRASES_KANJI");
 eval(codigoKanjis);
-const teoria = fs.readFileSync("teoria.js", "utf8");
+const teoria = fs.readFileSync("datos/teoria.js", "utf8");
 const lista = [...new Set([...KANJIS.map((x) => x.k), ...(teoria.match(/[\u4e00-\u9fff]/g) || [])])];
 
 // El nombre de cada archivo de KanjiVG es el código del carácter en hexadecimal, con 5 cifras: 一 -> 04e00.svg
@@ -33,6 +33,6 @@ const archivo = (k) => k.codePointAt(0).toString(16).padStart(5, "0") + ".svg";
    (https://creativecommons.org/licenses/by-sa/3.0/). Generado con herramientas/generar-orden-trazos.js: no hace falta editarlo.
    Cada kanji: t = trazos en orden (dibujos SVG en un cuadro de 109 × 109), n = dónde va el número de cada trazo. */
 `;
-  fs.writeFileSync("orden-trazos.js", cabecera + "window.ORDEN_TRAZOS = " + JSON.stringify(datos) + ";\n");
+  fs.writeFileSync("datos/trazos/orden-trazos.js", cabecera + "window.ORDEN_TRAZOS = " + JSON.stringify(datos) + ";\n");
   console.log(`${Object.keys(datos).length} kanji guardados. Sin datos en KanjiVG: ${sinDatos.join(" ") || "ninguno"}`);
 })();

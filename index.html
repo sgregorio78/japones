@@ -9,7 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>日本語ノート · Repaso de japonés</title>
   <!-- Enlazamos el archivo de estilos -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="sin-sesion">
   <header>
@@ -72,22 +72,22 @@
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js" defer></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js" defer></script>
-  <script src="firebase-config.js" defer></script>
-  <script src="ejemplos.js" defer></script>
-  <script src="generador.js" defer></script>
-  <script src="adjetivos.js" defer></script>
-  <script src="palabras.js" defer></script> <!-- nombres y verbos de clase, y sus frases -->
-  <script src="kanjis.js" defer></script>
-  <script src="iconos.js" defer></script> <!-- dibujos del vocabulario (OpenMoji) -->
+  <script src="js/firebase-config.js" defer></script>
+  <script src="datos/ejemplos.js" defer></script>
+  <script src="js/generador.js" defer></script>
+  <script src="js/adjetivos.js" defer></script>
+  <script src="datos/palabras.js" defer></script> <!-- nombres y verbos de clase, y sus frases -->
+  <script src="datos/kanjis.js" defer></script>
+  <script src="datos/iconos.js" defer></script> <!-- dibujos del vocabulario (OpenMoji) -->
   <!-- Escritura a mano: la librería KanjiCanvas y nuestro componente (escritura.js).
        Los patrones de trazos (trazos-kana.js, trazos-kanji.js) los carga escritura.js solo cuando hacen falta -->
-  <script src="kanji-canvas.js" defer></script>
-  <script src="escritura.js" defer></script>
+  <script src="lib/kanji-canvas.js" defer></script>
+  <script src="js/escritura.js" defer></script>
   <!-- Ficha de kanji (significado, lecturas, ejemplos y orden de los trazos). orden-trazos.js lo carga ella cuando hace falta -->
-  <script src="ficha-kanji.js" defer></script>
-  <script src="practica.js" defer></script>
-  <script src="teoria.js" defer></script> <!-- apuntes de clase y adjetivos vistos en clase -->
-  <script src="app.js" defer></script>
+  <script src="js/ficha-kanji.js" defer></script>
+  <script src="js/practica.js" defer></script>
+  <script src="datos/teoria.js" defer></script> <!-- apuntes de clase y adjetivos vistos en clase -->
+  <script src="js/app.js" defer></script>
   <script>
     // Service worker (sw.js): guarda los archivos de la app para poder abrirla sin conexión
     if ("serviceWorker" in navigator) {

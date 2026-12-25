@@ -17,7 +17,7 @@ const FichaKanji = (() => {
     if (!carga) {
       carga = new Promise((ok, error) => {
         const s = document.createElement("script");
-        s.src = "orden-trazos.js";
+        s.src = "datos/trazos/orden-trazos.js";
         s.onload = () => ok(window.ORDEN_TRAZOS || {});
         s.onerror = () => { carga = null; error(new Error("No se pudo cargar orden-trazos.js")); };
         document.head.appendChild(s);
