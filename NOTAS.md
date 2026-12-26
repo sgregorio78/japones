@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v23`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v24`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -187,7 +187,7 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Casi todos usan `ronda({ sec, titulo, abrir, crear, dibujar, cabecera })`, que cuenta las preguntas, repite las falladas (con los ajustes del Test), enseña el resultado y anota la práctica en el calendario. `dibujar(zona, p, responder)` pinta la pregunta y llama a `responder(acierto, explicación)`.
 - Piezas reutilizables: `pedirKana` (contestar en hiragana con romaji o a mano), `pedirOpcion` (elegir respuesta, con "Mostrar respuestas" y "No lo sé") y `selector` (desplegable que se guarda en `config.juegos`).
 - Las lecturas salen de `datos/resumenes.js`: un contador nuevo entra solo en "Un número, muchas lecturas" (con todos los contadores) y en la carrera. Para que salga en "¿Con qué lo cuento?" hay que añadirle cosas en `COSAS_CONTAR`.
-- El reloj: acepta varias formas (はん o さんじゅっぷん; ごじゅうごふん o ごふんまえ). En el nivel まえ solo vale まえ.
+- El reloj: acepta varias formas (はん o さんじゅっぷん; ごじゅうごふん o ごふんまえ). En el nivel まえ solo vale まえ. Momento del día (`MOMENTOS` en juegos.js): あさ (5-11 h), ひる (12-15 h), よる (19-23 h) y ごぜん / ごご; las horas dudosas no se preguntan. Al poner la hora hay que elegir también el momento.
 - Las cestas: usa las palabras marcadas en Configuración. Las que podrían ir en dos cestas (たこ, animal y comida) están en `DUDOSAS_CESTAS`.
 - El konbini son 5 clientes y Detective, 3 casos. Las falladas no se repiten en estos dos. En la carrera, la velocidad de cada rival es al azar.
 - Preguntas por ronda: Configuración → Juegos (`config.juegos.cantidad`).

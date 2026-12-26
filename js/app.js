@@ -123,6 +123,7 @@ const CONFIG_INICIAL = {
     modoLecturas: "ficha", // Un número, muchas lecturas: ficha, mezclado o todos
     modoReloj: "mezcla",  // El reloj: mezcla, leer o poner
     nivelReloj: "media",  // El reloj: punto, media, cinco o menos
+    momentoReloj: "mezcla", // El reloj, momento del día: mezcla, partes (あさ, ひる, よる), ampm (ごぜん, ごご) o no
     tipoCestas: "grupos", // Las cestas: grupos, aruiru, adjetivos o verbos
     eto: ""               // La carrera del えと: tu animal
   },

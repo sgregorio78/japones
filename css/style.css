@@ -531,6 +531,12 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 .rj-ok .rj-esfera { stroke: var(--ok); } .rj-mal .rj-esfera { stroke: var(--mal); }
 .jg-ajustar { justify-content: center; margin-bottom: 14px; }
 .jg-ajustar button { min-width: 44px; }
+/* El momento del día (あさ, ごご...): lo que se ve al leer la hora y los botones para elegirlo al ponerla */
+.jg-momento { text-align: center; font-size: 1.2rem; margin: 0 0 8px; }
+.jg-momentos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+.jg-momentos button { display: grid; justify-items: center; align-content: start; padding: 8px 4px; line-height: 1.25; }
+.jg-momentos span { font-size: 1.6rem; }
+.jg-momentos .sel { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento); }
 /* Las cestas */
 .jg-hueco { display: grid; place-items: center; min-height: 130px; }
 .jg-carta { display: grid; justify-items: center; padding: 14px 26px; font-size: 1.8rem; background: var(--papel); border: 2px solid var(--tinta); border-radius: 12px;
