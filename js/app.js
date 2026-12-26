@@ -118,7 +118,7 @@ const CONFIG_INICIAL = {
   },
   juegos: {               // menú "Juegos" (juegos.js). Lo último elegido en los desplegables de cada juego
     cantidad: 10,         // preguntas por ronda
-    entrada: "teclado",   // para contestar en hiragana: "teclado" (en romaji) o "mano" (con el dedo)
+    entrada: "teclado",   // para contestar en hiragana: "teclado" (el japonés) o "mano" (con el dedo)
     nivelCifras: "999",   // Cifras en hiragana: 99, 999, 9999 o 999999
     modoLecturas: "ficha", // Un número, muchas lecturas: ficha, mezclado o todos
     modoReloj: "mezcla",  // El reloj: mezcla, leer o poner
@@ -290,7 +290,6 @@ function anotarResultado(tipo, pos, estado, detalle) {
 // ----- Kanji: preguntas y tarjetas calculadas a partir de kanjis.js -----
 // Solo se usan los kanji hasta el número elegido en Configuración (config.kanji.hasta).
 const kataAHira = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
-const hiraAKata = (t) => t.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 const kanjiActivos = () => KANJIS.slice(0, Math.min(config.kanji.hasta, KANJIS.length));
 const lecturasOn = (x) => x.on.map(kataAHira);            // "スイ" -> "すい"
 const lecturasKun = (x) => x.kun.map((l) => l.split("・")[0]); // "み・る" -> "み" (la raíz, sin la terminación)
@@ -1632,7 +1631,7 @@ function verUnoDeCuatroPalabras(tipo) {
 
 // ----- Forma -masu: escribir la forma ます de un verbo -----
 // Sale un verbo en forma de diccionario (たべる) y una forma: presente o pasado, afirmativo o negativo.
-// Se escribe la respuesta en romaji (se convierte a hiragana mientras escribes) o con el teclado japonés.
+// Se escribe la respuesta con el teclado japonés, en hiragana o con kanji (たべます o 食べます).
 // Las falladas se repiten como en el test (mismos ajustes de Configuración → Test).
 function verFormaMasu() {
   const verbos = palabrasActivas("verbos");
@@ -1671,25 +1670,26 @@ function verFormaMasu() {
       <p class="aviso centrado">${esc(v.es)}</p>
       <h2>Escribe la forma ます en <b>${forma[1]}</b></h2>
       <input id="resp" class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="Escribe en romaji (o con el teclado japonés)" aria-label="Tu respuesta">
-      <p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>
+        lang="ja" placeholder="Escribe en japonés" aria-label="Tu respuesta">
+      <div id="aviso-teclado" class="aviso-teclado" role="status"></div>
       <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button></div>
       <p id="fb" class="fb"></p>`;
     const entrada = $("#resp");
-    // Mientras escribes en romaji se ve cómo queda en hiragana (romajiAKana está en la sección 10)
-    entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, false) || "\u00a0"; };
+    const valeEscritura = vigilarJapones([entrada], $("#aviso-teclado")); // el romaji no vale (sección 10)
+    // La misma forma con kanji: también vale, y se enseña al contestar
+    const conKanji = (KANJI_VERBOS[`${v.jp}|${v.raiz}`] || []).map((raiz) => raiz + forma[0]);
     let hecho = false;
     function comprobar() {
-      const dada = romajiAKana(entrada.value, false);
-      if (!dada.trim()) return;
+      const dada = entrada.value;
+      if (!dada.trim() || !valeEscritura()) return;
       hecho = true;
-      const acierto = limpiar(dada) === limpiar(correcta);
+      const acierto = [correcta, ...conKanji].some((x) => limpiar(x) === limpiar(dada));
       registrarActividad("formaMasu", acierto); // para el calendario
       if (!esRepaso) { vistas.add(p); if (acierto) puntos++; } // la puntuación solo cuenta el primer intento
       if (!acierto && repetirFallos) { lista.splice(i + 1 + aleatorio(minEspera, maxEspera), 0, p); repasos++; }
       entrada.readOnly = true;
       entrada.classList.add(acierto ? "ok" : "mal");
-      $("#fb").innerHTML = `${acierto ? "¡Correcto!" : `Incorrecto: es <b lang="ja">${esc(correcta)}</b>.
+      $("#fb").innerHTML = `${acierto ? "¡Correcto!" : `Incorrecto: es <b lang="ja">${esc(correcta)}</b>${conKanji.length ? ` (<span lang="ja">${esc(conKanji[0])}</span>)` : ""}.
         ${repetirFallos ? "Esta pregunta se repetirá." : ""}`}<br>${esc(regla(v))}${tablaFormas(v)}`;
       $("#comp").hidden = true;
       $("#sig").hidden = false;
@@ -1698,14 +1698,13 @@ function verFormaMasu() {
     const siguiente = () => { i++; mostrar(); };
     $("#comp").onclick = comprobar;
     $("#sig").onclick = siguiente;
-    // Intro comprueba (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
-    entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (!hecho) comprobar(); } };
+    entrada.onkeydown = (e) => { if (esIntro(e)) { e.preventDefault(); if (!hecho) comprobar(); } }; // Intro comprueba
     entrada.focus();
   }
   mostrar();
 }
 
-// ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y ROMAJI =================
+// ================= 10. PRÁCTICA (ejercicios de la práctica evaluable), VOZ Y TECLADO JAPONÉS =================
 // ----- VOZ: leer en japonés (síntesis de voz) -----
 // Usa la síntesis de voz del navegador (Web Speech API): speechSynthesis lee un texto en voz alta.
 // No hace falta instalar nada, pero cada dispositivo trae voces distintas, y algunas suenan raras
@@ -1782,56 +1781,61 @@ const aHiragana = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCod
 // Para comparar romaji: minúsculas y sin espacios, guiones ni apóstrofos
 const limpiarRomaji = (t) => t.normalize("NFKC").toLowerCase().replace(/[\s'’\-]/g, "");
 
-// ----- De romaji a kana (como un teclado japonés) -----
-// Tabla: "ka" -> "か", "sha" -> "しゃ", "tsu" -> "つ"... Se prueban primero los grupos de 3 letras, luego 2 y luego 1.
-const TABLA_ROMAJI = (() => {
-  const t = {};
-  const filas = { "": "あいうえお", k: "かきくけこ", s: "さしすせそ", t: "たちつてと", n: "なにぬねの", h: "はひふへほ",
-    m: "まみむめも", r: "らりるれろ", g: "がぎぐげご", z: "ざじずぜぞ", d: "だぢづでど", b: "ばびぶべぼ", p: "ぱぴぷぺぽ" };
-  for (const c in filas) [..."aiueo"].forEach((v, i) => { t[c + v] = filas[c][i]; });
-  Object.assign(t, { ya: "や", yu: "ゆ", yo: "よ", wa: "わ", wo: "を", shi: "し", chi: "ち", tsu: "つ", fu: "ふ", ji: "じ" });
-  // Sílabas con ゃゅょ: kya, kyu, kyo... (y detrás de la consonante) y sha, chu, jo... (sh, ch, j)
-  const conY = { ky: "き", gy: "ぎ", ny: "に", hy: "ひ", my: "み", ry: "り", by: "び", py: "ぴ" };
-  const sinY = { sh: "し", ch: "ち", j: "じ" };
-  for (const grupo of [conY, sinY]) {
-    for (const c in grupo) { t[c + "a"] = grupo[c] + "ゃ"; t[c + "u"] = grupo[c] + "ゅ"; t[c + "o"] = grupo[c] + "ょ"; }
-  }
-  return t;
-})();
-// Convierte las letras latinas de un texto a kana. Lo que ya sea kana (u otro signo) se deja igual.
-// En katakana, repetir una vocal (aa, ii, uu, ee, oo) da la barra larga ー.
-function romajiAKana(texto, katakana) {
-  const s = texto.toLowerCase();
-  const vocales = "aiueo";
-  let r = "", i = 0, anterior = ""; // anterior = última vocal escrita (para la barra ー)
-  while (i < s.length) {
-    const c = s[i];
-    if (!/[a-z]/.test(c)) { r += c === "-" ? "ー" : c === "'" || c === " " ? "" : c; i++; anterior = ""; continue; }
-    // Consonante doble (kk, pp, tch...): una っ pequeña delante
-    if ((c === s[i + 1] && !vocales.includes(c) && c !== "n") || (c === "t" && s.startsWith("tch", i))) { r += "っ"; i++; anterior = ""; continue; }
-    if (c === "n") {
-      const sig = s[i + 1], sig2 = s[i + 2];
-      // "na", "ni", "nya"...: sigue como una sílaba normal. En cualquier otro caso es la ん
-      if (!(sig && (vocales.includes(sig) || sig === "y"))) {
-        let gasto = 1;
-        if (sig === "'") gasto = 2; // n' (ん antes de vocal)
-        else if (sig === "n" && !(sig2 && (vocales.includes(sig2) || sig2 === "y"))) gasto = 2; // "nn" = una sola ん
-        r += "ん"; i += gasto; anterior = ""; continue;
-      }
-    }
-    let hecho = false;
-    for (const largo of [3, 2, 1]) {
-      const trozo = s.slice(i, i + largo); // cerca del final puede tener menos letras que "largo"
-      const kana = TABLA_ROMAJI[trozo];
-      if (!kana) continue;
-      r += (katakana && trozo.length === 1 && vocales.includes(trozo) && anterior === trozo) ? "ー" : kana;
-      anterior = trozo[trozo.length - 1];
-      i += trozo.length; hecho = true; break;
-    }
-    if (!hecho) { r += c; i++; anterior = ""; } // letras sueltas todavía sin sentido ("sh" a medias...)
-  }
-  return katakana ? hiraAKata(r) : r;
+// ----- Escribir en japonés (el romaji no vale) -----
+// En los ejercicios de escribir se usa el teclado japonés del móvil o del ordenador. Si la respuesta lleva letras
+// latinas (romaji), no se corrige ni cuenta como fallo: sale un aviso y se puede cambiar.
+// La única excepción es la parte 2 de la Práctica (hiragana → romaji).
+
+// Cómo activar el teclado japonés. Sale en el aviso y en Configuración
+const AYUDA_TECLADO = `<details class="aviso"><summary>Cómo activar el teclado japonés (gratis)</summary>
+  <ul>
+    <li><b>Android (Gboard):</b> abre el teclado → ⚙️ → Idiomas → Añadir teclado → Japonés, y elige QWERTY o 12 teclas.
+      Para cambiar de idioma, toca 🌐 o mantén pulsada la barra espaciadora.</li>
+    <li><b>iPhone:</b> Ajustes → General → Teclado → Teclados → Añadir nuevo teclado → Japonés, y elige Romaji (QWERTY) o Kana.
+      Para cambiar de idioma, toca 🌐.</li>
+    <li><b>Windows:</b> Configuración → Hora e idioma → Idioma y región → Agregar un idioma → Japonés.
+      Para cambiar de idioma, pulsa Windows + Espacio. Junto al reloj tiene que verse あ; si pone A, tócala.</li>
+  </ul>
+  En QWERTY pulsas <b>k</b> y <b>a</b> y sale <span lang="ja">か</span>. La barra espaciadora o las sugerencias lo cambian a katakana o kanji,
+  e Intro lo confirma. Para <span lang="ja">ん</span>, pulsa <b>n</b> dos veces.</details>`;
+
+// Mira si un texto se puede dar por contestado. Devuelve "" si está bien o el aviso que hay que enseñar.
+//   admite: "japones" (hiragana, katakana y kanji), "hiragana", "katakana" o "lectura" (kana, sin kanji ni cifras)
+//   permitidas: letras latinas que sí lleva la solución, como la T de Tシャツ
+// \p{Script=...} es una forma de decir "cualquier letra de este alfabeto" (Han son los kanji)
+function problemaEscritura(texto, admite, permitidas = []) {
+  const t = texto.normalize("NFKC"); // las letras anchas (ａｂｃ) pasan a normales
+  const latinas = t.match(/\p{Script=Latin}+/gu) || [];
+  if (latinas.some((l) => !permitidas.includes(l.toUpperCase()))) return "Escribe en japonés: el romaji no vale.";
+  const kanji = /[\p{Script=Han}\d]/u.test(t);
+  if (admite === "lectura" && kanji) return "Aquí se pregunta cómo se lee: escríbelo en hiragana, sin kanji ni cifras.";
+  if (admite === "hiragana" && (kanji || /\p{Script=Katakana}/u.test(t))) return "Esta respuesta va solo en hiragana.";
+  if (admite === "katakana" && (kanji || /\p{Script=Hiragana}/u.test(t))) return "Esta respuesta va solo en katakana.";
+  return "";
 }
+// Vigila una o varias casillas y enseña el aviso en "caja" (un <div class="aviso-teclado" role="status">).
+// Devuelve una función que dice si se puede corregir; hay que llamarla al pulsar "Comprobar".
+function vigilarJapones(casillas, caja, admite = "japones", permitidas = []) {
+  let actual = "";
+  const revisar = () => {
+    const mala = casillas.find((x) => problemaEscritura(x.value, admite, permitidas));
+    const problema = mala ? problemaEscritura(mala.value, admite, permitidas) : "";
+    if (problema !== actual) { // solo se vuelve a pintar si cambia, para no cerrar la ayuda mientras se lee
+      actual = problema;
+      caja.innerHTML = problema && `<p>${problema}</p>${problema.includes("romaji") ? AYUDA_TECLADO : ""}`;
+    }
+    return mala;
+  };
+  casillas.forEach((x) => {
+    // isComposing: el teclado japonés está a medias (la k antes de か), así que todavía no se dice nada
+    x.addEventListener("input", (e) => { if (!e.isComposing) revisar(); });
+    x.addEventListener("compositionend", revisar);
+  });
+  return () => { const mala = revisar(); if (mala) mala.focus(); return !mala; };
+}
+// ¿Se ha pulsado Intro para contestar? No cuenta el Intro que confirma una palabra en el teclado japonés
+// (isComposing; Safari no lo pone, pero da el código 229)
+const esIntro = (e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229;
 
 // Desplegable con las partes de la práctica; se conecta con conectarPractica()
 const cabeceraPractica = (id) => `<select id="parte-practica" aria-label="Parte de la práctica">${PARTES_PRACTICA.map((p) =>
@@ -1904,8 +1908,8 @@ function rondaPractica(id) {
     }
 
     // Escribir la respuesta: "kana" (en japonés: hiragana, katakana o kanji) o "romaji" (kana -> romaji)
-    const kana = parte.tipo === "kana", katakana = parte.destino === "katakana";
-    const aKanji = parte.destino === "kanji"; // con kanji no hay conversión desde romaji
+    const kana = parte.tipo === "kana";
+    const aKanji = parte.destino === "kanji";
     // En los de escribir en japonés se puede contestar a mano (escritura.js) o con el teclado
     const aMano = kana && config.practica.entrada === "mano";
     const cambioModo = kana ? `<button id="modo" class="modo-entrada">${aMano ? "⌨️ Usar el teclado" : "✍️ Escribir a mano"}</button>` : "";
@@ -1913,20 +1917,21 @@ function rondaPractica(id) {
       <h2 class="palabra-practica" lang="${kana && !aKanji ? "en" : "ja"}">${esc(p.p)}</h2>
       ${aMano ? `<div id="pizarra"></div>` : `
       <input id="resp" class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false"
-        placeholder="${aKanji ? "Escribe en japonés (teclado japonés)" : kana ? `Escribe en romaji (sale en ${parte.destino})` : "Escribe en romaji"}" aria-label="Tu respuesta">
-      ${kana && !aKanji ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}`}
+        ${kana ? `lang="ja"` : ""} placeholder="Escribe en ${kana ? parte.destino : "romaji"}" aria-label="Tu respuesta">
+      <div id="aviso-teclado" class="aviso-teclado" role="status"></div>`}
       <div class="fila"><button id="comp">Comprobar</button><button id="sig" hidden>Siguiente</button>${cambioModo}</div>
       <p id="fb" class="fb"></p>`;
     conectarPractica();
     const entrada = $("#resp");
-    // Lo que se ha contestado, sea a mano o con el teclado (con kana, ya convertido desde el romaji)
+    // Lo que se ha contestado, sea a mano o con el teclado
     const pizarra = aMano ? Escritura.crear($("#pizarra"), { conjunto: parte.destino }) : null;
-    const respuesta = () => aMano ? pizarra.valor() : kana && !aKanji ? romajiAKana(entrada.value, katakana) : entrada.value;
-    if (kana && !aKanji && !aMano) entrada.oninput = () => { $("#vista").textContent = romajiAKana(entrada.value, katakana) || "\u00a0"; };
+    const respuesta = () => aMano ? pizarra.valor() : entrada.value;
+    // Con el teclado, en las partes de escribir en japonés el romaji no vale
+    const valeEscritura = kana && !aMano ? vigilarJapones([entrada], $("#aviso-teclado"), aKanji ? "japones" : parte.destino) : () => true;
     let hecho = false;
     function comprobar() {
       const dada = respuesta();
-      if (!dada.trim()) return;
+      if (!dada.trim() || !valeEscritura()) return;
       hecho = true;
       const validas = [p.r, ...(p.alt || [])];
       const acierto = kana ? validas.some((v) => limpiar(v) === limpiar(dada))
@@ -1949,8 +1954,8 @@ function rondaPractica(id) {
       mostrar();
     };
     if (aMano) return; // a mano no hay campo de texto, así que no hace falta lo del Intro
-    // Intro comprueba o pasa a la siguiente (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
-    entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); hecho ? siguiente() : comprobar(); } };
+    // Intro comprueba o pasa a la siguiente
+    entrada.onkeydown = (e) => { if (esIntro(e)) { e.preventDefault(); hecho ? siguiente() : comprobar(); } };
     entrada.focus();
   }
   mostrar();
@@ -2045,8 +2050,8 @@ function verTraducir() {
       ${aJapones ? `<p class="frase-kanji">${esc(f.es[0])}</p>`
         : `<p class="frase-kanji ${c.furigana ? "" : "sin-furigana"}" lang="ja">${Palabras.html(f.trozos)}</p><div class="fila">${botonesVoz}</div>`}
       <textarea id="resp" class="entrada tr-entrada" rows="2" autocomplete="off" autocapitalize="off" spellcheck="false" ${aJapones ? `lang="ja"` : ""}
-        placeholder="${aJapones ? "En japonés (o en romaji)" : "En español"}" aria-label="Tu traducción"></textarea>
-      ${aJapones ? `<p id="vista" class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>` : ""}
+        placeholder="${aJapones ? "Escribe en japonés" : "En español"}" aria-label="Tu traducción"></textarea>
+      <div id="aviso-teclado" class="aviso-teclado" role="status"></div>
       <div class="fila" id="tr-botones"><button id="comp" class="principal">Comprobar</button><button id="no-se" class="secundario">${NO_LO_SE}</button></div>
       <div id="resultado" hidden>
         <p id="fb" class="fb" role="status"></p>
@@ -2066,8 +2071,9 @@ function verTraducir() {
     app.querySelectorAll(".tr-lento").forEach((b) => { b.onclick = () => hablar(Palabras.paraVoz(f.trozos), true); });
 
     const entrada = $("#resp");
-    // Si escribes en romaji, debajo se ve cómo queda en hiragana
-    if (aJapones) entrada.oninput = () => { $("#vista").textContent = (/[a-z]/i.test(entrada.value) && romajiAKana(entrada.value, false)) || "\u00a0"; };
+    // Al japonés, el romaji no vale. Solo se admiten las letras que lleva la frase (la T de Tシャツ)
+    const letras = Palabras.texto(f.trozos).normalize("NFKC").toUpperCase().match(/\p{Script=Latin}+/gu) || [];
+    const valeEscritura = aJapones ? vigilarJapones([entrada], $("#aviso-teclado"), "japones", letras) : () => true;
 
     // Enseña la solución y dice si coincide. No puntúa: eso lo decides tú con los dos botones del final.
     function corregir(dada) {
@@ -2077,7 +2083,7 @@ function verTraducir() {
       $("#fb").textContent = !dada ? "Esta es la solución." : exacta ? "Coincide exactamente." : "No coincide exactamente. Compárala y decide tú si la das por buena.";
       $("#fb").className = "fb " + (exacta ? "texto-ok" : "");
       $("#tr-botones").hidden = true;
-      if (aJapones) $("#vista").hidden = true;
+      $("#aviso-teclado").hidden = true;
       $("#resultado").hidden = false;
       if (exacta) $("#bien").classList.add("principal"); // se destaca el botón más probable
       if (!dada) $("#mal").classList.add("principal");
@@ -2092,13 +2098,12 @@ function verTraducir() {
       mostrar();
       window.scrollTo(0, 0);
     }
-    $("#comp").onclick = () => { if (entrada.value.trim()) corregir(entrada.value.trim()); else entrada.focus(); };
+    $("#comp").onclick = () => { if (!entrada.value.trim()) entrada.focus(); else if (valeEscritura()) corregir(entrada.value.trim()); };
     $("#no-se").onclick = () => corregir("");
     $("#bien").onclick = () => puntuar(true);
     $("#mal").onclick = () => puntuar(false);
-    // Intro comprueba (isComposing: no actuar mientras se confirma una conversión del teclado japonés)
-    entrada.onkeydown = (e) => {
-      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+    entrada.onkeydown = (e) => { // Intro comprueba
+      if (!esIntro(e)) return;
       e.preventDefault();
       if (!entrada.readOnly) $("#comp").click();
     };
@@ -2479,6 +2484,11 @@ function verConfiguracion() {
       <legend>Tarjetas</legend>
       <label class="ajuste"><span>Leer la palabra en voz alta al aparecer cada tarjeta</span>
         <input type="checkbox" id="tarjetas-leer" ${config.tarjetas.leerAlAparecer ? "checked" : ""}></label>
+    </fieldset>
+    <fieldset>
+      <legend>Teclado japonés</legend>
+      <p class="aviso">En los ejercicios de escribir en japonés no vale el romaji: hace falta el teclado japonés o, donde se pueda, escribir a mano.</p>
+      ${AYUDA_TECLADO}
     </fieldset>
     <fieldset>
       <legend>Voz japonesa</legend>

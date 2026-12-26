@@ -5,7 +5,7 @@
 // una copia); si no hay, se usa la última copia guardada. Así los cambios se ven en cuanto se
 // suben, sin quedarse con versiones viejas. Las llamadas a Firebase (datos y acceso) no pasan
 // por aquí: van directas a internet.
-const CACHE = "japones-v25";
+const CACHE = "japones-v26";
 // Lista de dibujos del vocabulario: se lee de iconos.js (importScripts carga un script dentro del service worker)
 let iconos = [];
 try { importScripts("datos/iconos.js"); iconos = [...new Set(Object.values(ICONOS))].map((c) => `iconos/${c}.svg`); } catch (e) {}

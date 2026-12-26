@@ -189,7 +189,11 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 
 /* Práctica: la palabra que hay que transcribir y la vista previa en kana */
 .palabra-practica { font-size: 2rem; letter-spacing: .04em; margin: 10px 0 4px; overflow-wrap: anywhere; }
-.vista-kana { font-size: 1.7rem; min-height: 2.4rem; margin: 0 0 8px; }
+/* Aviso de "escribe en japonés" bajo la casilla. Vacío (sin aviso) no ocupa sitio */
+.aviso-teclado:empty { display: none; }
+.aviso-teclado { background: var(--papel); border-left: 4px solid var(--acento); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+.aviso-teclado p { margin: 0 0 4px; font-weight: 600; }
+.aviso-teclado ul { padding-left: 1.2em; }
 
 /* Adjetivos: recordatorio de reglas desplegable */
 .recordatorio { background: var(--papel); border-radius: 8px; padding: 8px 14px; margin-bottom: 8px; font-size: .95rem; }
@@ -518,7 +522,8 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 .jg-filas small { color: var(--suave); }
 .jg-escrito { font-size: 1.5rem; }
 .jg-filas input { grid-column: 1 / -1; width: 100%; font: inherit; font-size: 1.1rem; padding: 8px; border: 1px solid var(--borde); border-radius: 6px; color: var(--tinta); background: #fff; }
-.jg-vista { grid-column: 1 / -1; min-height: 1.5em; font-size: 1.1rem; }
+.jg-vista { grid-column: 1 / -1; font-size: 1.1rem; }
+.jg-vista:empty { display: none; } /* la solución sale al comprobar */
 .jg-filas .jg-botones { margin-top: 12px; }
 @media (min-width: 600px) { /* con sitio, todo en una línea */
   .jg-filas label { grid-template-columns: 4em 7em minmax(0, 1fr) minmax(0, 1fr); }
