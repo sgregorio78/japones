@@ -116,6 +116,16 @@ const CONFIG_INICIAL = {
     vista: "apuntes",     // pestaña abierta: apuntes o resumenes
     resumen: "numeros"    // última sección de Resúmenes: numeros o contadores (resumenes.js)
   },
+  juegos: {               // menú "Juegos" (juegos.js). Lo último elegido en los desplegables de cada juego
+    cantidad: 10,         // preguntas por ronda
+    entrada: "teclado",   // para contestar en hiragana: "teclado" (en romaji) o "mano" (con el dedo)
+    nivelCifras: "999",   // Cifras en hiragana: 99, 999, 9999 o 999999
+    modoLecturas: "ficha", // Un número, muchas lecturas: ficha, mezclado o todos
+    modoReloj: "mezcla",  // El reloj: mezcla, leer o poner
+    nivelReloj: "media",  // El reloj: punto, media, cinco o menos
+    tipoCestas: "grupos", // Las cestas: grupos, aruiru, adjetivos o verbos
+    eto: ""               // La carrera del えと: tu animal
+  },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
   },
@@ -2432,6 +2442,12 @@ function verConfiguracion() {
       <label class="ajuste"><span>Forma -masu: preguntas por ronda</span>
         <input type="number" id="masu-cantidad" min="1" max="100" value="${config.verbos.masuCantidad}"></label>
     </fieldset>`;
+  // Juegos: preguntas por ronda (lo demás se elige en cada juego)
+  const extraJuegos = `<fieldset>
+      <legend>Juegos</legend>
+      <label class="ajuste"><span>Preguntas por ronda (Cifras, Lecturas, ¿Con qué lo cuento?, El reloj y Las cestas)</span>
+        <input type="number" id="juegos-cantidad" min="3" max="50" value="${config.juegos.cantidad}"></label>
+    </fieldset>`;
   // Ajuste de los kanji: hasta qué número de la lista se pregunta (test, tarjetas, kanji en frases y escribir kanji)
   const extraKanji = `<fieldset>
       <legend>Kanji</legend>
@@ -2457,7 +2473,7 @@ function verConfiguracion() {
     ${bloque("traducir", "Traducir frases", "frase", "frases", extraTraducir)}
     ${bloque("practica", "Práctica", "pregunta", "preguntas")}
     ${extraAdjetivos}
-    ${extraPalabras}
+    ${extraPalabras}${extraJuegos}
     <fieldset>
       <legend>Tarjetas</legend>
       <label class="ajuste"><span>Leer la palabra en voz alta al aparecer cada tarjeta</span>
@@ -2565,6 +2581,13 @@ function verConfiguracion() {
     const n = parseInt(e.target.value, 10);
     config.verbos.masuCantidad = Number.isNaN(n) ? config.verbos.masuCantidad : Math.min(100, Math.max(1, n)); // se limita a 1-100
     e.target.value = config.verbos.masuCantidad;
+    guardarConfig();
+    $("#msg").textContent = "Guardado ✓";
+  };
+  $("#juegos-cantidad").onchange = (e) => {
+    const n = parseInt(e.target.value, 10);
+    config.juegos.cantidad = Number.isNaN(n) ? config.juegos.cantidad : Math.min(50, Math.max(3, n)); // se limita a 3-50
+    e.target.value = config.juegos.cantidad;
     guardarConfig();
     $("#msg").textContent = "Guardado ✓";
   };
@@ -2854,6 +2877,9 @@ const secciones = { test: verTest, tarjetas: verTarjetas,
   repasoVerbos: () => verRepasoPalabras("verbos"),
   unoDeCuatroVerbos: () => verUnoDeCuatroPalabras("verbos"),
   formaMasu: () => verFormaMasu(),
+  // Grupo "Juegos" (juegos.js)
+  jgCifras: () => Juegos.cifras(), jgLecturas: () => Juegos.lecturas(), jgContar: () => Juegos.contar(), jgReloj: () => Juegos.reloj(),
+  jgCestas: () => Juegos.cestas(), jgKonbini: () => Juegos.konbini(), jgDetective: () => Juegos.detective(), jgCarrera: () => Juegos.carrera(),
   traducir: () => verTraducir(), // sección 10c
   enlaces: () => verEnlaces(), // sección 11b
   calendario: () => verCalendario(), // calendario.js
