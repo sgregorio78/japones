@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v24`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v25`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -67,6 +67,11 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Elegir adjetivos: Configuración → Adjetivos → "Elegir adjetivos" abre una lista con casillas. Se guardan los desmarcados en `config.adjetivos.excluidos` (claves "japonés|español"); `adjetivosActivos()` da solo los marcados. Lo usan los tres ejercicios: Repaso y Uno de cuatro necesitan al menos 4; Frases con adjetivos pasa los marcados a `generarAdjetivos(cantidad, tipo, permitidos)`. La lista incluye también los adjetivos de `adjetivos.js` que no tienen tarjeta en los temas de adjetivos (colores, まじめ, あんぜん).
 - Las opciones erróneas nunca comparten palabra japonesa ni una palabra del significado con la correcta (para que no haya dos respuestas válidas).
 
+## Colores
+
+- Sergio es daltónico: el rosa se le confunde con el azul y el negro. **No usar rosa para destacar nada**; se usa naranja.
+- Los colores están al principio de `css/style.css`: `--acento` (bordes y líneas), `--acento-texto` (letras) y `--acento-claro` (fondos).
+
 ## Teoría (sección 11 de app.js)
 
 - Muestra los bloques de `TEORIA` en orden de clase, agrupados por fecha. Cada bloque es un `<details>` (se abre al tocar el título).
@@ -79,7 +84,7 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Teoría tiene dos pestañas: "Apuntes de clase" y "Resúmenes" (`config.teoria.vista`). La última sección abierta se guarda en `config.teoria.resumen`.
 - Números: una ficha por número (0 a 10, 100, 1000, 10.000 y 億) con su lectura en cada contador, en cifras más grandes y en otras palabras. La parte de los contadores sale sola de `CONTADORES`.
 - Contadores: una ficha por contador con las lecturas del 1 al 10, las especiales de más de 10, la pregunta, una nota y ejemplos.
-- En rosa salen las lecturas que no son "número normal + contador" (lo calcula la app).
+- En naranja salen las lecturas que no son "número normal + contador" (lo calcula la app).
 - **Al añadir apuntes nuevos** hay que mirar si traen contadores, lecturas o palabras con números y añadirlos a `datos/resumenes.js`.
 - Para una sección nueva: un bloque en `RESUMENES` (`js/resumenes.js`) y sus datos en `datos/resumenes.js`.
 - El anexo de contadores del curso trae 8 que no se han visto en clase y no están puestos: くみ, ふさ, たま, つぶ, き, てき, ぜん, ちょう.
@@ -145,7 +150,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana. Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
 - En las Tarjetas, las de kanji (grupo "Kanji" y las marcadas que sean kanji) tienen un botón "📖 Ficha". Las demás tarjetas también, si su palabra está en `diccionario.js` (`Palabras.deTarjeta`): abre la ficha de palabra. Las que se escriben igual que otra del diccionario (はな «nariz») están en `OTRA_PALABRA` y no llevan botón.
 - `FichaKanji.enlazar(elemento)` subraya con puntos los kanji de un trozo de página y hace que abran su ficha. Se usa en Teoría (texto de los bloques), en Kanji en frases (tras contestar) y en Escribir kanji (tras acertar).
-- Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en rosa. Botones "Ver otra vez" y "Trazo a trazo". Fuera de la ficha, el orden de los trazos se abre en una ventana propia con solo la animación (`FichaKanji.trazos(k)`). En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
+- Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en naranja. Botones "Ver otra vez" y "Trazo a trazo". Fuera de la ficha, el orden de los trazos se abre en una ventana propia con solo la animación (`FichaKanji.trazos(k)`). En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.
 - Si un kanji nuevo no tiene orden de trazos, hay que volver a generar `orden-trazos.js` (`node herramientas/generar-orden-trazos.js` en la carpeta de la app, o pedírselo a Claude).
 - Crédito de KanjiVG en la propia ficha (licencia CC BY-SA 3.0: hay que mantenerlo).
 

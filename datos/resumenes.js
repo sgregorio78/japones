@@ -19,7 +19,7 @@
 //   para:      qué cuenta      icono: un emoji      grupo: uno de GRUPOS_CONTADORES
 //   pregunta:  cómo se pregunta "¿cuántos?"
 //   lecturas:  las 10 primeras, en orden. Si hay dos válidas van separadas por / y primero la más habitual.
-//              La app marca sola en rosa las que cambian (las que no son "número normal + contador").
+//              La app marca sola en naranja las que cambian (las que no son "número normal + contador").
 //   mas:       (opcional) otras que hay que saber, de más de 10: [cifra, kanji, lectura]
 //   nota:      (opcional) una aclaración      ejemplos: (opcional) [frase, traducción]
 const GRUPOS_CONTADORES = ["Cosas", "Personas y animales", "Tiempo", "Edad, dinero, orden y veces"];

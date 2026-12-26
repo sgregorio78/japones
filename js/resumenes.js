@@ -15,7 +15,7 @@ const Resumenes = (() => {
   const enPantalla = (lectura) => esc(lectura.split("/").join(" / "));
   const botonVoz = (texto) => `<button type="button" class="fk-voz" data-texto="${esc(texto)}" aria-label="Escuchar ${esc(texto)}">🔊</button>`;
 
-  // Una fila de tabla: dos columnas, la lectura y el altavoz. "irregular" pinta la lectura en rosa.
+  // Una fila de tabla: dos columnas, la lectura y el altavoz. "irregular" pinta la lectura en naranja.
   // "primero" y "segundo" ya son HTML.
   const fila = (primero, segundo, lectura, irregular) => `<tr><th scope="row">${primero}</th><td>${segundo}</td>
       <td lang="ja" class="${irregular ? "rs-ojo" : ""}">${enPantalla(lectura)}</td><td>${botonVoz(primera(lectura))}</td></tr>`;
@@ -23,7 +23,7 @@ const Resumenes = (() => {
   const filaConPie = (primero, pie, lectura, irregular) => `<tr><th scope="row" lang="ja">${primero}</th>
       <td><span lang="ja" class="rs-lectura ${irregular ? "rs-ojo" : ""}">${enPantalla(lectura)}</span><br>${pie}</td><td>${botonVoz(primera(lectura))}</td></tr>`;
   const tabla = (filas) => `<table class="rs-tabla"><tbody>${filas.join("")}</tbody></table>`;
-  const LEYENDA = `<p class="prog"><span class="rs-ojo">En rosa</span>, las que cambian y hay que aprender.</p>`;
+  const LEYENDA = `<p class="prog"><span class="rs-ojo">En naranja</span>, las que cambian y hay que aprender.</p>`;
 
   // ---------- Contadores ----------
   // ¿Es especial la lectura? Lo es si no coincide con "número normal + contador" (さん + ほん ≠ さんぼん)
