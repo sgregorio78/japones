@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v25`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v26`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -105,7 +105,7 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Funcionan como los adjetivos: `PALABRAS.nombres` / `PALABRAS.verbos` dan la lista (`{ jp, es, grupo, clave, kanji, info }`) y `palabrasActivas(tipo)` solo las marcadas. Se eligen en Configuración → "Nombres y verbos" (`verElegirPalabras`); se guardan las desmarcadas en `config.nombres.excluidos` / `config.verbos.excluidos`. Todas son de clase y al principio están todas marcadas.
 - Frases con nombres / con verbos: `abrirFrases(tipo)` usa `generarNombres` / `generarVerbos` (palabras.js) y se ven con `verHuecos` (`CABECERAS_HUECOS` pone el desplegable de tipo y el recordatorio). Tipos: nombres (mezcla, basicas, existencia, clase) y verbos (mezcla, accion, hora, existencia, clase). Las frases de clase: 47 de nombres y 48 de verbos. Número de frases: el mismo ajuste que Frases con adjetivos.
 - Repaso y Uno de cuatro: los mismos juegos que los de adjetivos (`verRepaso`, `verUnoDeCuatro`).
-- Forma -masu (`verFormaMasu`): sale un verbo en diccionario y una de las 4 formas (presente/pasado, afirmativo/negativo); se escribe en romaji (se ve en hiragana) o con teclado japonés. Al contestar enseña la regla del grupo y la tabla de las 4 formas. Las falladas se repiten con los ajustes del Test. Preguntas por ronda: `config.verbos.masuCantidad`.
+- Forma -masu (`verFormaMasu`): sale un verbo en diccionario y una de las 4 formas (presente/pasado, afirmativo/negativo); se escribe con el teclado japonés, en hiragana o con kanji (`KANJI_VERBOS` en `datos/palabras.js`: 食べます vale igual que たべます; si añades un verbo, añade ahí su raíz con kanji). Al contestar enseña la regla del grupo y la tabla de las 4 formas. Las falladas se repiten con los ajustes del Test. Preguntas por ronda: `config.verbos.masuCantidad`.
 - Test y Tarjetas: grupos "Todos los adjetivos", "Todos los nombres" y "Todos los verbos" (`GRUPOS_PALABRAS`). Unir: "Todos los adjetivos" y "Todos los verbos" (`prepararUnirPalabras`; los nombres no, son demasiados). En Unir, きる e いる llevan su forma ます para distinguirlos.
 - Teoría: chips "★ Nombres" y "★ Verbos" (`TEMAS_TEORIA`, bloques con `temas: ["nombres"]` / `["verbos"]`).
 
@@ -159,6 +159,13 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 p1 romaji→hiragana · p2 hiragana→romaji · p3 romaji→katakana · p4 kana→kanji y significado · p4b kana→kanji (escribir) · p5 español→japonés (ordenar) · p6 japonés→español (opción múltiple) · p7 ordena y traduce · p8 forma MASU.
 La redacción (じこしょうかい) se dejó fuera. Los resultados de la práctica no se guardan en Firebase.
 
+## Escribir en japonés: el romaji no vale (sección 10 de app.js)
+
+- En todos los ejercicios de escribir en japonés (Práctica p1, p3 y p4b, Forma -masu, Traducir frases al japonés y los Juegos) hace falta el teclado japonés o escribir a mano. La única excepción es la parte 2 de la Práctica (hiragana → romaji).
+- Si la respuesta lleva letras latinas sale un aviso, sin corregir ni contar como fallo. Lo hace `vigilarJapones(casillas, caja, admite, permitidas)`, que devuelve una función para llamar al pulsar "Comprobar". `admite`: "japones", "hiragana", "katakana" o "lectura" (kana; en los Juegos, porque escribir 三本 no dice cómo se lee).
+- Para que Intro conteste sin estorbar al teclado japonés: `if (esIntro(e))`.
+- `AYUDA_TECLADO`: cómo activar el teclado japonés en Android, iPhone y Windows. Sale en el aviso y en Configuración.
+
 ## Escritura a mano
 
 - En p1, p3 y p4b se contesta a mano por defecto: se dibuja un carácter, se toca la sugerencia correcta y se añade a la respuesta. El botón "Usar el teclado" / "Escribir a mano" cambia el modo y se recuerda (`config.practica.entrada`).
@@ -182,7 +189,7 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 
 - Sale una frase en japonés o en español y se escribe la traducción. Al comprobar se ve la solución y si coincide exactamente, pero el acierto lo decide el usuario ("He acertado" / "He fallado").
 - Desplegables: dirección (mezcladas, a español, a japonés) y frases (todas, de clase, de kanji, de kanji hasta el N). Se guardan en `config.traducir`, con las frases por ronda, el furigana de la pregunta y la repetición de las falladas.
-- Comparación en español (`coincideEs`): no cuentan mayúsculas, tildes ni signos; vale cualquiera de las traducciones de la frase. En japonés (`Palabras.coincide`): cada palabra vale en kana, con sus kanji o en romaji.
+- Comparación en español (`coincideEs`): no cuentan mayúsculas, tildes ni signos; vale cualquiera de las traducciones de la frase. En japonés (`Palabras.coincide`): cada palabra vale en kana o con sus kanji (el romaji no vale).
 - Fichas: un kanji solo que esté en `KANJIS` abre la ficha de kanji; el resto, la de palabra (tipo, significado, forma en la frase, tabla de formas, otras frases y botón a la ficha de sus kanji).
 - Para añadir una frase: una línea en `frases.js` (el formato está explicado arriba del archivo). Si una palabra no está en `diccionario.js`, sale sin poder tocarla.
 - Del documento de kanji no están las palabras sueltas (富士山, 男女...), y se corrigieron algunas erratas; las que cambian el sentido llevan nota.
@@ -190,7 +197,7 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 ## Juegos (juegos.js)
 
 - Casi todos usan `ronda({ sec, titulo, abrir, crear, dibujar, cabecera })`, que cuenta las preguntas, repite las falladas (con los ajustes del Test), enseña el resultado y anota la práctica en el calendario. `dibujar(zona, p, responder)` pinta la pregunta y llama a `responder(acierto, explicación)`.
-- Piezas reutilizables: `pedirKana` (contestar en hiragana con romaji o a mano), `pedirOpcion` (elegir respuesta, con "Mostrar respuestas" y "No lo sé") y `selector` (desplegable que se guarda en `config.juegos`).
+- Piezas reutilizables: `pedirKana` (contestar en hiragana con el teclado japonés o a mano), `pedirOpcion` (elegir respuesta, con "Mostrar respuestas" y "No lo sé") y `selector` (desplegable que se guarda en `config.juegos`).
 - Las lecturas salen de `datos/resumenes.js`: un contador nuevo entra solo en "Un número, muchas lecturas" (con todos los contadores) y en la carrera. Para que salga en "¿Con qué lo cuento?" hay que añadirle cosas en `COSAS_CONTAR`.
 - El reloj: acepta varias formas (はん o さんじゅっぷん; ごじゅうごふん o ごふんまえ). En el nivel まえ solo vale まえ. Momento del día (`MOMENTOS` en juegos.js): あさ (5-11 h), ひる (12-15 h), よる (19-23 h) y ごぜん / ごご; las horas dudosas no se preguntan. Al poner la hora hay que elegir también el momento.
 - Las cestas: usa las palabras marcadas en Configuración. Las que podrían ir en dos cestas (たこ, animal y comida) están en `DUDOSAS_CESTAS`.

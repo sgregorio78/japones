@@ -10,7 +10,7 @@
    El significado y el tipo de cada palabra salen de diccionario.js. Allí los verbos y los adjetivos están
    solo en forma de diccionario (たべる); aquí se calculan todas sus formas (たべます, たべました...) y así se
    sabe que たべました es たべる en pasado sin tener que escribirlo en cada frase.
-   Usa cosas de app.js (esc, hablar, iconoDe, limpiar, aHiragana, romajiAKana, frasesTraducir), kanjis.js (KANJIS) y ficha-kanji.js (FichaKanji). */
+   Usa cosas de app.js (esc, hablar, iconoDe, limpiar, aHiragana, frasesTraducir), kanjis.js (KANJIS) y ficha-kanji.js (FichaKanji). */
 "use strict";
 
 const Palabras = (() => {
@@ -262,16 +262,11 @@ const Palabras = (() => {
   }).join("");
   function coincide(trozos, dada) {
     const palabras = trozos.filter((t) => !t.signo);
-    const patron = (extra) => new RegExp("^" + palabras.map((t) =>
-      "(?:" + [...escrituras(t), ...extra(t)].map((x) => aHiragana(limpiar(x))).join("|") + ")").join("") + "$", "i");
-    const normal = patron(() => []);
+    const patron = new RegExp("^" + palabras.map((t) =>
+      "(?:" + escrituras(t).map((x) => aHiragana(limpiar(x))).join("|") + ")").join("") + "$", "i");
     const escrita = limpiar(dada);
     const intentos = [escrita, escrita.replace(/\d+/g, (n) => aNumeroKanji(+n))];
-    if (intentos.some((x) => normal.test(aHiragana(x)))) return true;
-    // En romaji, las partículas は, へ y を se suelen escribir como suenan: wa, e, o
-    const SUENAN = { は: "わ", へ: "え", を: "お" };
-    return /[a-z]/i.test(dada) && patron((t) => (SUENAN[t.lectura] ? [SUENAN[t.lectura]] : t.p && t.p.jp === "です" ? [t.lectura.replace("では", "でわ")] : []))
-      .test(aHiragana(limpiar(romajiAKana(dada, false))));
+    return intentos.some((x) => patron.test(aHiragana(x)));
   }
 
   // Partículas, です y sufijos van pegados a la palabra de delante: así la frase se lee como en los apuntes

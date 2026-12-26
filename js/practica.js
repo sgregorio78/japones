@@ -4,7 +4,7 @@
      "kana"    -> te dan una palabra y la escribes en japonés. r = respuesta; alt = otras respuestas válidas.
                   "destino" dice en qué se escribe: "hiragana", "katakana" o "kanji".
                   Se puede contestar a mano (con el dedo, ver escritura.js) o con el teclado
-                  (en romaji, que se convierte solo a kana; con kanji hace falta el teclado japonés).
+                  japonés (el romaji no vale).
      "romaji"  -> te dan kana y escribes el romaji
      "opcion"  -> elección múltiple: { pregunta, correcta, incorrectas }
      "ordenar" -> forma la frase con fichas: { es, frase: [...], intrusos: [...], otras: [[...]] }
@@ -48,7 +48,7 @@ const PRACTICA = {
   // ---------- Primera parte, ejercicio 1: transcribe a hiragana ----------
   p1: {
     titulo: "1. Romaji → hiragana", tipo: "kana", destino: "hiragana",
-    ayuda: "Transcribe a hiragana. A mano: escribe cada carácter en el recuadro y toca la sugerencia correcta. Con teclado: escribe en romaji y se convierte solo.",
+    ayuda: "Transcribe a hiragana. A mano: escribe cada carácter en el recuadro y toca la sugerencia correcta. Con teclado: usa el japonés.",
     items: [
       { p: "TOSHOKAN", r: "としょかん", es: "biblioteca" }, { p: "GAKKOU", r: "がっこう", es: "escuela" },
       { p: "GAKUSEI", r: "がくせい", es: "estudiante" }, { p: "DAIGAKU", r: "だいがく", es: "universidad" },
@@ -96,7 +96,7 @@ const PRACTICA = {
   // ---------- Primera parte, ejercicio 3: transcribe a katakana ----------
   p3: {
     titulo: "3. Romaji → katakana", tipo: "kana", destino: "katakana",
-    ayuda: "Transcribe a katakana. A mano: la raya ー es un trazo horizontal, y 小 hace pequeño el último carácter (ャ, ッ...). Con teclado: la vocal larga se escribe repitiendo la vocal (aa, ii...) y sale ー.",
+    ayuda: "Transcribe a katakana. A mano: la raya ー es un trazo horizontal, y 小 hace pequeño el último carácter (ャ, ッ...). Con teclado: usa el japonés; la raya ー sale con el guion (-).",
     items: [
       { p: "PASUPOOTO", r: "パスポート", es: "pasaporte" }, { p: "NEKUTAI", r: "ネクタイ", es: "corbata" },
       { p: "KANTORII", r: "カントリー", es: "country, campo" },

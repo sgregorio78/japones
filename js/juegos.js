@@ -4,7 +4,7 @@
 
    Las listas (cosas que contar, productos...) están en datos/juegos.js, y las lecturas de números y contadores
    en datos/resumenes.js. Usa cosas de app.js: app, $, esc, mezclar, alAzar, aleatorio, distractores, opcionesHtml,
-   hablar, romajiAKana, config... y registrarActividad (calendario.js).
+   hablar, vigilarJapones, config... y registrarActividad (calendario.js).
 
    Casi todos los juegos usan la misma función, ronda(): se encarga de contar las preguntas, repetir las falladas,
    enseñar el resultado y guardar la práctica en el calendario. Cada juego solo dibuja su pregunta.
@@ -134,24 +134,27 @@ const Juegos = (() => {
     const aMano = config.juegos.entrada === "mano";
     const verFinal = final ? `<span class="jg-final" lang="ja">${esc(final)}</span>` : "";
     caja.innerHTML = `${aMano ? `<div class="jg-pizarra"></div>${verFinal ? `<p class="centrado">+ ${verFinal}</p>` : ""}` : `
-      <div class="jg-linea"><input class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe en romaji" aria-label="Tu respuesta">${verFinal}</div>
-      <p class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>`}
+      <div class="jg-linea"><input class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" placeholder="Escribe en hiragana" aria-label="Tu respuesta">${verFinal}</div>
+      <div class="aviso-teclado" role="status"></div>`}
       <div class="fila jg-botones"><button type="button" class="jg-comp">Comprobar</button><button type="button" class="jg-nose secundario">${NO_LO_SE}</button>
         <button type="button" class="jg-modo modo-entrada">${aMano ? "⌨️ Usar el teclado" : "✍️ Escribir a mano"}</button></div>`;
     const entrada = caja.querySelector(".entrada");
     const pizarra = aMano ? Escritura.crear(caja.querySelector(".jg-pizarra"), { conjunto: "hiragana" }) : null;
+    // Se pregunta cómo se lee, así que no valen ni el romaji ni los kanji ni las cifras
+    const valeEscritura = entrada ? vigilarJapones([entrada], caja.querySelector(".aviso-teclado"), "lectura") : () => true;
     let hecho = false;
     const terminar = (texto) => {
       if (hecho) return;
       hecho = true;
       caja.querySelector(".jg-botones").hidden = true;
       if (entrada) entrada.readOnly = true; else pizarra.bloquear();
+      if (entrada) caja.querySelector(".aviso-teclado").hidden = true;
       const clase = alContestar(texto) ? "ok" : "mal";
       if (entrada) entrada.classList.add(clase); else pizarra.marcar(clase);
     };
     const comprobar = () => {
-      const dada = (entrada ? romajiAKana(entrada.value, false) : pizarra.valor()).trim();
-      if (dada) terminar(dada);
+      const dada = (entrada ? entrada.value : pizarra.valor()).trim();
+      if (dada && valeEscritura()) terminar(dada);
     };
     caja.querySelector(".jg-comp").onclick = comprobar;
     caja.querySelector(".jg-nose").onclick = () => terminar(null);
@@ -161,8 +164,7 @@ const Juegos = (() => {
       pedirKana(caja, alContestar, final);
     };
     if (entrada) {
-      entrada.oninput = () => { caja.querySelector(".vista-kana").textContent = entrada.value ? romajiAKana(entrada.value, false) + final : "\u00a0"; };
-      entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); comprobar(); } };
+      entrada.onkeydown = (e) => { if (esIntro(e)) { e.preventDefault(); comprobar(); } };
       entrada.focus({ preventScroll: true });
     }
   }
@@ -258,22 +260,24 @@ const Juegos = (() => {
       return { uso, escrito: n + (c ? c.kanji : ""), validas: c ? lecturasContador(c, n) : NUMEROS.find((x) => x.n === n).lecturas,
         solucion: c ? c.lecturas[n - 1].replaceAll("/", " / ") : NUMEROS.find((x) => x.n === n).lecturas.join(" / ") };
     });
-    zona.innerHTML = `<h2>Todas las lecturas del ${n}</h2><p class="aviso">Escribe en romaji: sale en hiragana.</p>
+    zona.innerHTML = `<h2>Todas las lecturas del ${n}</h2><p class="aviso">Escríbelas en hiragana.</p>
       <form class="jg-filas" autocomplete="off">${filas.map((f) => `<label><span class="jg-escrito" lang="ja">${f.escrito}</span><small>${esc(f.uso)}</small>
-        <input autocomplete="off" autocapitalize="off" spellcheck="false"><span class="jg-vista" lang="ja"></span></label>`).join("")}
+        <input autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja"><span class="jg-vista" lang="ja"></span></label>`).join("")}
+        <div class="aviso-teclado" role="status"></div>
         <div class="fila jg-botones"><button>Comprobar</button><button type="button" class="jg-nose secundario">${NO_LO_SE}</button></div></form>`;
     const casillas = [...zona.querySelectorAll("input")];
     const vista = (x) => x.parentElement.querySelector(".jg-vista");
+    const avisoTeclado = zona.querySelector(".aviso-teclado"), valeEscritura = vigilarJapones(casillas, avisoTeclado, "lectura");
     casillas.forEach((x, k) => {
-      x.oninput = () => { vista(x).textContent = romajiAKana(x.value, false); };
       // Intro pasa a la casilla siguiente; en la última, comprueba
-      x.onkeydown = (e) => { if (e.key === "Enter" && casillas[k + 1]) { e.preventDefault(); if (!e.isComposing) casillas[k + 1].focus(); } };
+      x.onkeydown = (e) => { if (esIntro(e) && casillas[k + 1]) { e.preventDefault(); casillas[k + 1].focus(); } };
     });
     casillas[0].focus({ preventScroll: true });
     function corregir() {
       let bien = 0;
+      avisoTeclado.hidden = true;
       casillas.forEach((x, k) => {
-        const ok = igual(romajiAKana(x.value, false), filas[k].validas);
+        const ok = igual(x.value, filas[k].validas);
         if (ok) bien++;
         x.readOnly = true;
         x.classList.add(ok ? "ok" : "mal");
@@ -285,7 +289,7 @@ const Juegos = (() => {
     zona.querySelector("form").onsubmit = (e) => {
       e.preventDefault();
       const vacia = casillas.find((x) => !x.value.trim());
-      if (vacia) vacia.focus(); else corregir(); // hay que rellenarlas todas (o pulsar "No lo sé")
+      if (vacia) vacia.focus(); else if (valeEscritura()) corregir(); // hay que rellenarlas todas (o pulsar "No lo sé")
     };
     zona.querySelector(".jg-nose").onclick = corregir;
   }
