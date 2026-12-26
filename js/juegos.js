@@ -625,7 +625,8 @@ const Juegos = (() => {
 
   // ================= 7. DETECTIVE =================
   const PELOS = { negro: ["くろ", "#2b2b33"], blanco: ["しろ", "#f1f1f4"], rojo: ["あか", "#d2452f"] };
-  const GORROS = { rojo: ["あか", "#d4456b"], azul: ["あお", "#3b6fd4"] };
+  // El rojo tira a naranja para que con daltonismo se distinga del azul
+  const GORROS = { rojo: ["あか", "#d2452f"], azul: ["あお", "#3b6fd4"] };
   // Un sospechoso al azar. Todo lo que se puede ver en el dibujo sale también en las pistas
   const sospechosoAlAzar = () => ({ pelo: alAzar(Object.keys(PELOS)), ojos: alAzar(["azules", "marrones"]), alto: alAzar([true, false]),
     gorro: alAzar(["", "", "rojo", "azul"]), gafas: alAzar([true, false]), mascota: alAzar(["", "🐕", "🐈"]) });
