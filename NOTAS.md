@@ -19,10 +19,10 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, calendario, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v21`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v22`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -36,6 +36,8 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `datos/frases.js` | Frases de "Traducir frases": `FRASES_DE_CLASE` (207) y `FRASES_DE_KANJI` (327, del documento de kanji del curso), separadas en palabras y con sus traducciones |
 | `datos/diccionario.js` | `DICCIONARIO`: las palabras de esas frases por tipo (nombre, verbo, partícula...), con kanji, significado y notas |
 | `js/ficha-palabra.js` | Separa las frases en palabras, reconoce las formas conjugadas y abre la ficha de cada palabra (`Palabras.separar`, `.html`, `.enlazar`, `.abrir`, `.coincide`) |
+| `datos/resumenes.js` | Datos de Teoría → Resúmenes: `CONTADORES` (con sus 10 lecturas), `NUMEROS` y `numeroEnKana(n)` / `numeroEnKanji(n)`, que escriben cualquier cifra |
+| `js/resumenes.js` | Dibuja las fichas de Resúmenes (`Resumenes.ver`, `Resumenes.abrir(seccion, clave)`) |
 | `js/practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `js/calendario.js` | Calendario: clases, práctica de cada día y entradas propias |
 | `js/escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
@@ -69,6 +71,16 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Filtros: categoría (Hiragana, Katakana, Kanji, Gramática, Vocabulario, Expresiones, Curiosidades, Ejercicios), clase y búsqueda de texto. La categoría y la clase se guardan en `config.teoria`.
 - Si hay 8 bloques o menos con los filtros, se abren todos; si no, solo se ven los títulos.
 - El texto está en Markdown sencillo y lo convierte `markdownAHtml` (listas con niveles, tablas, negrita y cursiva).
+
+## Resúmenes (pestaña de Teoría; resumenes.js)
+
+- Teoría tiene dos pestañas: "Apuntes de clase" y "Resúmenes" (`config.teoria.vista`). La última sección abierta se guarda en `config.teoria.resumen`.
+- Números: una ficha por número (0 a 10, 100, 1000, 10.000 y 億) con su lectura en cada contador, en cifras más grandes y en otras palabras. La parte de los contadores sale sola de `CONTADORES`.
+- Contadores: una ficha por contador con las lecturas del 1 al 10, las especiales de más de 10, la pregunta, una nota y ejemplos.
+- En rosa salen las lecturas que no son "número normal + contador" (lo calcula la app).
+- **Al añadir apuntes nuevos** hay que mirar si traen contadores, lecturas o palabras con números y añadirlos a `datos/resumenes.js`.
+- Para una sección nueva: un bloque en `RESUMENES` (`js/resumenes.js`) y sus datos en `datos/resumenes.js`.
+- El anexo de contadores del curso trae 8 que no se han visto en clase y no están puestos: くみ, ふさ, たま, つぶ, き, てき, ぜん, ちょう.
 
 ## Adjetivos de clase
 
