@@ -188,6 +188,7 @@ function verCalendario() {
         : `<p class="aviso">Sin sesión o sin conexión: solo se ven las clases. Inicia sesión para ver tu práctica y añadir entradas.</p>`}`;
     if ($("#cal-apuntes")) $("#cal-apuntes").onclick = () => {
       // Abre Teoría con el filtro puesto en esta clase, como si se pulsara su botón del menú
+      config.teoria.vista = "apuntes"; // por si la última vez se quedó en Resúmenes
       config.teoria.cat = "todas";
       config.teoria.fecha = calDia;
       guardarConfig();

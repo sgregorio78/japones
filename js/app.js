@@ -112,7 +112,9 @@ const CONFIG_INICIAL = {
   },
   teoria: {               // pestaña "Teoría": últimos filtros elegidos
     cat: "todas",         // categoría (ver CATEGORIAS_TEORIA en teoria.js) o "todas"
-    fecha: "todas"        // fecha de una clase ("2026-09-09") o "todas"
+    fecha: "todas",       // fecha de una clase ("2026-09-09") o "todas"
+    vista: "apuntes",     // pestaña abierta: apuntes o resumenes
+    resumen: "numeros"    // última sección de Resúmenes: numeros o contadores (resumenes.js)
   },
   unoDeCuatro: {          // juego "Uno de cuatro"
     segundos: 5           // tiempo para contestar cada palabra
@@ -2098,6 +2100,7 @@ function verTraducir() {
 // Los apuntes están en teoria.js (TEORIA): bloques en el orden de las clases, cada uno con su categoría.
 // Arriba se elige qué ver: una categoría (hiragana, kanji, gramática...), una clase concreta o un texto a buscar.
 // Los filtros de categoría y clase se recuerdan (config.teoria).
+// Tiene dos pestañas: "Apuntes de clase" (esta sección) y "Resúmenes" (fichas de números y contadores, en resumenes.js).
 
 // Convierte el Markdown sencillo de los apuntes en HTML: párrafos, listas (con niveles), tablas, **negrita** y *cursiva*.
 function markdownAHtml(texto) {
@@ -2146,12 +2149,28 @@ function markdownAHtml(texto) {
 // "2026-09-09" → "9/9/2026"
 const fechaCorta = (f) => { const [a, m, d] = f.split("-"); return `${+d}/${+m}/${a}`; };
 
+// Título y pestañas, iguales en las dos vistas
+const cabeceraTeoria = () => `<h2>Teoría</h2>
+    <div class="pestanas">${[["apuntes", "Apuntes de clase"], ["resumenes", "Resúmenes"]].map(([v, nombre]) =>
+      `<button type="button" data-vista="${v}" class="${config.teoria.vista === v ? "activo" : ""}" aria-pressed="${config.teoria.vista === v}">${nombre}</button>`).join("")}</div>`;
+function conectarPestanasTeoria() {
+  app.querySelectorAll("[data-vista]").forEach((b) => {
+    b.onclick = () => { config.teoria.vista = b.dataset.vista; guardarConfig(); verTeoria(); };
+  });
+}
+
 function verTeoria() {
   if (typeof TEORIA === "undefined") { // por si falta teoria.js en el servidor
     app.innerHTML = `<p class="aviso">No se encuentran los apuntes (teoria.js).</p>`;
     return;
   }
   registrarActividad("teoria"); // para el calendario
+  if (config.teoria.vista === "resumenes") {
+    app.innerHTML = cabeceraTeoria() + `<div id="resumenes"></div>`;
+    conectarPestanasTeoria();
+    Resumenes.ver($("#resumenes"));
+    return;
+  }
   const nombreCat = Object.fromEntries(CATEGORIAS_TEORIA); // { hiragana: "Hiragana", ... }
   const fechas = [...new Set(TEORIA.map((b) => b.fecha).filter(Boolean))]; // clases, sin repetir
   let buscar = ""; // el texto de búsqueda no se guarda: al volver a la pestaña empieza vacío
@@ -2159,7 +2178,7 @@ function verTeoria() {
   // Botones de categoría (con cuántos bloques tiene cada una) y desplegable de clases
   const boton = (valor, texto, n) => `<button class="filtro-cat ${config.teoria.cat === valor ? "activo" : ""}" data-cat="${valor}">
       ${texto} <small>${n}</small></button>`;
-  app.innerHTML = `<h2>Teoría</h2>
+  app.innerHTML = `${cabeceraTeoria()}
     <p class="aviso">Tus apuntes de clase, en el orden en que los tomaste. Filtra por tipo o por clase para repasar por separado.</p>
     <div class="filtros-teoria">
       ${boton("todas", "Todo", TEORIA.length)}
@@ -2206,6 +2225,7 @@ function verTeoria() {
     $("#teoria-cuantos").textContent = `${bloques.length} ${bloques.length === 1 ? "bloque" : "bloques"}`;
   }
 
+  conectarPestanasTeoria();
   app.querySelectorAll(".filtro-cat").forEach((b) => {
     b.onclick = () => {
       config.teoria.cat = b.dataset.cat;
