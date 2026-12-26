@@ -194,6 +194,7 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Las lecturas salen de `datos/resumenes.js`: un contador nuevo entra solo en "Un número, muchas lecturas" (con todos los contadores) y en la carrera. Para que salga en "¿Con qué lo cuento?" hay que añadirle cosas en `COSAS_CONTAR`.
 - El reloj: acepta varias formas (はん o さんじゅっぷん; ごじゅうごふん o ごふんまえ). En el nivel まえ solo vale まえ. Momento del día (`MOMENTOS` en juegos.js): あさ (5-11 h), ひる (12-15 h), よる (19-23 h) y ごぜん / ごご; las horas dudosas no se preguntan. Al poner la hora hay que elegir también el momento.
 - Las cestas: usa las palabras marcadas en Configuración. Las que podrían ir en dos cestas (たこ, animal y comida) están en `DUDOSAS_CESTAS`.
+- El konbini: el importe se escribe con `pedirKana(caja, alContestar, final)`; "final" es lo que sale ya puesto detrás (えんです。).
 - El konbini son 5 clientes y Detective, 3 casos. Las falladas no se repiten en estos dos. En la carrera, la velocidad de cada rival es al azar.
 - Preguntas por ronda: Configuración → Juegos (`config.juegos.cantidad`).
 - Ideas de juegos que quedaron sin hacer: documento "Ejercicios nuevos para la app de japonés".
