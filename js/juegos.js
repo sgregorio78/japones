@@ -54,7 +54,11 @@ const Juegos = (() => {
       const i = trozos.findIndex((t, k) => k >= desde && t.texto === "を") + 1;
       let fin = i, junto = "";
       while (fin < trozos.length && junto.length < cantidad.length) junto += trozos[fin++].texto || "";
-      if (junto === cantidad) trozos.splice(i, fin - i, { texto: cantidad, marcado: cantidad, lectura: cantidad });
+      if (!junto.startsWith(cantidad)) return;
+      const nuevos = [{ texto: cantidad, marcado: cantidad, lectura: cantidad }];
+      // にこと se corta como に + こと: la と que sobra vuelve a ser la partícula (sacada de una frase sin dudas)
+      if (junto === cantidad + "と") nuevos.push(Palabras.separarLibre("いぬと ねこが います。").find((t) => t.texto === "と"));
+      trozos.splice(i, fin - i, ...nuevos);
       desde = i + 1;
     });
     caja.innerHTML = `<div class="tr-palabras" lang="ja">${Palabras.html(trozos, { recuadros: true })}</div><p class="aviso">${esc(es)}</p>`;
@@ -125,10 +129,12 @@ const Juegos = (() => {
 
   // ----- Contestar en hiragana (con el teclado o a mano) -----
   // alContestar(texto) recibe lo escrito, o null con "No lo sé"; devuelve true si está bien (para pintarlo en verde)
-  function pedirKana(caja, alContestar) {
+  // final (opcional): lo que va detrás y no hay que escribir, como えんです。 en El konbini. Sale ya puesto
+  function pedirKana(caja, alContestar, final = "") {
     const aMano = config.juegos.entrada === "mano";
-    caja.innerHTML = `${aMano ? `<div class="jg-pizarra"></div>` : `
-      <input class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe en romaji" aria-label="Tu respuesta">
+    const verFinal = final ? `<span class="jg-final" lang="ja">${esc(final)}</span>` : "";
+    caja.innerHTML = `${aMano ? `<div class="jg-pizarra"></div>${verFinal ? `<p class="centrado">+ ${verFinal}</p>` : ""}` : `
+      <div class="jg-linea"><input class="entrada" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escribe en romaji" aria-label="Tu respuesta">${verFinal}</div>
       <p class="vista-kana" lang="ja" aria-live="polite">&nbsp;</p>`}
       <div class="fila jg-botones"><button type="button" class="jg-comp">Comprobar</button><button type="button" class="jg-nose secundario">${NO_LO_SE}</button>
         <button type="button" class="jg-modo modo-entrada">${aMano ? "⌨️ Usar el teclado" : "✍️ Escribir a mano"}</button></div>`;
@@ -152,10 +158,10 @@ const Juegos = (() => {
     caja.querySelector(".jg-modo").onclick = () => {
       config.juegos.entrada = aMano ? "teclado" : "mano";
       guardarConfig();
-      pedirKana(caja, alContestar);
+      pedirKana(caja, alContestar, final);
     };
     if (entrada) {
-      entrada.oninput = () => { caja.querySelector(".vista-kana").textContent = romajiAKana(entrada.value, false) || "\u00a0"; };
+      entrada.oninput = () => { caja.querySelector(".vista-kana").textContent = entrada.value ? romajiAKana(entrada.value, false) + final : "\u00a0"; };
       entrada.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); comprobar(); } };
       entrada.focus({ preventScroll: true });
     }
@@ -597,7 +603,7 @@ const Juegos = (() => {
         zona.querySelectorAll(".jg-estante button").forEach((b) => {
           b.onclick = () => { const x = estante[b.dataset.k]; bolsa.set(x, (bolsa.get(x) || 0) + 1); verBolsa(); };
         });
-        // Segunda parte: cobrar. Se ve el total en cifras y hay que elegir cómo se dice
+        // Segunda parte: cobrar. Se ve el total en cifras y hay que escribir cómo se dice (えんです。 ya sale puesto)
         function cobrar(pedidoBien) {
           zona.querySelectorAll(".jg-estante button").forEach((b) => { b.disabled = true; });
           bolsa.clear();
@@ -606,14 +612,18 @@ const Juegos = (() => {
           const caja = zona.querySelector(".jg-caja");
           caja.innerHTML = `<p class="${pedidoBien ? "texto-ok" : "texto-mal"}">${pedidoBien ? "¡Pedido perfecto!" : "No era eso. Quería esto: " + esc(enEspanol)}</p>
             <h2>Total: ${yenes(total)}. ¿Cómo se lo dices?</h2><div class="jg-cobro"></div>`;
-          const decir = (n) => numeroEnKana(n) + "えんです。";
-          // Precios parecidos: con otra centena, otra decena o el doble
-          const parecidos = [total + 100, total + 300, total + 10, total + 20, total + 50, total * 2, total - 100, total - 10].filter((n) => n > 0 && n !== total);
-          pedirOpcion(zona.querySelector(".jg-cobro"), [decir(total), ...distractores(parecidos, []).map(decir)], decir(total), (cobroBien) => {
+          const FINAL = "えんです。", frasePrecio = numeroEnKana(total) + FINAL, raros = trozosRaros(total);
+          const cobro = zona.querySelector(".jg-cobro");
+          pedirKana(cobro, (dada) => {
+            // Si aun así escribes también えん, se da por bueno
+            const cobroBien = dada !== null && igual(dada, lecturasCifra(total).flatMap((l) => [l, l + "えん"]));
             responder(pedidoBien && cobroBien, `<p>${pedidoBien ? "✅" : "❌"} Pedido · ${cobroBien ? "✅" : "❌"} Cobro</p>
-              <p class="jg-solucion">${jp(decir(total))} ${botonOir(decir(total))}</p><div class="jg-frase"></div>`);
+              <p class="jg-solucion">${jp(frasePrecio)} ${botonOir(frasePrecio)}</p>
+              ${raros.length ? `<p class="rs-nota">Ojo, cambia de sonido: ${raros.join(" · ")}</p>` : ""}<div class="jg-frase"></div>`);
             fraseConFichas($("#fb .jg-frase"), frase, enEspanol, pedido.map(cuanto));
-          });
+            return cobroBien;
+          }, FINAL);
+          caja.scrollIntoView({ block: "nearest" }); // en el móvil, para que se vea la casilla
         }
         zona.querySelector(".jg-comp").onclick = () => {
           if (bolsa.size) cobrar(bolsa.size === pedido.length && pedido.every(({ x, n }) => bolsa.get(x) === n));

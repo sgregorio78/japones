@@ -504,6 +504,10 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 /* ===== Juegos (juegos.js) ===== */
 .jg-cifra { font-size: clamp(2.6rem, 14vw, 4rem); line-height: 1.2; text-align: center; margin: 8px 0; }
 .jg-dibujo { font-size: 5rem; line-height: 1.2; text-align: center; margin: 0; }
+/* Casilla con un final ya puesto a su derecha (えんです。) */
+.jg-linea { display: flex; align-items: center; gap: 10px; }
+.jg-linea .entrada { flex: 1; min-width: 0; }
+.jg-final { font-size: 1.4rem; white-space: nowrap; }
 .jg-solucion { font-size: 1.3rem; margin: 4px 0; }
 .jg-botones { margin-bottom: 8px; }
 .jg-botones button:disabled { opacity: .45; }

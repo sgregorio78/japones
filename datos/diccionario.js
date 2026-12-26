@@ -34,7 +34,7 @@ const DICCIONARIO = {
     にんぎょ: ["人魚", "sirena"],
     // Comida y bebida
     たこやき: ["たこ焼き", "takoyaki (bolitas de pulpo)"], ぎょうざ: ["", "gyoza"], ラーメン: ["", "ramen"], りょうり: ["料理", "cocina, plato"], みかん: ["", "mandarina"],
-    りんご: ["", "manzana"], ココナッツ: ["", "coco"], ケーキ: ["", "tarta, pastel"], たまご: ["玉子", "huevo"], ムールがい: ["ムール貝", "mejillón"], なまざかな: ["生魚", "pescado crudo"],
+    りんご: ["", "manzana"], おにぎり: ["", "bola de arroz"], ココナッツ: ["", "coco"], ケーキ: ["", "tarta, pastel"], たまご: ["玉子", "huevo"], ムールがい: ["ムール貝", "mejillón"], なまざかな: ["生魚", "pescado crudo"],
     たべもの: ["食べもの", "comida"], のみもの: ["飲みもの", "bebida"], しょくじ: ["食事", "comida (el acto de comer)"], あさごはん: ["朝ごはん", "desayuno"], ひるごはん: ["昼ごはん", "comida del mediodía"],
     おやつ: ["", "merienda"], みず: ["水", "agua"], おちゃ: ["お茶", "té"], コーヒー: ["", "café"], ビール: ["", "cerveza"], おさけ: ["お酒", "alcohol, sake"], ミルク: ["", "leche"],
     // Lugares
