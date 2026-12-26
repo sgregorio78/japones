@@ -315,6 +315,27 @@ const Juegos = (() => {
   // ================= 4. EL RELOJ =================
   const MODOS_RELOJ = [["mezcla", "Leer y poner la hora"], ["leer", "Solo leer el reloj"], ["poner", "Solo mover las agujas"]];
   const NIVELES_RELOJ = [["punto", "En punto"], ["media", "En punto y はん (y media)"], ["cinco", "Minutos de 5 en 5"], ["menos", "Menos diez, menos cinco: まえ"]];
+  const MOMENTOS_RELOJ = [["mezcla", "Con あさ・ひる・よる y ごぜん・ごご"], ["partes", "Con あさ・ひる・よる (mañana, tarde, noche)"], ["ampm", "Con ごぜん・ごご (a. m. y p. m.)"], ["no", "Sin el momento del día"]];
+  // Los momentos del día: las dos familias de palabras de los apuntes.
+  //   horas: de qué hora a qué hora se pregunta, en 24 horas. Se dejan fuera las dudosas (las 17:00, ¿ひる o よる?)
+  const MOMENTOS = {
+    partes: [
+      { jp: "あさ", icono: "🌅", es: "de la mañana", boton: "Mañana", horas: [5, 11] },
+      { jp: "ひる", icono: "☀️", es: "del mediodía o la tarde", boton: "Mediodía o tarde", horas: [12, 15] },
+      { jp: "よる", icono: "🌙", es: "de la noche", boton: "Noche", horas: [19, 23] }
+    ],
+    ampm: [
+      { jp: "ごぜん", icono: "🕘", es: "a. m. (antes del mediodía)", boton: "a. m.", horas: [1, 11] },
+      { jp: "ごご", icono: "🕒", es: "p. m. (después del mediodía)", boton: "p. m.", horas: [13, 23] }
+    ]
+  };
+  // Un momento y una hora al azar para esos minutos: { familia, momento, h24 }
+  function momentoAlAzar(familia, m) {
+    const momento = alAzar(MOMENTOS[familia]), [desde, hasta] = momento.horas;
+    // Con 40 minutos o más se puede decir la hora siguiente + まえ: se quita la última de cada tramo, porque
+    // la siguiente ya sería de otro momento (11:55 → ¿あさ o ひる じゅうにじ ごふん まえ?)
+    return { familia, momento, h24: aleatorio(desde, m >= 40 ? hasta - 1 : hasta) };
+  }
   const lecturasHora = (h) => lecturasContador(contador("ji"), h);
   function lecturasMinutos(m) {
     const fun = contador("fun"), decena = Math.floor(m / 10), u = m % 10;
@@ -323,9 +344,10 @@ const Juegos = (() => {
     return u ? lecturasContador(fun, u).map((l) => delante + "じゅう" + l) : [delante + "じゅっぷん", delante + "じっぷん"];
   }
   // Todas las formas de decir una hora, la mejor primero. Con "menos" solo valen las de まえ (7:55 → はちじごふんまえ)
-  function decirHora(h, m, menos) {
-    const con = (hora, minutos, final = "") => lecturasHora(hora).flatMap((a) => minutos.map((b) => a + b + final));
-    if (m === 0) return lecturasHora(h);
+  // "delante" es el momento del día (あさ, ごご...), o "" si no se pregunta
+  function decirHora(h, m, menos, delante = "") {
+    const con = (hora, minutos, final = "") => lecturasHora(hora).flatMap((a) => minutos.map((b) => delante + a + b + final));
+    if (m === 0) return lecturasHora(h).map((a) => delante + a);
     const antes = m >= 40 ? con((h % 12) + 1, lecturasMinutos(60 - m), "まえ") : [];
     if (menos) return antes;
     return [...(m === 30 ? con(h, ["はん"]) : []), ...con(h, lecturasMinutos(m)), ...antes];
@@ -347,39 +369,57 @@ const Juegos = (() => {
   }
   function reloj() {
     const nivel = config.juegos.nivelReloj, menos = nivel === "menos";
-    const explicar = (h, m) => {
-      const normal = decirHora(h, m, menos)[0], otra = !menos && m === 30 ? decirHora(h, m)[1] : m >= 40 ? decirHora(h, m, !menos)[0] : "";
-      return `<p class="jg-solucion">${h}:${String(m).padStart(2, "0")} → ${jp(normal)} ${botonOir(normal)}</p>
+    const explicar = ({ h, m, dia }) => {
+      const palabra = dia ? dia.momento.jp : "";
+      const normal = decirHora(h, m, menos, palabra)[0];
+      const otra = !menos && m === 30 ? decirHora(h, m, false, palabra)[1] : m >= 40 ? decirHora(h, m, !menos, palabra)[0] : "";
+      // La misma hora con la otra familia: ひるさんじ = ごごさんじ (a las 12 no, porque ごごじゅうにじ se presta a confusión)
+      const igualQue = dia && dia.familia === "partes" && dia.h24 !== 12 ? decirHora(h, m, menos, dia.h24 < 12 ? "ごぜん" : "ごご")[0] : "";
+      return `<p class="jg-solucion">${dia ? dia.h24 : h}:${String(m).padStart(2, "0")} → ${jp(normal)} ${botonOir(normal)}</p>
         ${otra ? `<p>También: ${jp(otra)} ${botonOir(otra)}</p>` : ""}
-        ${/^(よじ|しちじ|くじ)/.test(normal) ? `<p class="rs-nota">Horas especiales: 4 → よじ, 7 → しちじ, 9 → くじ.</p>` : ""}`;
+        ${igualQue ? `<p>Es lo mismo que: ${jp(igualQue)} ${botonOir(igualQue)}</p>` : ""}
+        ${/^(よじ|しちじ|くじ)/.test(normal.slice(palabra.length)) ? `<p class="rs-nota">Horas especiales: 4 → よじ, 7 → しちじ, 9 → くじ.</p>` : ""}`;
     };
     ronda({
       sec: "jgReloj", titulo: "El reloj", abrir: reloj,
-      cabecera: selector("modoReloj", MODOS_RELOJ, "Modo") + selector("nivelReloj", NIVELES_RELOJ, "Nivel"),
+      cabecera: selector("modoReloj", MODOS_RELOJ, "Modo") + selector("nivelReloj", NIVELES_RELOJ, "Nivel") + selector("momentoReloj", MOMENTOS_RELOJ, "Momento del día"),
       crear: () => {
         const minutos = { punto: [0], media: [0, 30], cinco: [...Array(11).keys()].map((k) => (k + 1) * 5), menos: [40, 45, 50, 55] }[nivel];
-        const horas = repartir([...Array(12).keys()].map((k) => ({ h: k + 1 })), config.juegos.cantidad);
-        return horas.map(({ h }, k) => ({ h, m: alAzar(minutos), poner: config.juegos.modoReloj === "poner" || (config.juegos.modoReloj === "mezcla" && k % 2 === 1) }));
+        const { modoReloj, momentoReloj, cantidad } = config.juegos;
+        return repartir([...Array(12).keys()].map((k) => ({ h: k + 1 })), cantidad).map(({ h }, k) => {
+          const m = alAzar(minutos), poner = modoReloj === "poner" || (modoReloj === "mezcla" && k % 2 === 1);
+          if (momentoReloj === "no") return { h, m, poner };
+          const dia = momentoAlAzar(momentoReloj === "mezcla" ? alAzar(["partes", "ampm"]) : momentoReloj, m);
+          return { h: dia.h24 % 12 || 12, m, poner, dia }; // el reloj de agujas solo tiene 12 horas
+        });
       },
-      dibujar: (zona, { h, m, poner }, responder) => {
-        if (poner) return dibujarPoner(zona, h, m, decirHora(h, m, menos)[0], (bien) => responder(bien, explicar(h, m)));
-        zona.innerHTML = `<h2>${menos ? "¿Qué hora es? Dila con まえ" : "¿Qué hora es?"}</h2>${relojSvg()}<div class="jg-caja"></div>`;
+      dibujar: (zona, p, responder) => {
+        const { h, m, dia } = p, validas = decirHora(h, m, menos, dia ? dia.momento.jp : "");
+        if (p.poner) return dibujarPoner(zona, p, validas[0], (bien) => responder(bien, explicar(p)));
+        // Qué hay que usar en la respuesta: el momento del día y, en su nivel, まえ
+        const usar = [dia ? MOMENTOS[dia.familia].map((x) => x.jp).join(" / ") : "", menos ? "まえ" : ""].filter(Boolean).join(" y ");
+        zona.innerHTML = `<h2>¿Qué hora es?${usar ? ` Dila con ${usar}` : ""}</h2>${relojSvg()}
+          ${dia ? `<p class="jg-momento"><span aria-hidden="true">${dia.momento.icono}</span> ${dia.momento.es}</p>` : ""}<div class="jg-caja"></div>`;
         ponerAgujas(zona.querySelector("svg"), h, m);
         pedirKana(zona.querySelector(".jg-caja"), (dada) => {
-          const bien = dada !== null && igual(dada, decirHora(h, m, menos));
-          responder(bien, explicar(h, m));
+          const bien = dada !== null && igual(dada, validas);
+          responder(bien, explicar(p));
           return bien;
         });
       }
     });
   }
   // Poner la hora: se arrastran las agujas con el dedo o el ratón, o se usan los botones de debajo
-  function dibujarPoner(zona, h, m, texto, alComprobar) {
+  // Si la pregunta lleva momento del día, también hay que elegirlo
+  function dibujarPoner(zona, { h, m, dia }, texto, alComprobar) {
+    const momentos = dia ? MOMENTOS[dia.familia] : [];
+    let elegido = null; // el momento del día que has marcado
     let hora = 12, minutos = 0, aguja = null; // lo que marca ahora el reloj y la aguja que se está moviendo
     zona.innerHTML = `<h2>Pon esta hora: <span lang="ja">${esc(texto)}</span> ${botonOir(texto)}</h2>
-      <p class="aviso">Arrastra las agujas o usa los botones. La corta marca la hora.</p>${relojSvg()}
+      <p class="aviso">Arrastra las agujas o usa los botones. La corta marca la hora.${dia ? " Elige también el momento del día." : ""}</p>${relojSvg()}
       <div class="fila jg-ajustar"><span>Hora</span><button type="button" data-h="-1" aria-label="Una hora menos">−</button><button type="button" data-h="1" aria-label="Una hora más">+</button>
         <span>Minutos</span><button type="button" data-m="-5" aria-label="Cinco minutos menos">−</button><button type="button" data-m="5" aria-label="Cinco minutos más">+</button></div>
+      ${dia ? `<div class="jg-momentos">${momentos.map((x) => `<button type="button" aria-pressed="false"><span aria-hidden="true">${x.icono}</span>${x.boton}</button>`).join("")}</div>` : ""}
       <div class="fila jg-botones"><button type="button" class="jg-comp">Comprobar</button><button type="button" class="jg-nose secundario">${NO_LO_SE}</button></div>`;
     conectarBotones(zona);
     const svg = zona.querySelector("svg");
@@ -416,7 +456,21 @@ const Juegos = (() => {
     svg.onpointerup = svg.onpointercancel = () => { aguja = null; };
     zona.querySelectorAll("[data-h]").forEach((b) => { b.onclick = () => { hora = (hora + Number(b.dataset.h) + 12) % 12 || 12; pintar(); }; });
     zona.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { minutos = (minutos + Number(b.dataset.m) + 60) % 60; pintar(); }; });
+    const botonesMomento = [...zona.querySelectorAll(".jg-momentos button")], comprobar = zona.querySelector(".jg-comp");
+    comprobar.disabled = !!dia; // hasta elegir el momento del día no se puede comprobar
+    botonesMomento.forEach((b, k) => {
+      b.onclick = () => {
+        elegido = momentos[k];
+        botonesMomento.forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-pressed", x === b); });
+        comprobar.disabled = false;
+      };
+    });
     const terminar = (bien) => {
+      botonesMomento.forEach((b, k) => {
+        b.disabled = true;
+        b.classList.remove("sel");
+        if (momentos[k] === dia.momento) b.classList.add("ok"); else if (momentos[k] === elegido) b.classList.add("mal");
+      });
       svg.onpointerdown = null;
       zona.querySelector(".jg-ajustar").hidden = zona.querySelector(".jg-botones").hidden = true;
       svg.classList.remove("rj-mover");
@@ -424,7 +478,7 @@ const Juegos = (() => {
       if (!bien) ponerAgujas(svg, h, m); // se enseña la hora buena
       alComprobar(bien);
     };
-    zona.querySelector(".jg-comp").onclick = () => terminar(hora === h && minutos === m);
+    comprobar.onclick = () => terminar(hora === h && minutos === m && (!dia || elegido === dia.momento));
     zona.querySelector(".jg-nose").onclick = () => terminar(false);
   }
 
