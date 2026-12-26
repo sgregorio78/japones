@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 25-12-2026)
+(Estado a 26-12-2026)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -19,10 +19,10 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 | Archivo | Qué contiene |
 |---|---|
-| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), calendario, app |
+| `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v22`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v23`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -38,6 +38,8 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `js/ficha-palabra.js` | Separa las frases en palabras, reconoce las formas conjugadas y abre la ficha de cada palabra (`Palabras.separar`, `.html`, `.enlazar`, `.abrir`, `.coincide`) |
 | `datos/resumenes.js` | Datos de Teoría → Resúmenes: `CONTADORES` (con sus 10 lecturas), `NUMEROS` y `numeroEnKana(n)` / `numeroEnKanji(n)`, que escriben cualquier cifra |
 | `js/resumenes.js` | Dibuja las fichas de Resúmenes (`Resumenes.ver`, `Resumenes.abrir(seccion, clave)`) |
+| `datos/juegos.js` | Listas del menú Juegos: `COSAS_CONTAR`, `PRODUCTOS_KONBINI`, `ANIMALES_ETO`... |
+| `js/juegos.js` | Los ocho ejercicios del menú Juegos (`Juegos.cifras`, `.lecturas`, `.contar`, `.reloj`, `.cestas`, `.konbini`, `.detective`, `.carrera`) |
 | `js/practica.js` | Práctica evaluable A1.1, partes p1 a p8 (y p4b) |
 | `js/calendario.js` | Calendario: clases, práctica de cada día y entradas propias |
 | `js/escritura.js` | Componente de escritura a mano reutilizable (`Escritura.crear(contenedor, { conjunto })`) |
@@ -50,7 +52,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 
 ## Ejercicios del menú
 
-Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Traducir frases, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
+Test, Tarjetas, Unir, Huecos, Ordenar, Ordenar aleatorio, Kanji en frases, Escribir kanji, Adjetivos ▸ (Frases con adjetivos, Repaso de adjetivos, Uno de cuatro), Nombres ▸ (Frases con nombres, Repaso de nombres, Uno de cuatro), Verbos ▸ (Frases con verbos, Repaso de verbos, Uno de cuatro, Forma -masu), Juegos ▸ (Cifras en hiragana, Un número, muchas lecturas, ¿Con qué lo cuento?, El reloj, Las cestas, El konbini, Detective, La carrera del えと), Traducir frases, Práctica, Calendario, Teoría, Enlaces de interés, Configuración.
 Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canciones.js` del repositorio de GitHub si siguen ahí).
 
 - Menú plegable: el título (日本語ノート, arriba a la izquierda) es un botón que oculta o muestra el menú (`mostrarMenu(true|false)` en la sección 13 de `app.js`; clase `menu-cerrado` en el `<body>`). En el móvil empieza oculto y se recoge solo al elegir una sección; en pantallas anchas empieza a la vista. Con el menú oculto, junto al título se ve la sección actual (`#seccion-actual`, lo pone `marcarMenu`). En el móvil, el aviso "Sin conexión / Sin usuario" va abajo a la derecha para no tapar el título.
@@ -179,6 +181,17 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - Fichas: un kanji solo que esté en `KANJIS` abre la ficha de kanji; el resto, la de palabra (tipo, significado, forma en la frase, tabla de formas, otras frases y botón a la ficha de sus kanji).
 - Para añadir una frase: una línea en `frases.js` (el formato está explicado arriba del archivo). Si una palabra no está en `diccionario.js`, sale sin poder tocarla.
 - Del documento de kanji no están las palabras sueltas (富士山, 男女...), y se corrigieron algunas erratas; las que cambian el sentido llevan nota.
+
+## Juegos (juegos.js)
+
+- Casi todos usan `ronda({ sec, titulo, abrir, crear, dibujar, cabecera })`, que cuenta las preguntas, repite las falladas (con los ajustes del Test), enseña el resultado y anota la práctica en el calendario. `dibujar(zona, p, responder)` pinta la pregunta y llama a `responder(acierto, explicación)`.
+- Piezas reutilizables: `pedirKana` (contestar en hiragana con romaji o a mano), `pedirOpcion` (elegir respuesta, con "Mostrar respuestas" y "No lo sé") y `selector` (desplegable que se guarda en `config.juegos`).
+- Las lecturas salen de `datos/resumenes.js`: un contador nuevo entra solo en "Un número, muchas lecturas" (con todos los contadores) y en la carrera. Para que salga en "¿Con qué lo cuento?" hay que añadirle cosas en `COSAS_CONTAR`.
+- El reloj: acepta varias formas (はん o さんじゅっぷん; ごじゅうごふん o ごふんまえ). En el nivel まえ solo vale まえ.
+- Las cestas: usa las palabras marcadas en Configuración. Las que podrían ir en dos cestas (たこ, animal y comida) están en `DUDOSAS_CESTAS`.
+- El konbini son 5 clientes y Detective, 3 casos. Las falladas no se repiten en estos dos. En la carrera, la velocidad de cada rival es al azar.
+- Preguntas por ronda: Configuración → Juegos (`config.juegos.cantidad`).
+- Ideas de juegos que quedaron sin hacer: documento "Ejercicios nuevos para la app de japonés".
 
 ## Enlaces de interés (sección 11b de app.js)
 

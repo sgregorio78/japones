@@ -49,6 +49,17 @@
         <button data-sec="unoDeCuatroVerbos">Uno de cuatro</button>
         <button data-sec="formaMasu">Forma -masu</button>
       </div>
+      <button class="grupo" data-grupo="juegos" aria-expanded="false" aria-controls="sub-juegos">Juegos</button>
+      <div class="submenu" id="sub-juegos" hidden> <!-- los ocho están en juegos.js -->
+        <button data-sec="jgCifras">Cifras en hiragana</button>
+        <button data-sec="jgLecturas">Un número, muchas lecturas</button>
+        <button data-sec="jgContar">¿Con qué lo cuento?</button>
+        <button data-sec="jgReloj">El reloj</button>
+        <button data-sec="jgCestas">Las cestas</button>
+        <button data-sec="jgKonbini">El konbini</button>
+        <button data-sec="jgDetective">Detective</button>
+        <button data-sec="jgCarrera">La carrera del えと</button>
+      </div>
       <button data-sec="traducir">Traducir frases</button> <!-- escribe la traducción de una frase (sección 10c de app.js) -->
       <button data-sec="practica">Práctica</button>
       <button data-sec="calendario">Calendario</button> <!-- clases, práctica de cada día y entradas propias (calendario.js) -->
@@ -95,6 +106,8 @@
   <!-- Teoría → Resúmenes: los datos de números y contadores, y sus fichas -->
   <script src="datos/resumenes.js" defer></script>
   <script src="js/resumenes.js" defer></script>
+  <script src="datos/juegos.js" defer></script> <!-- menú Juegos: listas y lógica -->
+  <script src="js/juegos.js" defer></script>
   <script src="js/calendario.js" defer></script>
   <script src="js/app.js" defer></script>
   <script>
