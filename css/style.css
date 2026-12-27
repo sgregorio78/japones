@@ -584,3 +584,9 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 .jg-calle:last-child { border-bottom: none; }
 .jg-calle.mia { background: #fff0b3; }
 .jg-corredor { position: absolute; left: 0; width: 2em; text-align: center; transform: scaleX(-1); transition: left .5s ease-out; }
+
+/* Escribir kanji: huecos para escribir las lecturas on y kun */
+.lecturas-escribir { display: grid; gap: 8px; margin: 10px 0; }
+.fila-lecturas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fila-lecturas b { min-width: 2.5rem; }
+.hueco-lectura { width: 8.5rem; margin: 0; font-size: 1.2rem; }

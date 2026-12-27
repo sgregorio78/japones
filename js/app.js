@@ -1003,36 +1003,47 @@ function verLecturas() {
 }
 
 // ================= 8b. ESCRIBIR KANJI (repaso a mano) =================
-// Sale el significado de un kanji (y sus lecturas) y hay que escribirlo a mano en el recuadro.
+// Sale solo el significado de un kanji y hay que escribirlo a mano en el recuadro. Después, hay que escribir
+// sus lecturas con el teclado japonés: sale un hueco por cada lectura on y otro por cada lectura kun.
 // Se preguntan todos los kanji hasta el número elegido en Configuración, en orden aleatorio y sin repetir.
-// No se pasa al siguiente hasta escribirlo bien. La puntuación cuenta los aciertos al primer intento.
-// Después de comprobar aparece "Orden de los trazos", que enseña la animación en una ventana (ficha-kanji.js).
+// No se pasa al siguiente hasta escribir bien el kanji y sus lecturas (o pedir que se enseñen las lecturas).
+// La puntuación cuenta, por separado, los kanji y las lecturas acertados al primer intento.
+// Después de comprobar el kanji aparece "Orden de los trazos", que enseña la animación en una ventana (ficha-kanji.js).
+
+// Para comparar lecturas: sin el punto que separa la terminación (み・る), sin espacios y todo en hiragana
+const limpiarLectura = (t) => kataAHira(t.normalize("NFKC").replace(/[・.\s\-]/g, ""));
+// Formas que valen para una lectura: on "スイ" → "すい"; kun "み・る" → "みる" o solo la raíz "み"
+const formasLectura = (l) => [...new Set([limpiarLectura(l), limpiarLectura(l.split("・")[0])])];
+
 function verEscribirKanji() {
   const lista = mezclar(kanjiActivos()); // cada kanji sale una sola vez
   const total = lista.length;
   if (!total) return vacio();
-  let i = 0, aLaPrimera = 0;
+  let i = 0, aLaPrimera = 0, lecturasALaPrimera = 0;
   const info = `<p class="aviso">Kanji del 1 al ${total} (puedes cambiarlo en Configuración).</p>`;
 
   function mostrar() {
     if (i >= total) {
       app.innerHTML = `${info}<h2>Resultado</h2><p class="grande">${aLaPrimera} / ${total}</p>
         <p class="aviso">Kanji escritos bien al primer intento (sin fallar ni ver la pista).</p>
+        <p class="grande">${lecturasALaPrimera} / ${total}</p>
+        <p class="aviso">Kanji con todas las lecturas bien al primer intento.</p>
         <button id="rep">Repetir en otro orden</button>`;
       $("#rep").onclick = () => verEscribirKanji();
       return;
     }
     const x = lista[i];
     let fallado = false; // ¿ha fallado o ha visto la pista? Entonces ya no cuenta como acierto a la primera
+    // Las lecturas no se ven hasta el final: así no dan pistas sobre el kanji
     app.innerHTML = `
       ${info}
       <p class="prog">Kanji ${i + 1} de ${total}</p>
       <h2 class="palabra-practica">${esc(x.es)}</h2>
-      <p class="lecturas-kanji" lang="ja">On: ${esc(x.on.join("、") || "—")} · Kun: ${esc(x.kun.join("、") || "—")}</p>
       <div id="pizarra"></div>
       <div class="fila"><button id="comp">Comprobar</button><button id="pista">Ver el kanji</button>
-        <button id="ver-trazos" hidden>✍️ Orden de los trazos</button><button id="sig" hidden>Siguiente</button></div>
-      <p id="fb" class="fb"></p>`;
+        <button id="ver-trazos" hidden>✍️ Orden de los trazos</button></div>
+      <p id="fb" class="fb"></p>
+      <div id="zona-lecturas"></div>`;
     // "kanji" limita el reconocimiento a kanji (y hiragana), así acierta más
     const pizarra = Escritura.crear($("#pizarra"), { conjunto: "kanji" });
 
@@ -1045,11 +1056,9 @@ function verEscribirKanji() {
         registrarActividad("escribirKanji", !fallado); // para el calendario
         pizarra.bloquear();
         pizarra.marcar("ok");
-        $("#fb").textContent = `¡Correcto! ${x.k}: ${x.es}`;
-        FichaKanji.enlazar($("#fb")); // tocar el kanji abre su ficha
+        $("#fb").textContent = `¡Correcto! Es ${x.k}. Ahora escribe sus lecturas.`;
         $("#comp").hidden = $("#pista").hidden = true;
-        $("#sig").hidden = false;
-        $("#sig").focus();
+        pedirLecturas(x);
       } else {
         // Incorrecto: se avisa y se deja la pizarra limpia para volver a intentarlo
         fallado = true;
@@ -1064,10 +1073,81 @@ function verEscribirKanji() {
     };
     // Orden de los trazos: si aún no lo ha escrito bien, verlo cuenta como pista (ya no es acierto a la primera)
     $("#ver-trazos").onclick = () => {
-      if ($("#sig").hidden) fallado = true;
+      if (!$("#comp").hidden) fallado = true;
       FichaKanji.trazos(x.k); // se abre en una ventana encima (se cierra con ✕, Esc o tocando fuera)
     };
+  }
+
+  // Segunda parte: un hueco por cada lectura. Las on se pueden escribir en katakana o en hiragana;
+  // las kun, enteras (みる) o solo la raíz (み). El orden de los huecos de cada tipo da igual.
+  function pedirLecturas(x) {
+    let falladas = false; // ¿ha fallado alguna vez o ha pedido verlas?
+    const huecos = (tipo, lecturas) => lecturas.length
+      ? lecturas.map((_, n) => `<input class="entrada hueco-lectura" data-tipo="${tipo}" lang="ja" autocomplete="off"
+          autocapitalize="off" spellcheck="false" aria-label="Lectura ${tipo} ${n + 1}" placeholder="${tipo} ${n + 1}">`).join("")
+      : `<span class="prog">No tiene lecturas ${tipo}.</span>`;
+    $("#zona-lecturas").innerHTML = `
+      <div class="lecturas-escribir">
+        <div class="fila-lecturas"><b>On</b> <span class="prog">(${x.on.length})</span> ${huecos("on", x.on)}</div>
+        <div class="fila-lecturas"><b>Kun</b> <span class="prog">(${x.kun.length})</span> ${huecos("kun", x.kun)}</div>
+      </div>
+      <div id="aviso-teclado" class="aviso-teclado" role="status"></div>
+      <div class="fila"><button id="comp-lect">Comprobar lecturas</button><button id="ver-lect">Ver las lecturas</button>
+        <button id="sig" hidden>Siguiente</button></div>
+      <p id="fb-lect" class="fb"></p>`;
+    const casillas = [...app.querySelectorAll(".hueco-lectura")];
+    // El romaji no vale (sección 10): solo kana, sin kanji
+    const valeEscritura = vigilarJapones(casillas, $("#aviso-teclado"), "lectura");
+
+    // Termina el kanji: enseña sus lecturas, deja abrir su ficha y pasa al botón Siguiente
+    function terminar(mensaje) {
+      casillas.forEach((c) => { c.readOnly = true; });
+      $("#comp-lect").hidden = $("#ver-lect").hidden = true;
+      $("#fb-lect").innerHTML = `${mensaje} <span lang="ja">${esc(x.k)}</span>: ${esc(x.es)} · on ${esc(x.on.join("、") || "—")} · kun ${esc(x.kun.join("、") || "—")}`;
+      FichaKanji.enlazar($("#fb-lect")); // tocar el kanji abre su ficha
+      $("#sig").hidden = false;
+      $("#sig").focus();
+    }
+
+    function comprobarLecturas() {
+      if (casillas.some((c) => !c.value.trim())) { $("#fb-lect").textContent = "Rellena todos los huecos."; return; }
+      if (!valeEscritura()) return;
+      let todas = true;
+      ["on", "kun"].forEach((tipo) => {
+        const pendientes = [...x[tipo]]; // lecturas que aún no ha escrito nadie (cada una vale para un solo hueco)
+        casillas.filter((c) => c.dataset.tipo === tipo).forEach((c) => {
+          const n = pendientes.findIndex((l) => formasLectura(l).includes(limpiarLectura(c.value)));
+          const bien = n >= 0;
+          if (bien) pendientes.splice(n, 1);
+          c.classList.remove("ok", "mal");
+          c.classList.add(bien ? "ok" : "mal");
+          if (!bien) todas = false;
+        });
+      });
+      if (todas) {
+        if (!falladas) lecturasALaPrimera++;
+        terminar("¡Lecturas correctas!");
+      } else {
+        falladas = true;
+        $("#fb-lect").textContent = "❌ Hay lecturas que no son. Corrige las rojas y vuelve a comprobar.";
+        const mal = casillas.find((c) => c.classList.contains("mal"));
+        if (mal) mal.select();
+      }
+    }
+
+    $("#comp-lect").onclick = comprobarLecturas;
+    $("#ver-lect").onclick = () => { falladas = true; terminar("Las lecturas son:"); };
     $("#sig").onclick = () => { i++; mostrar(); };
+    // Intro pasa al hueco siguiente; en el último, comprueba
+    casillas.forEach((c, n) => {
+      c.onkeydown = (e) => {
+        if (e.key !== "Enter" || e.isComposing) return;
+        e.preventDefault();
+        if (n < casillas.length - 1) casillas[n + 1].focus(); else comprobarLecturas();
+      };
+    });
+    if (casillas.length) casillas[0].focus();
+    else terminar("Este kanji no tiene lecturas en la lista.");
   }
   mostrar();
 }

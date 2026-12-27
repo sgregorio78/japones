@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v26`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v27`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -171,7 +171,7 @@ La redacción (じこしょうかい) se dejó fuera. Los resultados de la prác
 - En p1, p3 y p4b se contesta a mano por defecto: se dibuja un carácter, se toca la sugerencia correcta y se añade a la respuesta. El botón "Usar el teclado" / "Escribir a mano" cambia el modo y se recuerda (`config.practica.entrada`).
 - 小 cambia el último carácter entre grande y pequeño (や ⇄ ゃ, つ ⇄ っ), porque el reconocimiento no distingue el tamaño.
 - Si al comprobar queda un carácter dibujado sin tocar, se añade la primera sugerencia.
-- Escribir kanji (sección 8b de `app.js`): sale el significado y las lecturas de un kanji y hay que escribirlo a mano. Pregunta todos los kanji hasta `hasta`, en orden aleatorio y sin repetir; no deja pasar hasta escribirlo bien ("Ver el kanji" da una pista). Puntúa los aciertos al primer intento.
+- Escribir kanji (sección 8b de `js/app.js`): sale solo el significado de un kanji (sin lecturas) y hay que escribirlo a mano. Después hay que escribir sus lecturas con el teclado japonés: un hueco por cada lectura on y otro por cada kun (el orden da igual; on en katakana o hiragana; kun entera, みる, o solo la raíz, み; no vale romaji). "Ver las lecturas" las enseña. Pregunta todos los kanji hasta `hasta`, en orden aleatorio y sin repetir; no deja pasar hasta escribir bien el kanji ("Ver el kanji" da una pista) y las lecturas. Puntúa, por separado, kanji y lecturas acertados al primer intento.
 - Para usarlo en un ejercicio nuevo: `const pizarra = Escritura.crear(elemento, { conjunto: "hiragana" | "katakana" | "kanji" })` y luego `pizarra.valor()` (también `bloquear()`, `marcar("ok"|"mal")` y `reiniciar()`).
 
 ## Voz (sección 10 de app.js)
