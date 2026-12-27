@@ -990,11 +990,11 @@ function verLecturas() {
         // Ya contestada: los kanji de la frase y del mensaje abren su ficha (ficha-kanji.js)
         FichaKanji.enlazar($("#fb"));
         FichaKanji.enlazar(app.querySelector(".frase-kanji"));
-        // Y la frase entera, palabra a palabra. Casi todas están también en frases.js, con su traducción;
-        // en las demás se pone la lectura al kanji preguntado: [空]く → 空{あ}く
+        // Y la frase entera, palabra a palabra. Casi todas están también en frases.js;
+        // en las demás se usa la traducción de kanjis.js y se pone la lectura al kanji preguntado: [空]く → 空{あ}く
         const igual = frasesTraducir().find((g) => g.k === p.f.k && limpiar(Palabras.texto(g.trozos)) === limpiar(p.f.f.replace(/\{[^}]+\}|[\[\]]/g, "")));
         if (igual) ponerSolucion($("#solucion"), igual.trozos, igual.es[0], true);
-        else ponerSolucion($("#solucion"), p.f.f.replace(/\[([^\]]+)\]/, `$1{${p.f.l}}`));
+        else ponerSolucion($("#solucion"), p.f.f.replace(/\[([^\]]+)\]/, `$1{${p.f.l}}`), p.f.es, true);
       };
     });
     $("#sig").onclick = () => { i++; mostrar(); };
