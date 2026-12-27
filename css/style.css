@@ -479,6 +479,7 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
 .fp-palabra .fk-voz { vertical-align: middle; padding: 6px 10px; }
 .fp-kanji { font-size: 1.4rem; }
 .fk-frases small { color: var(--suave); }
+.fk-es:not([hidden]) { display: block; line-height: 1.5; } /* traducción en su propia línea; :not([hidden]) para que se pueda ocultar */
 
 /* ===== Teoría: pestañas Apuntes / Resúmenes, y las fichas de Resúmenes (resumenes.js) ===== */
 .pestanas { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid var(--borde); }

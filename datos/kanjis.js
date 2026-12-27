@@ -5,7 +5,7 @@
    FRASES_KANJI: frases del PDF con la lectura del kanji en esa frase.
      k = kanji, f = frase con el kanji marcado entre [ ] y el furigana de los demás kanji como 漢字{かんじ}, l = lectura de ese kanji en la frase,
      a = otras lecturas también válidas (no salen como opción), w = distractores si se pregunta por la palabra marcada entera,
-     es = traducción al español (se ve debajo de la frase en la ficha de kanji).
+     es = traducción al español (se ve debajo de la frase en la ficha de kanji y al contestar en Kanji en frases).
    Para añadir una frase: copia una línea y cambia sus campos. */
 const KANJIS = [{"k":"一","on":["イチ","イツ"],"kun":["ひと・つ"],"es":"Uno"},
 {"k":"二","on":["ニ"],"kun":["ふた・つ"],"es":"Dos"},

@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v28`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v29`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -140,7 +140,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
   - `l`: lectura del kanji preguntado en esa frase.
   - `a`: otras lecturas también válidas (no se usan como opciones erróneas).
   - `w`: 3 distractores si se pregunta por una palabra entera (今日, 上手, 一人...).
-  - `es`: traducción al español; sale debajo de la frase en la ficha de kanji.
+  - `es`: traducción al español; sale debajo de la frase en la ficha de kanji y, al contestar, en Kanji en frases.
 - En Kanji en frases solo cuenta que el kanji preguntado sea ≤ `hasta`. Las frases pueden llevar otros kanji (también posteriores o fuera de la lista) y siempre salen con furigana.
 - Las lecturas del furigana están revisadas a mano; si ves una errónea, se corrige en `kanjis.js`.
 - Test y Tarjetas tienen un grupo "Kanji (hasta el N)" separado de "Todas".
@@ -148,7 +148,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 ## Ficha de kanji (ficha-kanji.js)
 
 - Se abre con `FichaKanji.abrir("日")`, en una ventana (`<dialog>`) que se cierra con ✕, Esc o tocando fuera.
-- Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana y su traducción. Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
+- Enseña: el kanji, significado y número en la lista, on y kun, botón "Orden de los trazos", palabras de las tarjetas (`ejemplos.js`, campo `kanji`) con 🔊, y frases de `FRASES_KANJI` con furigana y su traducción (oculta al abrir; se ve con el botón "Mostrar traducciones"). Los kanji de los ejemplos también abren su ficha. Si el kanji no está en `KANJIS`, sale sin lecturas.
 - En las Tarjetas, las de kanji (grupo "Kanji" y las marcadas que sean kanji) tienen un botón "📖 Ficha". Las demás tarjetas también, si su palabra está en `diccionario.js` (`Palabras.deTarjeta`): abre la ficha de palabra. Las que se escriben igual que otra del diccionario (はな «nariz») están en `OTRA_PALABRA` y no llevan botón.
 - `FichaKanji.enlazar(elemento)` subraya con puntos los kanji de un trozo de página y hace que abran su ficha. Se usa en Teoría (texto de los bloques), en Kanji en frases (tras contestar) y en Escribir kanji (tras acertar).
 - Orden de los trazos (`FichaKanji.animar`): el kanji en gris y encima cada trazo se pinta en orden, con su número; el último, en naranja. Botones "Ver otra vez" y "Trazo a trazo". Fuera de la ficha, el orden de los trazos se abre en una ventana propia con solo la animación (`FichaKanji.trazos(k)`). En Escribir kanji sale el botón "Orden de los trazos" tras comprobar; si se mira antes de acertar, ya no cuenta como acierto a la primera.

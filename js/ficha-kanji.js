@@ -200,8 +200,10 @@ const FichaKanji = (() => {
         ${palabras.length ? `<h3>Palabras</h3><ul class="fk-palabras">${palabras.map((p) => `<li>
             <span lang="ja" class="fk-enlazable">${esc(p.kanji)}</span> <span lang="ja" class="prog">${esc(p.kana)}</span>
             · ${esc(p.es)} ${conVoz ? `<button type="button" class="fk-voz" data-texto="${esc(p.kana)}" aria-label="Escuchar">🔊</button>` : ""}</li>`).join("")}</ul>` : ""}
-        ${frases.length ? `<h3>Frases</h3><ul class="fk-frases">${frases.map((f) =>
-            `<li><span lang="ja" class="fk-enlazable">${fraseHtml(f)}</span>${f.es ? `<br><small>${esc(f.es)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+        ${frases.length ? `<h3>Frases</h3>
+          <div class="fila"><button type="button" class="fk-ver-es" aria-pressed="false">Mostrar traducciones</button></div>
+          <ul class="fk-frases">${frases.map((f) =>
+            `<li><span lang="ja" class="fk-enlazable">${fraseHtml(f)}</span>${f.es ? `<small class="fk-es" hidden>${esc(f.es)}</small>` : ""}</li>`).join("")}</ul>` : ""}
         ${!palabras.length && !frases.length ? `<p class="aviso">Aún no hay ejemplos con este kanji.</p>` : ""}
         <p class="esc-credito">Orden de los trazos: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0)</p>
       </div>`;
@@ -211,6 +213,14 @@ const FichaKanji = (() => {
     ventana.querySelector(".fk-ver-trazos").onclick = (e) => {
       e.target.hidden = true;
       animar(ventana.querySelector(".fk-zona-trazos"), k);
+    };
+    // Las traducciones de las frases empiezan ocultas (para intentar entenderlas antes); el botón las enseña o las oculta
+    const verEs = ventana.querySelector(".fk-ver-es");
+    if (verEs) verEs.onclick = () => {
+      const mostrar = verEs.getAttribute("aria-pressed") !== "true";
+      verEs.setAttribute("aria-pressed", mostrar);
+      verEs.textContent = mostrar ? "Ocultar traducciones" : "Mostrar traducciones";
+      ventana.querySelectorAll(".fk-es").forEach((t) => { t.hidden = !mostrar; });
     };
     ventana.querySelectorAll(".fk-voz").forEach((b) => { b.onclick = () => hablar(b.dataset.texto); });
     if (!ventana.open) ventana.showModal();
