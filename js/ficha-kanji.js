@@ -201,7 +201,7 @@ const FichaKanji = (() => {
             <span lang="ja" class="fk-enlazable">${esc(p.kanji)}</span> <span lang="ja" class="prog">${esc(p.kana)}</span>
             · ${esc(p.es)} ${conVoz ? `<button type="button" class="fk-voz" data-texto="${esc(p.kana)}" aria-label="Escuchar">🔊</button>` : ""}</li>`).join("")}</ul>` : ""}
         ${frases.length ? `<h3>Frases</h3><ul class="fk-frases">${frases.map((f) =>
-            `<li lang="ja" class="fk-enlazable">${fraseHtml(f)}</li>`).join("")}</ul>` : ""}
+            `<li><span lang="ja" class="fk-enlazable">${fraseHtml(f)}</span>${f.es ? `<br><small>${esc(f.es)}</small>` : ""}</li>`).join("")}</ul>` : ""}
         ${!palabras.length && !frases.length ? `<p class="aviso">Aún no hay ejemplos con este kanji.</p>` : ""}
         <p class="esc-credito">Orden de los trazos: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0)</p>
       </div>`;
