@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, palabras-kanji, kanji-extendido, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v31`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v32`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -80,6 +80,13 @@ Dictado, Dibujos y Canciones se eliminaron (hay que borrar `dibujos.js` y `canci
 - Filtros: categoría (Hiragana, Katakana, Kanji, Gramática, Vocabulario, Expresiones, Curiosidades, Ejercicios), clase y búsqueda de texto. La categoría y la clase se guardan en `config.teoria`.
 - Si hay 8 bloques o menos con los filtros, se abren todos; si no, solo se ven los títulos.
 - El texto está en Markdown sencillo y lo convierte `markdownAHtml` (listas con niveles, tablas, negrita y cursiva).
+
+## Categorías en hiragana
+
+- Las categorías vistas en clase se ven también en hiragana, entre paréntesis y detrás del español: "Lugares (ところ) y edificios". Las pone `conHiragana(texto)` (sección 2 de `js/app.js`) con la lista `CATEGORIAS_HIRAGANA` (final de `datos/palabras.js`).
+- **Al añadir apuntes nuevos** hay que mirar si sale el nombre de alguna categoría (colores, cuerpo, naturaleza, tiempo, transporte, verbos, nombres... todavía no han salido) y añadirlo a esa lista.
+- Solo se usa al enseñar el texto. Los temas de `ejemplos.js` no se tocan: su nombre es la clave del progreso guardado.
+- En un menú o una pregunta nuevos que nombren una categoría hay que usar `conHiragana`. Si se pregunta por la propia palabra, no (daría la respuesta).
 
 ## Resúmenes (pestaña de Teoría; resumenes.js)
 

@@ -5,6 +5,7 @@
   --papel: #ffffff;
   --tinta: #1f2a5a;      /* azul índigo, el color del texto y botones */
   --suave: #5b6592;
+  --negro: #11151f;      /* casi negro, para la letra de los desplegables */
   /* Naranja y no rosa: con daltonismo, el rosa se confunde con el azul y el negro */
   --acento: #e06c00;       /* naranja, para lo seleccionado y lo que hay que destacar */
   --acento-texto: #c25100; /* el mismo naranja, más oscuro, para que las letras se lean bien sobre blanco */
@@ -25,6 +26,8 @@ h1 { margin: 0 0 8px; font-size: 1.3rem; color: #fff; }
 nav { display: flex; gap: 6px; flex-wrap: wrap; }
 nav button { background: transparent; color: #cfd5f0; border: 1px solid #5b6592; }
 nav button.activo { background: #fff; color: var(--tinta); }
+/* Con el ratón (o el dedo) encima el fondo se vuelve claro: la letra tiene que ser oscura para que se lea */
+nav button:hover:not(:disabled) { color: var(--tinta); }
 
 main { max-width: 640px; margin: 20px auto; padding: 0 16px 40px; }
 h2 { font-size: 1.35rem; margin: 12px 0; }
@@ -85,8 +88,8 @@ button:disabled { cursor: default; }
 /* Barra de ejercicio: botón anterior, desplegable, botón siguiente */
 .barra { display: flex; gap: 8px; margin-bottom: 8px; }
 .barra select { flex: 1; min-width: 0; margin-bottom: 0; }
-option.ok { color: var(--ok); }    /* algunos navegadores (sobre todo en móvil) ignoran el color */
-option.mal { color: var(--mal); }  /* por eso también llevan ✅ / ❌ delante */
+select option.ok { color: #1b6b3e; }    /* algunos navegadores (sobre todo en móvil) ignoran el color */
+select option.mal { color: #a32a1e; }  /* por eso también llevan ✅ / ❌ delante */
 
 /* Unir: las palabras resueltas se deslizan hacia abajo (la animación la hace app.js) */
 .item { position: relative; }
@@ -113,8 +116,9 @@ option.mal { color: var(--mal); }  /* por eso también llevan ✅ / ❌ delante 
 /* Desplegables (temas de tarjetas y selector de ejercicios) */
 select {
   width: 100%; font: inherit; padding: 8px; margin-bottom: 8px; border: 1px solid var(--borde);
-  border-radius: 6px; color: var(--tinta); background: #fff;
+  border-radius: 6px; color: var(--negro); background: #fff;
 }
+option { color: var(--negro); background: #fff; } /* la lista que se abre */
 
 /* Campo de texto donde escribes la respuesta (práctica) */
 .entrada {
@@ -245,9 +249,11 @@ body.sin-sesion nav { display: none; } /* sin sesión no se ve el menú */
 
 /* ===== Menú: grupos con submenú (como "Adjetivos") ===== */
 /* La flecha ▸ / ▾ se dibuja con CSS según si el grupo está abierto (aria-expanded) */
+nav .grupo { padding-right: 6px; white-space: nowrap; } /* para que la flecha quepa en la misma línea */
 nav .grupo::after { content: " ▸"; }
 nav .grupo[aria-expanded="true"]::after { content: " ▾"; }
-nav .grupo.contiene-activo { color: #fff; border-color: #fff; }
+nav .grupo.contiene-activo { border-color: #fff; }
+nav .grupo.contiene-activo:not(:hover) { color: #fff; } /* con el ratón encima, letra oscura (ver "nav button:hover") */
 /* En el móvil el submenú ocupa una fila entera debajo del resto de botones */
 .submenu { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; padding: 6px 0 4px 12px; border-left: 2px solid #5b6592; }
 .submenu button { font-size: .95rem; padding: 8px 12px; }
@@ -569,7 +575,7 @@ body.sin-sesion .menu-icono { display: none; } /* sin sesión no hay menú que a
   box-shadow: 0 6px 14px rgba(31, 42, 90, .15); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; position: relative; z-index: 2; }
 .jg-carta small { font-size: .9rem; color: var(--suave); }
 .jg-cestas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 14px; }
-.jg-cesta { display: grid; justify-items: center; align-content: start; padding: 10px 4px 14px; border-width: 2px; overflow-wrap: anywhere; }
+.jg-cesta { display: grid; justify-items: center; align-content: start; padding: 10px 4px 14px; border-width: 2px; overflow-wrap: anywhere; word-break: keep-all; /* no parte (ところ) en dos líneas */ }
 .jg-cesta span { font-size: 2.6rem; line-height: 1.2; }
 .jg-cesta.sobre { background: var(--acento-claro); border-color: var(--acento); }
 /* El konbini */
