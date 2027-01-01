@@ -5,7 +5,7 @@
 
    PALABRAS_EXTRA_KANJI: [con kanji, lectura, español]. Son palabras de clase que en las otras listas están solo en
      hiragana y palabras sueltas del documento de kanji del curso.
-     Para añadir una, copia un trozo y cámbialo: entrará en el test cuando alguno de sus kanji esté entre los
+     Para añadir una, copia un trozo y cámbialo: entrará en el test cuando todos sus kanji estén entre los
      configurados (Configuración → Kanji).
    OTRAS_LECTURAS: otras lecturas que también valen para una palabra. No se ponen nunca como respuesta errónea.
    NO_PREGUNTAR: palabras de las otras listas que no entran en este test, como "con kanji|lectura".

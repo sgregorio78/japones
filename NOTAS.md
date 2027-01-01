@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, palabras-kanji, kanji-extendido, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v32`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v33`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -154,7 +154,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - Las lecturas del furigana están revisadas a mano; si ves una errónea, se corrige en `kanjis.js`.
 - Test y Tarjetas tienen un grupo "Kanji (hasta el N)" separado de "Todas".
 - Lecturas en el Test (`preguntaOnKun`): entre las opciones salen todas las lecturas del kanji (on y kun) y al menos 2 de otros kanji, todas en katakana si se pregunta por las on y en hiragana si se pregunta por las kun, sin "・", para no dar pistas. Solo se usan las lecturas de los apuntes (`KANJIS`); no añadir otras. Si hay varias lecturas del tipo preguntado, la pregunta dice cuántas, se marcan y se pulsa "Contestar" (campo `correctas`, una lista, en vez de `correcta`). Solo cuenta como acierto si están todas. Al contestar cualquier pregunta de kanji sale el botón "📖 Ficha del kanji".
-- Kanji extendido (grupo del Test, `js/kanji-extendido.js`): las preguntas de "Kanji" más 3 por cada palabra que lleve algún kanji configurado (puede llevar otros): qué significa, cómo se dice (opciones con kanji) y cómo se lee (opciones sin kanji). Las palabras salen solas de `diccionario.js`, de las tarjetas con `kanji` y de `PALABRAS_EXTRA_KANJI`. Quedan fuera las de un solo kanji (ya se preguntan como kanji) y las cifras largas. Al añadir una palabra con otra lectura válida, hay que ponerla en `OTRAS_LECTURAS` para que no salga como errónea.
+- Kanji extendido (grupo del Test, `js/kanji-extendido.js`): las preguntas de "Kanji" más 3 por cada palabra que tenga todos sus kanji entre los configurados (si lleva alguno sin ver, no sale): qué significa, cómo se dice (opciones con kanji) y cómo se lee (opciones sin kanji). Las palabras salen solas de `diccionario.js`, de las tarjetas con `kanji` y de `PALABRAS_EXTRA_KANJI`. Quedan fuera las de un solo kanji (ya se preguntan como kanji) y las cifras largas. Al añadir una palabra con otra lectura válida, hay que ponerla en `OTRAS_LECTURAS` para que no salga como errónea.
 
 ## Ficha de kanji (ficha-kanji.js)
 
