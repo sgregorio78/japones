@@ -124,11 +124,14 @@ const FichaKanji = (() => {
   }
 
   // ---------- Ejemplos ----------
-  // Frase de kanjis.js en HTML: furigana con <ruby> y el kanji preguntado resaltado (con su lectura encima)
-  function fraseHtml(f) {
+  // Frase de kanjis.js en HTML, con furigana (<ruby>) y el kanji "k" de la ficha resaltado.
+  // Ojo: los [ ] de la frase marcan el kanji que se pregunta en "Kanji en frases", que puede ser otro distinto.
+  // Por eso aquí los [ ] solo sirven para poner la lectura, y se resalta "k" en todos los sitios donde salga.
+  function fraseHtml(f, k) {
     return esc(f.f)
       .replace(/([\u4e00-\u9fff\u3007々]+)\{([^}]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>")
-      .replace(/\[([^\]]+)\]/, `<ruby><mark class="objetivo">$1</mark><rt>${esc(f.l)}</rt></ruby>`);
+      .replace(/\[([^\]]+)\]/, `<ruby>$1<rt>${esc(f.l)}</rt></ruby>`)
+      .replaceAll(k, `<mark class="objetivo">${k}</mark>`);
   }
   // Palabras de las tarjetas (ejemplos.js) que llevan este kanji: { kanji, kana, es }
   function palabrasCon(k) {
@@ -203,7 +206,7 @@ const FichaKanji = (() => {
         ${frases.length ? `<h3>Frases</h3>
           <div class="fila"><button type="button" class="fk-ver-es" aria-pressed="false">Mostrar traducciones</button></div>
           <ul class="fk-frases">${frases.map((f) =>
-            `<li><span lang="ja" class="fk-enlazable">${fraseHtml(f)}</span>${f.es ? `<small class="fk-es" hidden>${esc(f.es)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+            `<li><span lang="ja" class="fk-enlazable">${fraseHtml(f, k)}</span>${f.es ? `<small class="fk-es" hidden>${esc(f.es)}</small>` : ""}</li>`).join("")}</ul>` : ""}
         ${!palabras.length && !frases.length ? `<p class="aviso">Aún no hay ejemplos con este kanji.</p>` : ""}
         <p class="esc-credito">Orden de los trazos: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0)</p>
       </div>`;
