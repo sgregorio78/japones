@@ -1,7 +1,7 @@
 /* KANJI EXTENDIDO: las preguntas de palabras con kanji para el Test.
 
    El grupo "Kanji extendido" del Test junta las preguntas de "Kanji" (preguntasKanji, en app.js) con las de este
-   archivo: todas las palabras de la app que llevan alguno de los kanji configurados, sean nombres, verbos,
+   archivo: las palabras de la app que solo llevan kanji ya vistos (los configurados), sean nombres, verbos,
    adjetivos, adverbios... De cada palabra salen tres preguntas:
      1. ¿Qué significa 学生?             (opciones en español)
      2. ¿Cómo se dice «estudiante»?     (opciones con kanji)
@@ -110,10 +110,11 @@ const KanjiExtendido = (() => {
   // japonés son de la misma forma, para que el final no delate la buena
   const forma = (k) => (/^[一二三四五六七八九]つ$/.test(k) ? "n" : /[うくすつぬぶむる]$/.test(k) ? "v" : /い$/.test(k) ? "i" : "n");
 
-  // Las palabras con alguno de los kanji configurados (puede llevar otros además)
+  // Las palabras que se preguntan: las que tienen TODOS sus kanji entre los configurados (los ya vistos).
+  // 々 no cuenta: solo repite el kanji de delante (人々)
   function activasAhora() {
     const activos = new Set(kanjiActivos().map((x) => x.k));
-    return palabras().filter((w) => w.kanjis.some((c) => activos.has(c)));
+    return palabras().filter((w) => w.kanjis.every((c) => c === "々" || activos.has(c)));
   }
   const cuantas = () => activasAhora().length * 3; // para el desplegable, sin tener que preparar las preguntas
 
