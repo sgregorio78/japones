@@ -144,8 +144,7 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - En Kanji en frases solo cuenta que el kanji preguntado sea ≤ `hasta`. Las frases pueden llevar otros kanji (también posteriores o fuera de la lista) y siempre salen con furigana.
 - Las lecturas del furigana están revisadas a mano; si ves una errónea, se corrige en `kanjis.js`.
 - Test y Tarjetas tienen un grupo "Kanji (hasta el N)" separado de "Todas".
-- Lecturas en el Test (`preguntaOnKun`): entre las opciones salen todas las lecturas del kanji (on y kun) y al menos 2 de otros kanji, todas en hiragana y sin "・" para no dar pistas. Si hay varias lecturas del tipo preguntado, la pregunta dice cuántas, se marcan y se pulsa "Contestar" (campo `correctas`, una lista, en vez de `correcta`). Solo cuenta como acierto si están todas.
-- `KANJIS` puede llevar `otras`: lecturas que existen pero no están en los apuntes (後 también se lee こう). El Test no las usa como respuesta falsa. Si añades un kanji, mira si le hace falta.
+- Lecturas en el Test (`preguntaOnKun`): entre las opciones salen todas las lecturas del kanji (on y kun) y al menos 2 de otros kanji, todas en katakana si se pregunta por las on y en hiragana si se pregunta por las kun, sin "・", para no dar pistas. Solo se usan las lecturas de los apuntes (`KANJIS`); no añadir otras. Si hay varias lecturas del tipo preguntado, la pregunta dice cuántas, se marcan y se pulsa "Contestar" (campo `correctas`, una lista, en vez de `correcta`). Solo cuenta como acierto si están todas. Al contestar cualquier pregunta de kanji sale el botón "📖 Ficha del kanji".
 
 ## Ficha de kanji (ficha-kanji.js)
 

@@ -289,6 +289,7 @@ function anotarResultado(tipo, pos, estado, detalle) {
 
 // ----- Kanji: preguntas y tarjetas calculadas a partir de kanjis.js -----
 // Solo se usan los kanji hasta el número elegido en Configuración (config.kanji.hasta).
+const hiraAKata = (t) => t.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 const kataAHira = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const kanjiActivos = () => KANJIS.slice(0, Math.min(config.kanji.hasta, KANJIS.length));
 const lecturasOn = (x) => x.on.map(kataAHira);            // "スイ" -> "すい"
@@ -310,9 +311,9 @@ function preguntasKanji() {
     const propias = palabras(x.es);
     const otros = pool.filter((y) => y !== x && !palabras(y.es).some((w) => propias.includes(w)));
     lista.push({ pregunta: `¿Qué significa ${x.k}?`, correcta: x.es,
-      incorrectas: distractores(otros.map((y) => y.es), [x.es]), tema: "Kanji" });
+      incorrectas: distractores(otros.map((y) => y.es), [x.es]), kanji: x, tema: "Kanji" });
     lista.push({ pregunta: `¿Qué kanji significa «${x.es}»?`, correcta: x.k,
-      incorrectas: distractores(otros.map((y) => y.k), [x.k]), tema: "Kanji" });
+      incorrectas: distractores(otros.map((y) => y.k), [x.k]), kanji: x, tema: "Kanji" });
     if (x.on.length) lista.push(preguntaOnKun(x, "on", pool));
     if (x.kun.length) lista.push(preguntaOnKun(x, "kun", pool));
   });
@@ -320,15 +321,16 @@ function preguntasKanji() {
 }
 // Pregunta por las lecturas de un kanji. tipo = "on" o "kun"; pool = kanji de los que salen las lecturas ajenas.
 // Entre las opciones están TODAS las lecturas del kanji, las on y las kun, para que haya que distinguirlas.
-// Todas se escriben en hiragana y sin el "・": si las on salieran en katakana, se vería cuáles son sin saberlas.
+// Todas se escriben igual, para que la escritura no delate cuáles son: en katakana si se pregunta por las on y
+// en hiragana si se pregunta por las kun. Por lo mismo, van sin el "・". Por dentro se comparan en hiragana.
 const lecturaSinPistas = (l) => kataAHira(l).replace("・", ""); // "スイ" -> "すい", "み・る" -> "みる"
 function preguntaOnKun(x, tipo, pool) {
   const otroTipo = tipo === "on" ? "kun" : "on";
   const correctas = x[tipo].map(lecturaSinPistas);
   const propias = x[otroTipo].map(lecturaSinPistas); // lecturas del mismo kanji, pero del otro tipo
-  // Lecturas de otros kanji que no se pueden usar, porque también valdrían para este: las suyas, sus raíces
-  // ("み" de み・る) y las que existen pero no están en la lista del curso (campo "otras" de kanjis.js)
-  const prohibidas = [...correctas, ...propias, ...lecturasOn(x), ...lecturasKun(x), ...(x.otras || [])];
+  // Lecturas de otros kanji que no se pueden usar, porque también valdrían para este: las suyas y sus raíces
+  // ("み" de み・る)
+  const prohibidas = [...correctas, ...propias, ...lecturasOn(x), ...lecturasKun(x)];
   const ajenas = (t) => distractores(pool.flatMap((y) => y[t])
     .filter((l) => !prohibidas.includes(kataAHira(l.split("・")[0]))).map(lecturaSinPistas), prohibidas, 4);
   // Las ajenas se cogen por turnos, una de cada tipo: así el tipo por sí solo tampoco da la respuesta
@@ -339,8 +341,11 @@ function preguntaOnKun(x, tipo, pool) {
   const cuantas = Math.max(2, minimo - correctas.length - propias.length);
   const pregunta = correctas.length > 1 ? `¿Cuáles son las ${correctas.length} lecturas ${tipo}'yomi de ${x.k}?`
     : `¿Cuál es la lectura ${tipo}'yomi de ${x.k}?`;
-  // "correctas" (una lista) avisa al test de que puede haber que marcar varias; "kanji" es para enseñar la solución
-  return { pregunta, correctas, incorrectas: [...propias, ...turnos.slice(0, cuantas)], kanji: x, tema: "Kanji" };
+  const escribir = (l) => (tipo === "on" ? hiraAKata(l) : l); // "ひ" -> "ヒ" si se pregunta por las on
+  // "correctas" (una lista) avisa al test de que puede haber que marcar varias; "kanji" es para enseñar su ficha,
+  // y "lecturas", para enseñar todas las del kanji al contestar
+  return { pregunta, correctas: correctas.map(escribir), incorrectas: [...propias, ...turnos.slice(0, cuantas)].map(escribir),
+    kanji: x, lecturas: true, tema: "Kanji" };
 }
 // ----- Grupos de palabras: todos los adjetivos, nombres o verbos juntos (test, tarjetas y unir) -----
 // Se usan las palabras marcadas en Configuración ("Elegir adjetivos", "Elegir nombres", "Elegir verbos").
@@ -464,7 +469,8 @@ function verTest(grupo = "todo") {
       ${varias ? `<button id="contestar" class="contestar" disabled></button>` : ""}
       <p id="fb" class="fb"></p>
       <div id="solucion" class="solucion" hidden></div>
-      <button id="sig" hidden>Siguiente</button>`;
+      <button id="sig" hidden>Siguiente</button>
+      <button id="ficha" hidden>📖 Ficha del kanji</button>`;
 
     conectarGrupo();
     conectarVerOpciones(); // si está activado, primero solo la pregunta (botón "Mostrar respuestas")
@@ -513,11 +519,15 @@ function verTest(grupo = "todo") {
         $("#fb").textContent = `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
       }
       // Lecturas de un kanji: se enseñan todas como en los apuntes (on en katakana, kun con su "・")
-      if (p.kanji) {
+      if (p.lecturas) {
         const x = p.kanji;
         $("#solucion").innerHTML = `<span lang="ja">${esc(x.k)}</span>: ${esc(x.es)} · on ${esc(x.on.join("、") || "—")} · kun ${esc(x.kun.join("、") || "—")}`;
         $("#solucion").hidden = false;
-        FichaKanji.enlazar($("#solucion")); // tocar el kanji abre su ficha
+      }
+      // En todas las preguntas de kanji: botón para abrir su ficha (no sale antes, porque daría la respuesta)
+      if (p.kanji) {
+        $("#ficha").hidden = false;
+        $("#ficha").onclick = () => FichaKanji.abrir(p.kanji.k);
       }
       $("#sig").hidden = false;
     };
