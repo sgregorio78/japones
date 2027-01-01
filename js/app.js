@@ -289,6 +289,7 @@ function anotarResultado(tipo, pos, estado, detalle) {
 
 // ----- Kanji: preguntas y tarjetas calculadas a partir de kanjis.js -----
 // Solo se usan los kanji hasta el número elegido en Configuración (config.kanji.hasta).
+const hiraAKata = (t) => t.replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 const kataAHira = (t) => t.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const kanjiActivos = () => KANJIS.slice(0, Math.min(config.kanji.hasta, KANJIS.length));
 const lecturasOn = (x) => x.on.map(kataAHira);            // "スイ" -> "すい"
@@ -310,20 +311,41 @@ function preguntasKanji() {
     const propias = palabras(x.es);
     const otros = pool.filter((y) => y !== x && !palabras(y.es).some((w) => propias.includes(w)));
     lista.push({ pregunta: `¿Qué significa ${x.k}?`, correcta: x.es,
-      incorrectas: distractores(otros.map((y) => y.es), [x.es]), tema: "Kanji" });
+      incorrectas: distractores(otros.map((y) => y.es), [x.es]), kanji: x, tema: "Kanji" });
     lista.push({ pregunta: `¿Qué kanji significa «${x.es}»?`, correcta: x.k,
-      incorrectas: distractores(otros.map((y) => y.k), [x.k]), tema: "Kanji" });
-    if (x.on.length) {
-      lista.push({ pregunta: `¿Cuál es una lectura on'yomi de ${x.k}?`, correcta: alAzar(x.on),
-        incorrectas: distractores(pool.flatMap((y) => y.on), x.on), tema: "Kanji" });
-    }
-    if (x.kun.length) {
-      const raices = lecturasKun(x);
-      lista.push({ pregunta: `¿Cuál es una lectura kun'yomi de ${x.k}?`, correcta: alAzar(x.kun),
-        incorrectas: distractores(pool.flatMap((y) => y.kun).filter((l) => !raices.includes(l.split("・")[0])), x.kun), tema: "Kanji" });
-    }
+      incorrectas: distractores(otros.map((y) => y.k), [x.k]), kanji: x, tema: "Kanji" });
+    if (x.on.length) lista.push(preguntaOnKun(x, "on", pool));
+    if (x.kun.length) lista.push(preguntaOnKun(x, "kun", pool));
   });
   return lista;
+}
+// Pregunta por las lecturas de un kanji. tipo = "on" o "kun"; pool = kanji de los que salen las lecturas ajenas.
+// Entre las opciones están TODAS las lecturas del kanji, las on y las kun, para que haya que distinguirlas.
+// Todas se escriben igual, para que la escritura no delate cuáles son: en katakana si se pregunta por las on y
+// en hiragana si se pregunta por las kun. Por lo mismo, van sin el "・". Por dentro se comparan en hiragana.
+const lecturaSinPistas = (l) => kataAHira(l).replace("・", ""); // "スイ" -> "すい", "み・る" -> "みる"
+function preguntaOnKun(x, tipo, pool) {
+  const otroTipo = tipo === "on" ? "kun" : "on";
+  const correctas = x[tipo].map(lecturaSinPistas);
+  const propias = x[otroTipo].map(lecturaSinPistas); // lecturas del mismo kanji, pero del otro tipo
+  // Lecturas de otros kanji que no se pueden usar, porque también valdrían para este: las suyas y sus raíces
+  // ("み" de み・る)
+  const prohibidas = [...correctas, ...propias, ...lecturasOn(x), ...lecturasKun(x)];
+  const ajenas = (t) => distractores(pool.flatMap((y) => y[t])
+    .filter((l) => !prohibidas.includes(kataAHira(l.split("・")[0]))).map(lecturaSinPistas), prohibidas, 4);
+  // Las ajenas se cogen por turnos, una de cada tipo: así el tipo por sí solo tampoco da la respuesta
+  const delTipo = ajenas(tipo), delOtro = ajenas(otroTipo);
+  const turnos = [...new Set(delTipo.flatMap((l, n) => [l, delOtro[n]]).filter(Boolean))];
+  // Mínimo de opciones: 4 si hay una sola respuesta y 6 si hay varias. Siempre hay al menos 2 ajenas.
+  const minimo = correctas.length > 1 ? 6 : 4;
+  const cuantas = Math.max(2, minimo - correctas.length - propias.length);
+  const pregunta = correctas.length > 1 ? `¿Cuáles son las ${correctas.length} lecturas ${tipo}'yomi de ${x.k}?`
+    : `¿Cuál es la lectura ${tipo}'yomi de ${x.k}?`;
+  const escribir = (l) => (tipo === "on" ? hiraAKata(l) : l); // "ひ" -> "ヒ" si se pregunta por las on
+  // "correctas" (una lista) avisa al test de que puede haber que marcar varias; "kanji" es para enseñar su ficha,
+  // y "lecturas", para enseñar todas las del kanji al contestar
+  return { pregunta, correctas: correctas.map(escribir), incorrectas: [...propias, ...turnos.slice(0, cuantas)].map(escribir),
+    kanji: x, lecturas: true, tema: "Kanji" };
 }
 // ----- Grupos de palabras: todos los adjetivos, nombres o verbos juntos (test, tarjetas y unir) -----
 // Se usan las palabras marcadas en Configuración ("Elegir adjetivos", "Elegir nombres", "Elegir verbos").
@@ -391,6 +413,8 @@ const tarjetasKanji = () => kanjiActivos().map((x) => ({
 // ================= 3. TIPO 1: TEST (pregunta y varias respuestas) =================
 // Si está activado en Configuración, una pregunta fallada se repite tras un número al azar
 // de preguntas (entre el mínimo y el máximo configurados) y así hasta que la aciertes.
+// Una pregunta tiene una respuesta ("correcta") o una lista de ellas ("correctas", en las lecturas de kanji).
+// Con una sola, se contesta al tocarla; con varias, se marcan todas y se pulsa "Contestar".
 // "grupo" puede ser "todo", "50", "100" (preguntas al azar), "kanji" o el nombre de un tema.
 function verTest(grupo = "todo") {
   if (!datos.test.length) return vacio();
@@ -433,57 +457,107 @@ function verTest(grupo = "todo") {
     }
     const p = lista[i];
     const esRepaso = vistas.has(p); // true si es una pregunta que ya habías fallado
-    const opciones = mezclar([p.correcta, ...p.incorrectas]); // "..." = desplegar la lista
+    const correctas = p.correctas || [p.correcta]; // siempre una lista, aunque solo haya una
+    const varias = correctas.length > 1;
+    const opciones = mezclar([...correctas, ...p.incorrectas]); // "..." = desplegar la lista
     app.innerHTML = `
       ${selector()}
       <p class="prog">${esRepaso ? "Repaso de una pregunta fallada" : `Pregunta ${vistas.size + 1} de ${total}`}</p>
       <h2>${esc(p.pregunta)}</h2>
+      ${varias ? `<p class="aviso">Hay ${correctas.length} respuestas correctas: márcalas todas y pulsa Contestar.</p>` : ""}
       ${opcionesHtml(opciones)}
+      ${varias ? `<button id="contestar" class="contestar" disabled></button>` : ""}
       <p id="fb" class="fb"></p>
       <div id="solucion" class="solucion" hidden></div>
-      <button id="sig" hidden>Siguiente</button>`;
+      <button id="sig" hidden>Siguiente</button>
+      <button id="ficha" hidden>📖 Ficha del kanji</button>`;
 
     conectarGrupo();
     conectarVerOpciones(); // si está activado, primero solo la pregunta (botón "Mostrar respuestas")
-    app.querySelectorAll(".op").forEach((boton) => {
+    const botones = [...app.querySelectorAll(".op")];
+    // Corrige la pregunta. "elegidos" son los botones marcados (uno solo, si solo hay una respuesta)
+    const corregir = (elegidos) => {
+      // Está bien si se han elegido todas las correctas y ninguna más
+      const acierto = elegidos.length === correctas.length && elegidos.every((b) => correctas.includes(b.textContent));
+      registrarActividad("test", acierto); // para el calendario
+      // La puntuación solo cuenta el primer intento de cada pregunta
+      if (!esRepaso) {
+        vistas.add(p);
+        if (acierto) puntos++;
+      }
+      // Bloqueamos todos los botones y coloreamos la solución (en rojo, lo elegido que no era)
+      botones.forEach((b) => {
+        b.disabled = true;
+        if (correctas.includes(b.textContent)) b.classList.add("ok");
+        else if (elegidos.includes(b)) b.classList.add("mal");
+      });
+      if (varias) {
+        $("#contestar").hidden = true;
+        // Correctas que no se habían marcado: se dice con palabras, no solo con el color
+        if (!elegidos.some((b) => b.classList.contains("no-lo-se")))
+          botones.filter((b) => b.classList.contains("ok") && !elegidos.includes(b)).forEach((b) => b.classList.add("faltaba"));
+      }
+      // Al contestar sale el dibujo de la palabra (si tiene). Se sacan el japonés y el español
+      // de la pregunta: "¿Qué significa さかな?" → さかな / correcta; "¿Cómo se dice «gato»?" → correcta / gato
+      const sig = p.pregunta.match(/¿Qué significa (.+)\?/), dice = p.pregunta.match(/«(.+)»/);
+      const dibujo = sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
+      if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
+      // Si se pregunta por una frase (lleva espacios: これは なんですか), se puede ver palabra a palabra
+      const frase = sig ? sig[1] : dice ? p.correcta : "";
+      if (frase.includes(" ")) ponerSolucion($("#solucion"), frase, sig ? p.correcta : dice[1]);
+      if (acierto) {
+        $("#fb").textContent = "¡Correcto!";
+      } else {
+        if (repetirFallos) {
+          // Cuántas preguntas pasan antes de repetirla: es una sorpresa, no se le dice al usuario
+          const espera = aleatorio(minEspera, maxEspera);
+          // splice(posición, 0, p) mete p en la cola sin borrar nada
+          // (si la posición pasa del final, la añade al final)
+          lista.splice(i + 1 + espera, 0, p);
+          repasos++;
+        }
+        $("#fb").textContent = `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
+      }
+      // Lecturas de un kanji: se enseñan todas como en los apuntes (on en katakana, kun con su "・")
+      if (p.lecturas) {
+        const x = p.kanji;
+        $("#solucion").innerHTML = `<span lang="ja">${esc(x.k)}</span>: ${esc(x.es)} · on ${esc(x.on.join("、") || "—")} · kun ${esc(x.kun.join("、") || "—")}`;
+        $("#solucion").hidden = false;
+      }
+      // En todas las preguntas de kanji: botón para abrir su ficha (no sale antes, porque daría la respuesta)
+      if (p.kanji) {
+        $("#ficha").hidden = false;
+        $("#ficha").onclick = () => FichaKanji.abrir(p.kanji.k);
+      }
+      $("#sig").hidden = false;
+    };
+    // Con varias respuestas, tocar una opción la marca o la desmarca, y el botón dice cuántas llevas.
+    // Solo se puede contestar con el número justo marcado.
+    const marcados = () => botones.filter((b) => b.classList.contains("marcada"));
+    const contarMarcadas = () => {
+      const n = marcados().length;
+      $("#contestar").disabled = n !== correctas.length;
+      $("#contestar").textContent = `Contestar (${n} de ${correctas.length})${n > correctas.length ? ": sobran" : ""}`;
+    };
+    botones.forEach((boton) => {
+      // "No lo sé" contesta siempre al momento
+      if (!varias || boton.classList.contains("no-lo-se")) {
+        boton.onclick = () => { marcados().forEach((b) => b.classList.remove("marcada")); corregir([boton]); };
+        return;
+      }
+      boton.setAttribute("aria-pressed", "false"); // para los lectores de pantalla: botón que se queda pulsado
       boton.onclick = () => {
-        const acierto = boton.textContent === p.correcta;
-        registrarActividad("test", acierto); // para el calendario
-        // La puntuación solo cuenta el primer intento de cada pregunta
-        if (!esRepaso) {
-          vistas.add(p);
-          if (acierto) puntos++;
-        }
-        // Bloqueamos todos los botones y coloreamos la solución
-        app.querySelectorAll(".op").forEach((b) => {
-          b.disabled = true;
-          if (b.textContent === p.correcta) b.classList.add("ok");
-        });
-        // Al contestar sale el dibujo de la palabra (si tiene). Se sacan el japonés y el español
-        // de la pregunta: "¿Qué significa さかな?" → さかな / correcta; "¿Cómo se dice «gato»?" → correcta / gato
-        const sig = p.pregunta.match(/¿Qué significa (.+)\?/), dice = p.pregunta.match(/«(.+)»/);
-        const dibujo = sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
-        if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
-        // Si se pregunta por una frase (lleva espacios: これは なんですか), se puede ver palabra a palabra
-        const frase = sig ? sig[1] : dice ? p.correcta : "";
-        if (frase.includes(" ")) ponerSolucion($("#solucion"), frase, sig ? p.correcta : dice[1]);
-        if (acierto) {
-          $("#fb").textContent = "¡Correcto!";
-        } else {
-          boton.classList.add("mal");
-          if (repetirFallos) {
-            // Cuántas preguntas pasan antes de repetirla: es una sorpresa, no se le dice al usuario
-            const espera = aleatorio(minEspera, maxEspera);
-            // splice(posición, 0, p) mete p en la cola sin borrar nada
-            // (si la posición pasa del final, la añade al final)
-            lista.splice(i + 1 + espera, 0, p);
-            repasos++;
-          }
-          $("#fb").textContent = `Incorrecto. Esta pregunta ${repetirFallos ? "se repetirá" : "no se repetirá"}.`;
-        }
-        $("#sig").hidden = false;
+        boton.setAttribute("aria-pressed", String(boton.classList.toggle("marcada")));
+        contarMarcadas();
       };
     });
+    if (varias) {
+      contarMarcadas();
+      $("#contestar").onclick = () => corregir(marcados());
+      // Con "Mostrar respuestas" activado, el botón Contestar aparece junto con las opciones
+      const ver = $("#ver");
+      if (ver) { $("#contestar").hidden = true; ver.addEventListener("click", () => { $("#contestar").hidden = false; }); }
+    }
     $("#sig").onclick = () => { i++; mostrar(); };
   }
   mostrar();
