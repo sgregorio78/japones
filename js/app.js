@@ -200,6 +200,18 @@ function mezclar(lista) {
 function aleatorio(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
+// ----- Categorías también en hiragana -----
+// conHiragana("Lugares y edificios") → "Lugares (ところ) y edificios". Las palabras están en CATEGORIAS_HIRAGANA
+// (palabras.js). Solo cambia lo que se VE: por dentro las categorías se siguen llamando igual, porque su nombre
+// sirve para buscar las preguntas y para guardar tu progreso en Firebase.
+function conHiragana(texto) {
+  CATEGORIAS_HIRAGANA.forEach(([es, jp]) => {
+    // \p{L} = cualquier letra: así "casa" no se encuentra dentro de otra palabra más larga (lleva dos barras
+    // porque va dentro de un texto). "i" = da igual mayúscula o minúscula. $1 = la palabra encontrada
+    texto = texto.replace(new RegExp(`(?<!\\p{L})(${es})(?!\\p{L})`, "iu"), `$1 (${jp})`);
+  });
+  return texto.replace(/\) \((\d+)\)$/, ") · $1"); // "(けいようし) (34)" → "(けいようし) · 34"
+}
 // ----- Opciones de respuesta (test, kanji en frases, repasos, práctica) -----
 // Todos usan el mismo ajuste: config.test.ocultarRespuestas. Si está activado, primero solo se ve la
 // pregunta y un botón "Mostrar respuestas"; así te obligas a pensar la respuesta antes de verlas.
@@ -312,7 +324,7 @@ function preguntasKanji() {
     const otros = pool.filter((y) => y !== x && !palabras(y.es).some((w) => propias.includes(w)));
     lista.push({ pregunta: `¿Qué significa ${x.k}?`, correcta: x.es,
       incorrectas: distractores(otros.map((y) => y.es), [x.es]), kanji: x, tema: "Kanji" });
-    lista.push({ pregunta: `¿Qué kanji significa «${x.es}»?`, correcta: x.k,
+    lista.push({ pregunta: `¿Qué kanji (かんじ) significa «${x.es}»?`, correcta: x.k,
       incorrectas: distractores(otros.map((y) => y.k), [x.k]), kanji: x, tema: "Kanji" });
     if (x.on.length) lista.push(preguntaOnKun(x, "on", pool));
     if (x.kun.length) lista.push(preguntaOnKun(x, "kun", pool));
@@ -439,10 +451,10 @@ function verTest(grupo = "todo") {
     ${opcion("todo", `Todas (${datos.test.length})`)}
     ${datos.test.length > 50 ? opcion("50", "50 preguntas al azar") : ""}
     ${datos.test.length > 100 ? opcion("100", "100 preguntas al azar") : ""}
-    ${opcion("kanji", `Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}`)}
-    ${opcion("kanjiExtendido", `Kanji extendido (hasta el ${config.kanji.hasta}) · ${deKanji.length + KanjiExtendido.cuantas()}`)}
-    ${GRUPOS_PALABRAS.map(([valor, texto]) => opcion(valor, `${texto} · ${dePalabras[valor].length}`)).join("")}
-    ${temas.map((t) => opcion(t, `${t} (${datos.test.filter((q) => delTema(q) === t).length})`)).join("")}</select>`;
+    ${opcion("kanji", `${conHiragana("Kanji")}, hasta el ${config.kanji.hasta} · ${deKanji.length}`)}
+    ${opcion("kanjiExtendido", `${conHiragana("Kanji")} extendido, hasta el ${config.kanji.hasta} · ${deKanji.length + KanjiExtendido.cuantas()}`)}
+    ${GRUPOS_PALABRAS.map(([valor, texto]) => opcion(valor, `${conHiragana(texto)} · ${dePalabras[valor].length}`)).join("")}
+    ${temas.map((t) => opcion(t, `${conHiragana(t)} · ${datos.test.filter((q) => delTema(q) === t).length}`)).join("")}</select>`;
   const conectarGrupo = () => { $("#grupo").onchange = (e) => verTest(e.target.value); }; // cambia de grupo y empieza de nuevo
   const vistas = new Set();          // preguntas que ya has contestado al menos una vez
   let i = 0, puntos = 0, repasos = 0; // posición actual, aciertos a la primera, repeticiones
@@ -609,15 +621,15 @@ function verTarjetas(tema = "todo") { // "todo", "marcadas" (las que tienen ★)
   const selector = () => {
     const opciones = temas.map((nombre) => {
       const cuantas = datos.tarjetas.filter((x) => delTema(x) === nombre).length;
-      return `<option value="${esc(nombre)}" ${nombre === tema ? "selected" : ""}>${esc(nombre)} (${cuantas})</option>`;
+      return `<option value="${esc(nombre)}" ${nombre === tema ? "selected" : ""}>${esc(conHiragana(nombre))} · ${cuantas}</option>`;
     }).join("");
     const nMarcadas = [...datos.tarjetas, ...deKanji].filter(estaMarcada).length;
     return `<select id="tema" aria-label="Tema de las tarjetas">
       <option value="todo" ${tema === "todo" ? "selected" : ""}>Todo (${datos.tarjetas.length})</option>
       ${hayMarcas ? `<option value="marcadas" ${tema === "marcadas" ? "selected" : ""}>★ Para repasar (${nMarcadas})</option>` : ""}
-      <option value="kanji" ${tema === "kanji" ? "selected" : ""}>Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}</option>
+      <option value="kanji" ${tema === "kanji" ? "selected" : ""}>${conHiragana("Kanji")}, hasta el ${config.kanji.hasta} · ${deKanji.length}</option>
       ${GRUPOS_PALABRAS.map(([valor, texto]) =>
-        `<option value="${valor}" ${tema === valor ? "selected" : ""}>${texto} · ${dePalabras[valor].length}</option>`).join("")}
+        `<option value="${valor}" ${tema === valor ? "selected" : ""}>${conHiragana(texto)} · ${dePalabras[valor].length}</option>`).join("")}
       ${opciones}</select>`;
   };
   if (!lista.length) { // por ejemplo, "Para repasar" cuando todavía no has marcado ninguna
@@ -723,7 +735,7 @@ function verUnir(pos = 0) {
   const boton = (x, lado) => `<button class="item ${lado}" data-i="${x.i}">${esc(x.t)}</button>`;
 
   app.innerHTML = `
-    ${barraHtml("unir", (e) => e.titulo, pos)}
+    ${barraHtml("unir", (e) => conHiragana(e.titulo), pos)}
     <h2>Une cada pareja</h2>
     <div class="marcador fila"><span id="marc">Aciertos: 0 de ${total}</span>
       <button id="rendirse">Ya no me sé más</button></div>
@@ -895,7 +907,7 @@ function verHuecos(pos = 0, tipo = "huecos") {
 // que unir y huecos: orden aleatorio, botones anterior/siguiente y marcas ✅ / ❌.
 // Tipos de frase del ordenar aleatorio: [valor, texto]. El valor es el nombre de la categoría en generador.js
 const CATEGORIAS_ALEATORIO = [
-  ["aleatorio", "Aleatorio (todo mezclado)"], ["numeros", "Números (precios, cuántos hay)"],
+  ["aleatorio", "Aleatorio (todo mezclado)"], ["numeros", "Números (かず): precios, cuántos hay"],
   ["basica", "Estructura básica"], ["existencia", "Frases con aru / iru"], ["enumeraciones", "Frases con enumeraciones"]
 ];
 const selectorCategoria = () => `<select id="categoria" aria-label="Tipo de frase">${CATEGORIAS_ALEATORIO.map(([valor, texto]) =>
@@ -1245,7 +1257,7 @@ function verEscribirKanji() {
 // Las frases se generan en adjetivos.js, con el mismo formato que los huecos, y se muestran con verHuecos.
 // Hay que elegir el sustantivo, la raíz del adjetivo, su terminación (い, くない, かった...), la partícula y el verbo.
 const TIPOS_ADJETIVO = [["mezcla", "Todo mezclado"], ["simples", "Frases sencillas (tiempo y negación)"],
-  ["union", "Unir adjetivos (くて / で)"], ["sustantivo", "Antes de un sustantivo (い / な)"],
+  ["union", "Unir adjetivos (けいようし): くて / で"], ["sustantivo", "Antes de un sustantivo (い / な)"],
   ["clase", "Frases de clase (todas)"]];
 
 // Desplegable de tipo + resumen de las reglas (de tus apuntes) que se puede abrir y cerrar
@@ -1354,7 +1366,7 @@ function verElegirAdjetivos() {
       <input type="checkbox" data-clave="${esc(claveAdjetivo(a))}" ${excluidos.has(claveAdjetivo(a)) ? "" : "checked"}>
       <span class="jp">${esc(a.jp)}${a.kanji ? ` <small>${esc(a.kanji)}</small>` : ""}</span><span class="es">${esc(a.es)}</span></label>`;
   const grupo = (tipo) => `<fieldset>
-      <legend>${NOMBRE_TIPO_ADJ[tipo]}</legend>
+      <legend>${conHiragana(NOMBRE_TIPO_ADJ[tipo])}</legend>
       <div class="fila"><button class="todos" data-tipo="${tipo}" data-marcar="1">Marcar todos</button>
         <button class="todos secundario" data-tipo="${tipo}" data-marcar="">Desmarcar todos</button></div>
       <div class="lista-adj" data-tipo="${tipo}">${todos.filter((a) => a.tipo === tipo).map(casilla).join("")}</div>
@@ -1476,7 +1488,7 @@ const TECLAS_DIRECCION = { ArrowUp: "arriba", ArrowLeft: "izquierda", ArrowRight
 // Pantalla de inicio: explicación, botón para empezar y las últimas partidas
 function verUnoDeCuatro(items, categoria, titulo) {
   if (items.length < 2) return vacio();
-  app.innerHTML = `<h2>Uno de cuatro · ${esc(titulo)}</h2>
+  app.innerHTML = `<h2>Uno de cuatro · ${esc(conHiragana(titulo))}</h2>
     <p>Sale una palabra en el centro y cuatro traducciones alrededor. <b>Desliza el dedo desde la palabra
       hacia la respuesta</b> (arriba, abajo, izquierda o derecha). También puedes tocarla o usar las flechas del teclado.</p>
     <p class="aviso">${items.length} palabras, sin repetir · ${config.unoDeCuatro.segundos} segundos por palabra
@@ -1631,7 +1643,7 @@ function partidaUnoDeCuatro(items, categoria, titulo) {
       segundosPorPalabra: segundos
     };
     const guardada = partida.palabras > 0 && guardarPartida(partida);
-    app.innerHTML = `<h2>Uno de cuatro · ${esc(titulo)} · Resultado</h2>
+    app.innerHTML = `<h2>Uno de cuatro · ${esc(conHiragana(titulo))} · Resultado</h2>
       <p class="grande">${aciertos} / ${partida.palabras}</p>
       <p>✅ Aciertos: ${aciertos} · ❌ Fallos: ${fallos} (⏱ por tiempo: ${fallosTiempo}) · Tiempo: ${formatoDuracion(partida.segundos)}</p>
       <p class="aviso">${guardada ? "Partida guardada en tu histórico." : partida.palabras ? "Sin sesión o sin conexión: esta partida no se guarda." : "No has jugado ninguna palabra."}</p>
@@ -1708,7 +1720,7 @@ function verElegirPalabras(tipo) {
       <span class="jp">${esc(p.jp)}${p.kanji ? ` <small>${esc(p.kanji)}</small>` : ""}</span><span class="es">${esc(p.es)}</span></label>`;
   // data-n = número del grupo, para saber qué casillas marcan sus botones
   const bloque = (g, n) => `<fieldset>
-      <legend>${esc(g)}</legend>
+      <legend>${esc(conHiragana(g))}</legend>
       <div class="fila"><button class="todos" data-n="${n}" data-marcar="1">Marcar todos</button>
         <button class="todos secundario" data-n="${n}" data-marcar="">Desmarcar todos</button></div>
       <div class="lista-adj" data-n="${n}">${todas.filter((p) => p.grupo === g).map(casilla).join("")}</div>
@@ -2156,8 +2168,8 @@ function frasesTraducir() {
 const ORIGENES_TRADUCIR = [
   ["todas", () => "Todas", () => true],
   ["clase", () => "De clase", (f) => f.clase],
-  ["kanji", () => "De kanji (todas)", (f) => f.k],
-  ["kanjiHasta", () => `De kanji (hasta el ${config.kanji.hasta})`, (f) => f.k && kanjiActivos().some((x) => x.k === f.k)]
+  ["kanji", () => "De kanji (かんじ), todas", (f) => f.k],
+  ["kanjiHasta", () => `De kanji (かんじ), hasta el ${config.kanji.hasta}`, (f) => f.k && kanjiActivos().some((x) => x.k === f.k)]
 ];
 const frasesDeOrigen = (valor) => frasesTraducir().filter((ORIGENES_TRADUCIR.find((o) => o[0] === valor) || ORIGENES_TRADUCIR[0])[2]);
 
@@ -2366,9 +2378,9 @@ function verTeoria() {
     <p class="aviso">Tus apuntes de clase, en el orden en que los tomaste. Filtra por tipo o por clase para repasar por separado.</p>
     <div class="filtros-teoria">
       ${boton("todas", "Todo", TEORIA.length)}
-      ${CATEGORIAS_TEORIA.map(([c, nombre]) => boton(c, nombre, TEORIA.filter((b) => b.cat === c).length)).join("")}
+      ${CATEGORIAS_TEORIA.map(([c, nombre]) => boton(c, conHiragana(nombre), TEORIA.filter((b) => b.cat === c).length)).join("")}
       ${(typeof TEMAS_TEORIA === "undefined" ? [] : TEMAS_TEORIA).map(([c, nombre]) =>
-        boton(c, "★ " + nombre, TEORIA.filter((b) => b.temas && b.temas.includes(c)).length)).join("")}
+        boton(c, "★ " + conHiragana(nombre), TEORIA.filter((b) => b.temas && b.temas.includes(c)).length)).join("")}
     </div>
     <div class="fila">
       <select id="teoria-clase" aria-label="Clase">
@@ -2598,7 +2610,7 @@ function verConfiguracion() {
 
   // Ajustes de los adjetivos: frases por ronda (Frases con adjetivos) y segundos por palabra (Uno de cuatro)
   const extraAdjetivos = `<fieldset>
-      <legend>Adjetivos</legend>
+      <legend>${conHiragana("Adjetivos")}</legend>
       <label class="ajuste"><span>Frases con adjetivos, con nombres y con verbos: número de frases por ronda</span>
         <input type="number" id="adjetivos-cantidad" min="1" max="50" value="${config.adjetivos.cantidad}"></label>
       <label class="ajuste"><span>Uno de cuatro: segundos para contestar cada palabra (de 2 a 60)</span>

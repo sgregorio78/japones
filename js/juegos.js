@@ -506,7 +506,9 @@ const Juegos = (() => {
       return [1, 2, 3].map((g) => ["Grupo " + g, bastantes(palabrasActivas("verbos").filter((v) => v.g === g), PALABRAS.verbos.lista().filter((v) => v.g === g))]);
     }
     const deGrupos = (grupos) => {
-      const elegir = (lista) => lista.filter((x) => grupos.includes(x.grupo) && !DUDOSAS_CESTAS.includes(x.jp));
+      // Tampoco salen las palabras que se leen en el nombre de su cesta (どうぶつ en "Animales (どうぶつ)"): darían la respuesta
+      const elegir = (lista) => lista.filter((x) => grupos.includes(x.grupo) && !DUDOSAS_CESTAS.includes(x.jp)
+        && !conHiragana(x.grupo).includes(`(${x.jp})`));
       return bastantes(elegir(palabrasActivas("nombres")), elegir(PALABRAS.nombres.lista()));
     };
     if (tipo === "aruiru") return [["あります", deGrupos(["Cosas", "Lugares", "Comida y bebida"])], ["います", deGrupos(["Personas y familia", "Animales"])]];
@@ -516,7 +518,7 @@ const Juegos = (() => {
     const tipo = config.juegos.tipoCestas, lasCestas = cestasDe(tipo);
     ronda({
       sec: "jgCestas", titulo: "Las cestas", abrir: cestas, nombre: "Palabra", seguir: true,
-      cabecera: selector("tipoCestas", GRUPOS_CESTAS, "Qué se clasifica"),
+      cabecera: selector("tipoCestas", GRUPOS_CESTAS.map(([valor, texto]) => [valor, conHiragana(texto)]), "Qué se clasifica"),
       crear: () => {
         // Se eligen por turnos de cada cesta (para que haya de todas) y luego se barajan
         const montones = lasCestas.map(([, palabras]) => repartir(palabras, config.juegos.cantidad));
@@ -529,7 +531,7 @@ const Juegos = (() => {
         // En los verbos se ve también el significado, para distinguir きる (cortar) de きる (ponerse ropa)
         zona.innerHTML = `<h2>¿A qué cesta va?</h2><p class="aviso">Arrastra la palabra o toca la cesta.</p>
           <div class="jg-hueco"><div class="jg-carta"><span lang="ja">${esc(palabra.jp)}</span>${tipo === "verbos" ? `<small>${esc(palabra.es)}</small>` : ""}</div></div>
-          <div class="jg-cestas">${lasCestas.map(([nombre], k) => `<button type="button" class="jg-cesta" data-cesta="${k}"><span aria-hidden="true">🧺</span>${esc(nombre)}</button>`).join("")}</div>
+          <div class="jg-cestas">${lasCestas.map(([nombre], k) => `<button type="button" class="jg-cesta" data-cesta="${k}"><span aria-hidden="true">🧺</span>${esc(conHiragana(nombre))}</button>`).join("")}</div>
           <button type="button" class="jg-nose secundario">${NO_LO_SE}</button>`;
         const carta = zona.querySelector(".jg-carta"), botones = [...zona.querySelectorAll(".jg-cesta")];
         const soltar = (k) => {
@@ -540,7 +542,7 @@ const Juegos = (() => {
           botones[cesta].classList.add("ok");
           if (!bien && k !== null) botones[k].classList.add("mal");
           const extra = palabra.info || (palabra.tipo ? NOMBRE_TIPO_ADJ[palabra.tipo].toLowerCase() : "");
-          responder(bien, `<p>${jp(palabra.jp)} ${botonOir(palabra.jp)} ${esc(palabra.es)}${extra ? ` · <span lang="ja">${esc(extra)}</span>` : ""} → ${esc(lasCestas[cesta][0])}</p>`);
+          responder(bien, `<p>${jp(palabra.jp)} ${botonOir(palabra.jp)} ${esc(palabra.es)}${extra ? ` · <span lang="ja">${esc(extra)}</span>` : ""} → ${esc(conHiragana(lasCestas[cesta][0]))}</p>`);
         };
         botones.forEach((b, k) => { b.onclick = () => soltar(k); });
         zona.querySelector(".jg-nose").onclick = () => soltar(null);

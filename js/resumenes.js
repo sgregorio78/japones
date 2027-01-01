@@ -130,9 +130,9 @@ const Resumenes = (() => {
   function ver(contenedor) {
     const seccion = RESUMENES.find((s) => s.id === config.teoria.resumen) || RESUMENES[0];
     contenedor.innerHTML = `<div class="filtros-teoria">${RESUMENES.map((s) =>
-        `<button type="button" class="filtro-cat ${s === seccion ? "activo" : ""}" data-resumen="${s.id}">${s.nombre}</button>`).join("")}</div>
+        `<button type="button" class="filtro-cat ${s === seccion ? "activo" : ""}" data-resumen="${s.id}">${conHiragana(s.nombre)}</button>`).join("")}</div>
       <p class="aviso">${seccion.ayuda}</p>
-      ${seccion.grupos().map((g) => `${g.titulo ? `<h3 class="teoria-clase">${esc(g.titulo)}</h3>` : ""}
+      ${seccion.grupos().map((g) => `${g.titulo ? `<h3 class="teoria-clase">${esc(conHiragana(g.titulo))}</h3>` : ""}
         <div class="rs-cuadricula rs-${seccion.id}">${g.fichas.map((f) => `<button type="button" class="rs-boton" data-clave="${f.clave}">
           ${f.icono ? `<span aria-hidden="true">${f.icono}</span>` : ""}<b lang="ja">${f.grande}</b><small>${esc(f.pie)}</small></button>`).join("")}</div>`).join("")}`;
     contenedor.querySelectorAll("[data-resumen]").forEach((b) => {

@@ -570,3 +570,19 @@ const { generarNombres, generarVerbos } = (() => {
   generarVerbos.clase = FRASES_CLASE_VERBOS;
   return { generarNombres, generarVerbos };
 })();
+
+// ===================== CATEGORÍAS EN HIRAGANA =====================
+// Palabras que salen en los nombres de las categorías ("Lugares y edificios", "Comida"...) y cómo se dicen en japonés.
+// Solo están las que han salido en clase (apuntes). Cuando veas otra, añade aquí una línea: [español, japonés].
+// La función conHiragana (app.js) las pone entre paréntesis: "Lugares y edificios" → "Lugares (ところ) y edificios".
+// El español va en minúsculas; si cambia en plural, se ponen las dos formas separadas por "|".
+const CATEGORIAS_HIRAGANA = [
+  ["número|números", "かず"], ["lugar|lugares", "ところ"], ["animal|animales", "どうぶつ"],
+  ["persona|personas", "ひと"], ["familia", "かぞく"], ["cosa|cosas", "もの"],
+  ["comida", "たべもの"], ["bebida|bebidas", "のみもの"], ["ropa", "ふく"],
+  ["casa", "いえ"], ["habitaciones", "へや"], ["escuela", "がっこう"],
+  ["estudio|estudios", "べんきょう"], ["trabajo", "しごと"], ["dinero", "おかね"], ["arte", "びじゅつ"],
+  ["días de la semana", "ようび"], ["estaciones", "きせつ"], ["clima", "てんき"], ["reloj", "とけい"],
+  ["hoy", "きょう"], ["ayer", "きのう"], ["mañana", "あした"], ["año nuevo", "しんねん"],
+  ["adjetivo|adjetivos", "けいようし"], ["vocabulario", "たんご"], ["kanji", "かんじ"]
+];
