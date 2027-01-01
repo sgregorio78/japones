@@ -1,6 +1,6 @@
 # Notas del proyecto: App de japonés
 
-(Estado a 26-12-2026)
+(Estado a 1-1-2027)
 
 ## Instrucciones para Claude (pegar en las instrucciones del proyecto)
 
@@ -22,7 +22,7 @@ Carpetas: `js/` (lógica), `datos/` (contenido que se va ampliando), `datos/traz
 | `index.html` | Estructura y menú; carga los scripts en este orden: firebase, firebase-config, ejemplos, generador, adjetivos, palabras, kanjis, iconos, kanji-canvas, escritura, ficha-kanji, frases, diccionario, ficha-palabra, practica, teoria, resumenes (datos y js), juegos (datos y js), calendario, app |
 | `js/app.js` | Toda la lógica y los ejercicios (secciones numeradas, se dibuja con `innerHTML`) |
 | `css/style.css` | Estilos |
-| `sw.js` | Modo sin conexión (caché `japones-v29`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
+| `sw.js` | Modo sin conexión (caché `japones-v30`; si añades archivos, súmalos a `ARCHIVOS` y sube la versión) |
 | `js/firebase-config.js` | Claves públicas de Firebase (reglas: cada usuario solo ve su documento) |
 | `datos/ejemplos.js` | Vocabulario y frases de Test, Tarjetas, Unir, Huecos y Ordenar (~276 KB) |
 | `js/generador.js` | Generador de frases para Ordenar aleatorio |
@@ -144,6 +144,8 @@ Se guarda en localStorage (`japones-config`). Hay un bloque por ejercicio. El aj
 - En Kanji en frases solo cuenta que el kanji preguntado sea ≤ `hasta`. Las frases pueden llevar otros kanji (también posteriores o fuera de la lista) y siempre salen con furigana.
 - Las lecturas del furigana están revisadas a mano; si ves una errónea, se corrige en `kanjis.js`.
 - Test y Tarjetas tienen un grupo "Kanji (hasta el N)" separado de "Todas".
+- Lecturas en el Test (`preguntaOnKun`): entre las opciones salen todas las lecturas del kanji (on y kun) y al menos 2 de otros kanji, todas en hiragana y sin "・" para no dar pistas. Si hay varias lecturas del tipo preguntado, la pregunta dice cuántas, se marcan y se pulsa "Contestar" (campo `correctas`, una lista, en vez de `correcta`). Solo cuenta como acierto si están todas.
+- `KANJIS` puede llevar `otras`: lecturas que existen pero no están en los apuntes (後 también se lee こう). El Test no las usa como respuesta falsa. Si añades un kanji, mira si le hace falta.
 
 ## Ficha de kanji (ficha-kanji.js)
 

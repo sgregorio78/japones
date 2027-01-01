@@ -348,6 +348,19 @@ h3 { margin: 22px 0 6px; font-size: 1.1rem; }
 /* Tabla con las cuatro formas ます que sale al contestar en "Forma -masu" */
 .tabla-masu { margin-top: 8px; border-collapse: collapse; }
 .tabla-masu th, .tabla-masu td { border: 1px solid var(--borde); padding: 4px 8px; text-align: left; }
+/* Test con varias respuestas correctas: casilla delante de cada opción, que se rellena al marcarla */
+.op[aria-pressed]::before { content: "☐"; margin-right: 10px; }
+.op.marcada::before { content: "☑"; }
+.op.marcada, .op.marcada:hover:not(:disabled) { background: var(--acento-claro); } /* también con el ratón (o el dedo) encima */
+.op.marcada:not(.ok):not(.mal) { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento); }
+.op.marcada.ok::after { content: " ✓"; }
+.op.marcada.mal::after { content: " ✗"; }
+.op.faltaba::after { content: " (faltaba esta)"; font-size: 0.9rem; }
+.contestar { display: block; width: 100%; margin: 12px 0 8px; background: var(--tinta); color: #fff; }
+.contestar:hover:not(:disabled) { background: #3a4470; }
+.contestar:disabled { opacity: 0.45; }
+/* Con display: block hay que recordar que "hidden" lo esconde */
+.contestar[hidden] { display: none; }
 /* Botón "No lo sé" (al final de las opciones): más discreto que las respuestas */
 .op.no-lo-se { font-style: italic; color: var(--suave); border-style: dashed; }
 
