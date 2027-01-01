@@ -415,19 +415,21 @@ const tarjetasKanji = () => kanjiActivos().map((x) => ({
 // de preguntas (entre el mínimo y el máximo configurados) y así hasta que la aciertes.
 // Una pregunta tiene una respuesta ("correcta") o una lista de ellas ("correctas", en las lecturas de kanji).
 // Con una sola, se contesta al tocarla; con varias, se marcan todas y se pulsa "Contestar".
-// "grupo" puede ser "todo", "50", "100" (preguntas al azar), "kanji" o el nombre de un tema.
+// "grupo" puede ser "todo", "50", "100" (preguntas al azar), "kanji", "kanjiExtendido" o el nombre de un tema.
 function verTest(grupo = "todo") {
   if (!datos.test.length) return vacio();
   const { repetirFallos, minEspera, maxEspera } = config.test; // ajustes de la sección Configuración
   const temas = listaDeTemas(datos.test);
-  if (!["todo", "50", "100", "kanji"].includes(grupo) && !grupoPalabras(grupo) && !temas.includes(grupo)) grupo = "todo";
+  if (!["todo", "50", "100", "kanji", "kanjiExtendido"].includes(grupo) && !grupoPalabras(grupo) && !temas.includes(grupo)) grupo = "todo";
   const delTema = (q) => q.tema || "Sin tema";
   const baraja = mezclar(datos.test); // todas las preguntas, en orden aleatorio
   // Cola de preguntas del grupo elegido: aquí se van metiendo las falladas
   const deKanji = preguntasKanji(); // preguntas de kanji (hasta el número elegido en Configuración)
+  // Kanji extendido: las de kanji y además las de palabras con esos kanji (kanji-extendido.js)
   // Todos los adjetivos, nombres o verbos marcados, juntos: { adjetivos: [...], nombres: [...], verbos: [...] }
   const dePalabras = Object.fromEntries(GRUPOS_PALABRAS.map(([valor]) => [valor, preguntasDeGrupo(valor)]));
-  const lista = grupo === "kanji" ? mezclar(deKanji) : dePalabras[grupo] ? mezclar(dePalabras[grupo]) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
+  const lista = grupo === "kanji" ? mezclar(deKanji) : grupo === "kanjiExtendido" ? mezclar([...deKanji, ...KanjiExtendido.preguntas()])
+    : dePalabras[grupo] ? mezclar(dePalabras[grupo]) : (grupo === "50" || grupo === "100") ? baraja.slice(0, Number(grupo))
     : grupo === "todo" ? baraja : baraja.filter((q) => delTema(q) === grupo);
   const total = lista.length; // se calcula ahora, antes de añadir repeticiones
 
@@ -438,6 +440,7 @@ function verTest(grupo = "todo") {
     ${datos.test.length > 50 ? opcion("50", "50 preguntas al azar") : ""}
     ${datos.test.length > 100 ? opcion("100", "100 preguntas al azar") : ""}
     ${opcion("kanji", `Kanji (hasta el ${config.kanji.hasta}) · ${deKanji.length}`)}
+    ${opcion("kanjiExtendido", `Kanji extendido (hasta el ${config.kanji.hasta}) · ${deKanji.length + KanjiExtendido.cuantas()}`)}
     ${GRUPOS_PALABRAS.map(([valor, texto]) => opcion(valor, `${texto} · ${dePalabras[valor].length}`)).join("")}
     ${temas.map((t) => opcion(t, `${t} (${datos.test.filter((q) => delTema(q) === t).length})`)).join("")}</select>`;
   const conectarGrupo = () => { $("#grupo").onchange = (e) => verTest(e.target.value); }; // cambia de grupo y empieza de nuevo
@@ -500,7 +503,8 @@ function verTest(grupo = "todo") {
       // Al contestar sale el dibujo de la palabra (si tiene). Se sacan el japonés y el español
       // de la pregunta: "¿Qué significa さかな?" → さかな / correcta; "¿Cómo se dice «gato»?" → correcta / gato
       const sig = p.pregunta.match(/¿Qué significa (.+)\?/), dice = p.pregunta.match(/«(.+)»/);
-      const dibujo = sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
+      const dibujo = p.palabra ? (SIN_DIBUJO.includes(p.palabra.k) ? "" : iconoDe(p.palabra.jp, p.palabra.es))
+        : sig ? iconoDe(sig[1], p.correcta) : dice ? iconoDe(p.correcta, dice[1]) : "";
       if (dibujo) $("#fb").insertAdjacentHTML("beforebegin", `<p class="dibujo">${dibujo}</p>`);
       // Si se pregunta por una frase (lleva espacios: これは なんですか), se puede ver palabra a palabra
       const frase = sig ? sig[1] : dice ? p.correcta : "";
@@ -523,6 +527,16 @@ function verTest(grupo = "todo") {
         const x = p.kanji;
         $("#solucion").innerHTML = `<span lang="ja">${esc(x.k)}</span>: ${esc(x.es)} · on ${esc(x.on.join("、") || "—")} · kun ${esc(x.kun.join("、") || "—")}`;
         $("#solucion").hidden = false;
+      }
+      // Kanji extendido: la palabra entera, con su lectura, y botón para oírla. Cada kanji se puede tocar para abrir su ficha
+      if (p.palabra) {
+        const w = p.palabra;
+        $("#solucion").innerHTML = `<span lang="ja">${esc(w.k)}（${esc(w.jp)}）</span>: ${esc(w.es)}
+          <button type="button" class="oir-palabra" aria-label="Escuchar la palabra" title="Escuchar">🔊</button>
+          <p class="prog">Toca un kanji para ver su ficha.</p>`;
+        $("#solucion").hidden = false;
+        $("#solucion .oir-palabra").onclick = () => hablar(w.jp, false);
+        FichaKanji.enlazar($("#solucion"));
       }
       // En todas las preguntas de kanji: botón para abrir su ficha (no sale antes, porque daría la respuesta)
       if (p.kanji) {
